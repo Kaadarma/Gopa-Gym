@@ -1,36 +1,36 @@
 # Gopa Gym Backend
 
-Backend REST API untuk aplikasi pengelolaan membership dan check-in Gopa Gym.
-Bagian dari Capstone Project Asah 2026 led by Dicoding supported by GoTo, tim A26-CS154.
+REST API backend for the Gopa Gym membership management and check-in application.
+Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), team A26-CS154.
 
 ## Tech Stack
 
 - Node.js (>= 22)
 - Express 5
 
-## Setup Environment
+## Environment Setup
 
-1. Install dependency:
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya.
+2. Copy `.env.example` to `.env`, then adjust the values.
 
-## Menjalankan Aplikasi
+## Running the App
 
 ```bash
-# mode development (auto-restart saat file berubah)
+# development mode (auto-restarts on file changes)
 npm run dev
 
-# mode biasa
+# normal mode
 npm start
 ```
 
-Server berjalan di `http://localhost:3000`. Cek dengan membuka `GET /api/v1/health`.
+The server runs at `http://localhost:3000`. Verify it by calling `GET /api/v1/health`.
 
-## Lint
+## Linting
 
 ```bash
 npm run lint
