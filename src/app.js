@@ -1,38 +1,27 @@
 const express = require('express')
+const cors = require('cors')
+const helmet = require('helmet')
+const config = require('./config')
+const routes = require('./routes')
+const { NotFoundError } = require('./errors')
+const errorHandler = require('./middlewares/errorHandler')
 
 const app = express()
 
+// Kalau CORS_ORIGIN di .env kosong, semua alamat boleh memanggil API.
+// Aman untuk development, tapi saat deploy wajib diisi alamat frontend.
+const corsOrigin = config.corsOrigins.length > 0 ? config.corsOrigins : '*'
+
+app.use(helmet()) // menambahkan header keamanan standar
+app.use(cors({ origin: corsOrigin }))
 app.use(express.json())
 
-app.get('/api/v1/health', (req, res) => {
-  res.json({
-    status: 'success',
-    message: 'Gopa Gym API berjalan',
-  })
-})
+app.use('/api/v1', routes)
 
-// Route yang tidak terdaftar.
-app.use((req, res) => {
-  res.status(404).json({
-    status: 'fail',
-    message: 'Endpoint tidak ditemukan',
-  })
+// Request yang tidak cocok dengan route mana pun akan berakhir di sini.
+app.use((req, res, next) => {
+  next(new NotFoundError('Endpoint tidak ditemukan'))
 })
-
-// Body JSON tidak valid atau error lain yang tidak tertangani.
-app.use((err, req, res, next) => {
-  if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({
-      status: 'fail',
-      message: 'Body JSON tidak valid',
-    })
-  }
-
-  console.error(err)
-  return res.status(500).json({
-    status: 'error',
-    message: 'Terjadi kesalahan pada server',
-  })
-})
+app.use(errorHandler)
 
 module.exports = app
