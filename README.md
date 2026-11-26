@@ -101,6 +101,19 @@ All endpoints are prefixed with `/api/v1` and return JSON in one of three shapes
 
 `fail` is used for client errors (4xx) and `error` for unexpected server errors (5xx).
 
+## API Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/health` | Check that the server is running |
+| GET | `/api/v1/packages` | List all packages. Add `?active=true` to list only packages on sale |
+| GET | `/api/v1/packages/:id` | Get one package |
+| POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
+| PUT | `/api/v1/packages/:id` | Update a package, same body as POST plus optional `isActive` |
+| DELETE | `/api/v1/packages/:id` | Deactivate a package (kept for membership history) |
+
+The package endpoints are not protected yet. Admin and owner access will be added together with authentication.
+
 ## Linting
 
 ```bash
