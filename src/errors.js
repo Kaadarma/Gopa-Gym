@@ -1,6 +1,4 @@
-// Dipakai saat kesalahannya ada di request, misalnya data kurang atau formatnya salah.
-// Cukup di-throw dari mana saja, nanti errorHandler yang membalas ke klien.
-// Contoh: throw new ClientError('Harga paket harus lebih dari 0')
+// Buat error dari request klien. Tinggal throw, sisanya diurus errorHandler
 class ClientError extends Error {
   constructor (message, statusCode = 400) {
     super(message)
@@ -8,7 +6,7 @@ class ClientError extends Error {
   }
 }
 
-// Untuk data yang dicari tapi tidak ada, misalnya paket dengan id yang salah.
+// Datanya gak ketemu
 class NotFoundError extends ClientError {
   constructor (message) {
     super(message, 404)
