@@ -1,0 +1,169 @@
+// Desainnya ada di docs/erd.dbml
+// Abis ngubah file ini, jalanin: npx prisma migrate dev --name <nama>
+
+// Pakai versi JS biar gak perlu build TypeScript
+generator client {
+  provider = "prisma-client-js"
+}
+
+// URL-nya di prisma.config.js
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  owner
+  member
+
+  @@map("user_role")
+}
+
+enum Gender {
+  male
+  female
+
+  @@map("gender_type")
+}
+
+enum MembershipType {
+  activation
+  renewal
+
+  @@map("membership_type")
+}
+
+enum PaymentMethod {
+  cash
+  transfer
+  qris
+
+  @@map("payment_method")
+}
+
+enum CheckinMethod {
+  qr
+  manual
+
+  @@map("checkin_method")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(100)
+  username     String   @unique @db.VarChar(50)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member             Member?
+  createdMemberships Membership[]
+  receivedPayments   Payment[]
+  processedCheckins  Checkin[]
+
+  @@map("users")
+}
+
+model Member {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Null kalau belum punya akun
+  userId     String?   @unique @map("user_id") @db.Uuid
+  // mis. GG-0001
+  memberCode String    @unique @map("member_code") @db.VarChar(20)
+  fullName   String    @map("full_name") @db.VarChar(100)
+  phone      String    @db.VarChar(20)
+  gender     Gender?
+  birthDate  DateTime? @map("birth_date") @db.Date
+  address    String?
+  photoUrl   String?   @map("photo_url")
+  // Bisa lebih lama dari createdAt, buat member lama dari buku catatan
+  joinedAt   DateTime  @map("joined_at") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // Soft delete biar riwayatnya gak ilang
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  user        User?        @relation(fields: [userId], references: [id])
+  memberships Membership[]
+  checkins    Checkin[]
+
+  @@index([fullName])
+  @@index([phone])
+  @@map("members")
+}
+
+model Package {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(100)
+  durationDays Int      @map("duration_days")
+  // Rupiah
+  price        Int
+  description  String?
+  // Jangan dihapus, nonaktifin aja. Masih dipakai riwayat
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships Membership[]
+
+  @@map("packages")
+}
+
+// 1 baris = 1 periode. Status gak disimpen, dihitung dari tanggal
+model Membership {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId  String         @map("member_id") @db.Uuid
+  packageId String         @map("package_id") @db.Uuid
+  type      MembershipType
+  startDate DateTime       @map("start_date") @db.Date
+  // Hari terakhir masih aktif
+  endDate   DateTime       @map("end_date") @db.Date
+  // Harga waktu transaksi, biar gak ikut berubah kalau paket naik harga
+  price     Int
+  createdBy String         @map("created_by") @db.Uuid
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  member  Member   @relation(fields: [memberId], references: [id])
+  package Package  @relation(fields: [packageId], references: [id])
+  creator User     @relation(fields: [createdBy], references: [id])
+  payment Payment?
+
+  @@index([memberId, endDate])
+  @@map("memberships")
+}
+
+model Payment {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId String        @unique @map("membership_id") @db.Uuid
+  amount       Int
+  method       PaymentMethod
+  paidAt       DateTime      @default(now()) @map("paid_at") @db.Timestamptz(6)
+  receivedBy   String        @map("received_by") @db.Uuid
+  note         String?
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+  receiver   User       @relation(fields: [receivedBy], references: [id])
+
+  @@index([paidAt])
+  @@map("payments")
+}
+
+// Cuma check-in yang sukses
+model Checkin {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId    String        @map("member_id") @db.Uuid
+  // Tanggal WITA. Unik bareng memberId, jadi maks sekali sehari
+  checkinDate DateTime      @map("checkin_date") @db.Date
+  checkedInAt DateTime      @default(now()) @map("checked_in_at") @db.Timestamptz(6)
+  method      CheckinMethod @default(qr)
+  checkedInBy String        @map("checked_in_by") @db.Uuid
+
+  member    Member @relation(fields: [memberId], references: [id])
+  processor User   @relation(fields: [checkedInBy], references: [id])
+
+  @@unique([memberId, checkinDate], map: "uq_checkins_member_day")
+  @@index([checkedInAt])
+  @@map("checkins")
+}
