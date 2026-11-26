@@ -8,6 +8,7 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
 - Node.js (>= 22)
 - Express 5
 - helmet (security headers) and cors
+- PostgreSQL on Supabase, accessed through Prisma ORM 7
 
 ## Environment Setup
 
@@ -24,6 +25,18 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
    | `PORT` | Port the server listens on | `3000` |
    | `NODE_ENV` | `development` or `production` | `development` |
    | `CORS_ORIGIN` | Frontend origins allowed to call the API, comma-separated. Leave empty in development to allow all origins | empty |
+   | `DATABASE_URL` | Supabase pooled connection (port 6543), used by the app | required |
+   | `DIRECT_URL` | Supabase direct connection (port 5432), used by migrations | required |
+
+   Both database URLs are in the Supabase dashboard under **Connect → ORMs → Prisma**.
+
+3. Apply the database migrations:
+
+   ```bash
+   npx prisma migrate deploy
+   ```
+
+   `npm install` already generates the Prisma Client. Run `npx prisma generate` again only after pulling a schema change.
 
 ## Running the App
 
@@ -37,13 +50,30 @@ npm start
 
 The server runs at `http://localhost:3000`. Verify it by calling `GET /api/v1/health`.
 
+## Database
+
+The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml`.
+
+| Task | Command |
+|---|---|
+| Change the schema, then create and apply a migration | `npx prisma migrate dev --name <change-name>` |
+| Apply existing migrations (new clone, deployment) | `npx prisma migrate deploy` |
+| Browse the data in a local web UI | `npx prisma studio` |
+
+The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
+
 ## Project Structure
 
 ```
+prisma/
+├── schema.prisma             # Database models
+└── migrations/               # SQL history of every schema change
+prisma.config.js              # Prisma CLI settings (schema path, migration URL)
 src/
 ├── app.js                    # Express app: middleware, routes, 404 handling
 ├── server.js                 # Starts the HTTP server
 ├── config.js                 # Reads environment variables in one place
+├── db.js                     # The shared Prisma Client
 ├── errors.js                 # ClientError (400) and NotFoundError (404)
 ├── middlewares/
 │   └── errorHandler.js       # Turns every error into a JSON response
