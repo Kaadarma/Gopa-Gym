@@ -27,6 +27,7 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
    | `CORS_ORIGIN` | Frontend origins allowed to call the API, comma-separated. Leave empty in development to allow all origins | empty |
    | `DATABASE_URL` | Supabase pooled connection (port 6543), used by the app | required |
    | `DIRECT_URL` | Supabase direct connection (port 5432), used by migrations | required |
+   | `SEED_ADMIN_PASSWORD` | Password for the dummy `admin` account created by the seed | required for seeding |
 
    Both database URLs are in the Supabase dashboard under **Connect → ORMs → Prisma**.
 
@@ -58,7 +59,10 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml
 |---|---|
 | Change the schema, then create and apply a migration | `npx prisma migrate dev --name <change-name>` |
 | Apply existing migrations (new clone, deployment) | `npx prisma migrate deploy` |
+| Fill the database with dummy data (safe to run again) | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
+
+The seed adds an `admin` account, two sample packages and five sample members with active, expiring, expired, renewed and never-active memberships. It never contains real member data.
 
 The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
 
