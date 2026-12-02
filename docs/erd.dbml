@@ -1,4 +1,4 @@
-// ERD Gopa Gym - DRAF v0.1 (24 Nov 2026)
+// ERD Gopa Gym - v0.2 (2 Des 2026), nambah tabel rekap shift
 // Tempel seluruh isi file ini ke https://dbdiagram.io untuk melihat diagramnya.
 
 Project gopa_gym {
@@ -142,7 +142,69 @@ Table chat_logs {
   confidence real
   created_at timestamptz [not null, default: `now()`]
 
-  Note: 'Riwayat chatbot (side quest). Kolom final mengikuti kontrak API dengan Juana.'
+  Note: 'Riwayat chatbot (side quest). BELUM DIBUAT, kolom final nunggu kontrak API dengan Juana.'
+}
+
+// Rekap shift: nama tabel dan kolom ikut dokumen spesifikasi panel pencatatan
+// Shift 1 jam 08.00-17.00, shift 2 jam 17.00-21.00 (WITA)
+
+Table pengaturan_tarif {
+  id serial [pk]
+  kode_item varchar(50) [not null, unique, note: 'tarif_visit_harian atau harga_air_mineral']
+  nama_item varchar(100) [not null]
+  harga_aktif int [not null, note: 'Rupiah, cuma owner yang bisa ubah']
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Tarif aktif yang diatur owner'
+}
+
+Table produk_suplemen {
+  id serial [pk]
+  nama_produk varchar(100) [not null]
+  harga_satuan int [not null, note: 'Rupiah']
+  is_active boolean [not null, default: true]
+
+  Note: 'Master suplemen, dikelola owner'
+}
+
+Table rekap_shift {
+  id uuid [pk, default: `gen_random_uuid()`]
+  tanggal_shift date [not null, note: 'Tanggal WITA pas submit']
+  waktu_submit timestamptz [not null, default: `now()`]
+  role_petugas varchar(10) [not null, note: 'owner atau staff']
+  nama_petugas varchar(100) [not null, note: 'Isinya Owner kalau role owner']
+  jml_visit_harian int [not null]
+  tarif_visit_saat_itu int [not null, note: 'Snapshot harga pas submit']
+  jml_member_baru int [not null]
+  jml_perpanjang_member int [not null]
+  jml_air_terjual int [not null]
+  harga_air_saat_itu int [not null, note: 'Snapshot harga pas submit']
+  total_pendapatan_shift int [not null, note: 'Visit x tarif + air x harga + subtotal suplemen']
+  catatan text
+
+  indexes {
+    tanggal_shift
+  }
+
+  Note: 'Rekap akhir shift, diisi petugas sebelum pulang'
+}
+
+Table rekap_shift_suplemen {
+  id serial [pk]
+  rekap_shift_id uuid [not null, ref: > rekap_shift.id]
+  produk_id int [not null, ref: > produk_suplemen.id]
+  qty_terjual int [not null]
+  harga_saat_itu int [not null, note: 'Snapshot harga pas submit']
+  subtotal int [not null]
+
+  Note: 'Detail suplemen terjual per rekap'
+}
+
+TableGroup rekap_shift_group {
+  pengaturan_tarif
+  produk_suplemen
+  rekap_shift
+  rekap_shift_suplemen
 }
 
 
