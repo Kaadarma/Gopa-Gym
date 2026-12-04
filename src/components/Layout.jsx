@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store';
+import { isMemberActive } from '../lib/utils';
 import Chatbot from './Chatbot';
 import ThemeToggle from './ThemeToggle';
 import { Button } from './ui';
@@ -140,7 +141,7 @@ export function AdminLayout() {
   }
 
   const title = ADMIN_TITLES[pathname];
-  const memberCount = data.members.length.toLocaleString('en-US');
+  const memberCount = data.members.filter(isMemberActive).length.toLocaleString('en-US');
   const roleLabel = session.role === 'owner' ? 'Owner' : 'Administrator';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);

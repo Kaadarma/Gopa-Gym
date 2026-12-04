@@ -69,3 +69,15 @@ export function downloadCsv(filename, rows) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+// Anggota nonaktif (soft delete) tetap ada di riwayat, tapi tidak tampil di daftar kerja.
+export const isMemberActive = (m) => !m?.deletedAt;
+
+// Paket nonaktif tidak bisa dipilih untuk aktivasi baru, tapi tetap tampil di riwayat.
+export const isPackageActive = (p) => p?.isActive !== false;
+
+// Anggota yang punya riwayat membership, transaksi, atau kehadiran tidak boleh dihapus permanen.
+export const memberHasHistory = (d, id) =>
+  d.memberships.some((x) => x.memberId === id) ||
+  d.transactions.some((x) => x.memberId === id) ||
+  d.attendance.some((x) => x.memberId === id);

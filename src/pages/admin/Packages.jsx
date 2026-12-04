@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
-import { fmtRp } from '../../lib/utils';
-import { Button, Card, Field, Modal, TD, TH, inputCls } from '../../components/ui';
+import { fmtRp, isPackageActive } from '../../lib/utils';
+import { Badge, Button, Card, Field, Modal, TD, TH, inputCls } from '../../components/ui';
 
 const EMPTY = { name: '', price: '', durationDays: '' };
 
 export default function Packages() {
-  const { data, savePackage, deletePackage } = useStore();
+  const { data, savePackage, setPackageActive } = useStore();
   const [modal, setModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY);
@@ -51,8 +51,15 @@ export default function Packages() {
     setModal(false);
   };
 
-  const remove = (p) => {
-    if (window.confirm(`Hapus paket ${p.name}?`)) deletePackage(p.id);
+  const toggleActive = (p) => {
+    if (isPackageActive(p)) {
+      const ok = window.confirm(
+        `Nonaktifkan paket ${p.name}? Paket tidak bisa dipilih untuk aktivasi baru, tapi riwayat membership tetap tersimpan.`,
+      );
+      if (ok) setPackageActive(p.id, false);
+    } else {
+      setPackageActive(p.id, true);
+    }
   };
 
   return (
@@ -68,29 +75,36 @@ export default function Packages() {
               <th className={TH}>Nama paket</th>
               <th className={TH}>Harga</th>
               <th className={TH}>Durasi</th>
+              <th className={TH}>Status</th>
               <th className={TH}>Aksi</th>
             </tr>
           </thead>
           <tbody>
             {data.packages.length === 0 && (
               <tr>
-                <td className={`${TD} text-muted`} colSpan={4}>
+                <td className={`${TD} text-muted`} colSpan={5}>
                   Belum ada paket.
                 </td>
               </tr>
             )}
             {data.packages.map((p) => (
-              <tr key={p.id} className="border-t border-border">
+              <tr key={p.id} className={`border-t border-border ${isPackageActive(p) ? '' : 'opacity-60'}`}>
                 <td className={`${TD} font-semibold`}>{p.name}</td>
                 <td className={TD}>{fmtRp(p.price)}</td>
                 <td className={TD}>{p.durationDays} hari</td>
+                <td className={TD}>
+                  <Badge status={isPackageActive(p) ? 'active' : 'inactive'} />
+                </td>
                 <td className={TD}>
                   <div className="flex gap-3 text-xs font-semibold uppercase tracking-wider">
                     <button className="text-muted hover:text-lime" onClick={() => openEdit(p)}>
                       Edit
                     </button>
-                    <button className="text-muted hover:text-danger" onClick={() => remove(p)}>
-                      Hapus
+                    <button
+                      className={isPackageActive(p) ? 'text-muted hover:text-danger' : 'text-muted hover:text-lime'}
+                      onClick={() => toggleActive(p)}
+                    >
+                      {isPackageActive(p) ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
                   </div>
                 </td>

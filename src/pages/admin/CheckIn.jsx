@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { useStore } from '../../lib/store';
-import { fmtDate, today } from '../../lib/utils';
-import { Avatar, Button, Card, Field, Notice, Select, TD, TH, inputCls } from '../../components/ui';
+import { daysBetween, fmtDate, isMemberActive, today } from '../../lib/utils';
+import { Avatar, Badge, Button, Card, Field, Notice, Select, TD, TH, inputCls } from '../../components/ui';
 
 export default function CheckIn() {
-  const { data, checkIn, deleteAttendance } = useStore();
+  const { data, lookupMember, checkIn, deleteAttendance } = useStore();
   const [code, setCode] = useState('');
   const [manualId, setManualId] = useState('');
   const [result, setResult] = useState(null);
+  const [found, setFound] = useState(null); // anggota hasil scan yang menunggu konfirmasi petugas
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraStatus, setCameraStatus] = useState('');
   const [cameraError, setCameraError] = useState('');
@@ -16,15 +17,34 @@ export default function CheckIn() {
   const scannerRef = useRef(null);
   const lastScanRef = useRef({ value: '', at: 0 });
 
+  // Langkah 1: scan atau cari anggota. Belum tercatat, data dan foto tampil untuk dicocokkan.
   const run = (value) => {
     if (!value || !value.trim()) {
       setResult({ ok: false, msg: 'Masukkan kode QR/barcode anggota.' });
       return null;
     }
-    const res = checkIn(value);
-    setResult(res);
-    if (res.ok) setCode('');
+    const res = lookupMember(value);
+    if (!res.ok) {
+      setFound(null);
+      setResult(res);
+      return res;
+    }
+    setResult(null);
+    setFound(res);
+    setCode('');
     return res;
+  };
+
+  // Langkah 2: petugas menyatakan wajah cocok, kehadiran disimpan.
+  const confirm = () => {
+    const res = checkIn(found.raw);
+    setResult(res);
+    setFound(null);
+  };
+
+  const reject = () => {
+    setResult({ ok: false, msg: `Check-in ${found.member.name} dibatalkan: wajah tidak cocok dengan foto.` });
+    setFound(null);
   };
 
   const runRef = useRef(run);
@@ -120,7 +140,7 @@ export default function CheckIn() {
             />
             {cameraOn && cameraStatus && <p className="text-xs text-muted">{cameraStatus}</p>}
             {cameraError && <Notice ok={false}>{cameraError}</Notice>}
-            <p className="text-xs text-muted">Arahkan QR code anggota ke kamera. Check-in otomatis setelah terbaca.</p>
+            <p className="text-xs text-muted">Arahkan QR code anggota ke kamera. Data dan foto anggota tampil setelah terbaca.</p>
           </div>
 
           <div className="border-t border-border pt-6" />
@@ -142,7 +162,7 @@ export default function CheckIn() {
               />
             </Field>
             <Button type="submit" className="w-full">
-              Verifikasi &amp; check-in
+              Cari anggota
             </Button>
             <p className="text-xs text-muted">
               Pemindai barcode USB bekerja sebagai keyboard: arahkan ke kolom ini lalu pindai.
@@ -158,7 +178,7 @@ export default function CheckIn() {
                 searchable
                 options={[
                   { value: '', label: 'Pilih anggota' },
-                  ...data.members.map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
+                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
                 ]}
               />
               <Button
@@ -169,7 +189,7 @@ export default function CheckIn() {
                   run(m ? m.code : '');
                 }}
               >
-                Check-in
+                Cari
               </Button>
             </div>
           </div>
@@ -177,7 +197,9 @@ export default function CheckIn() {
           {result && <Notice ok={result.ok}>{result.msg}</Notice>}
         </Card>
 
-        <Card className="overflow-hidden p-0 lg:col-span-3">
+        <div className="space-y-4 lg:col-span-3">
+        {found && <Verification found={found} onConfirm={confirm} onReject={reject} onCancel={() => setFound(null)} />}
+        <Card className="overflow-hidden p-0">
           <div className="px-6 pt-6">
             <p className="micro">Check-in hari ini · {fmtDate(t)}</p>
           </div>
@@ -231,7 +253,83 @@ export default function CheckIn() {
             </table>
           </div>
         </Card>
+        </div>
       </div>
     </>
+  );
+}
+
+function Verification({ found, onConfirm, onReject, onCancel }) {
+  const { member, status, membership, pkg, lastCheckin, blocked } = found;
+  const daysLeft = membership && status === 'active' ? daysBetween(today(), membership.end) : null;
+
+  return (
+    <Card className="space-y-5">
+      <p className="micro">Cocokkan wajah dengan foto</p>
+      <div className="flex flex-col gap-5 sm:flex-row">
+        {member.photo ? (
+          <img
+            src={member.photo}
+            alt={`Foto ${member.name}`}
+            className="h-64 w-full rounded-xl border border-border object-cover sm:w-52"
+          />
+        ) : (
+          <div className="flex h-64 w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-panel p-4 text-center sm:w-52">
+            <Avatar name={member.name} size="h-20 w-20" />
+            <p className="text-xs text-muted">Belum ada foto profil. Cocokkan dengan kartu identitas.</p>
+          </div>
+        )}
+
+        <div className="flex-1 space-y-4">
+          <div>
+            <p className="font-display text-4xl uppercase leading-none text-text">{member.name}</p>
+            <p className="mt-2 text-sm text-muted">
+              {member.code} · {member.phone}
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="micro">Status</p>
+              <div className="mt-2">
+                <Badge status={status} />
+              </div>
+            </div>
+            <div>
+              <p className="micro">Paket</p>
+              <p className="mt-2 text-sm text-text">{pkg?.name ?? '-'}</p>
+            </div>
+            <div>
+              <p className="micro">Berlaku sampai</p>
+              <p className="mt-2 text-sm text-text">{membership ? fmtDate(membership.end) : '-'}</p>
+              {daysLeft !== null && <p className="text-xs text-lime">{daysLeft} hari lagi</p>}
+            </div>
+            <div>
+              <p className="micro">Check-in terakhir</p>
+              <p className="mt-2 text-sm text-text">
+                {lastCheckin ? `${fmtDate(lastCheckin.date)}, ${lastCheckin.time.slice(0, 5)}` : 'Belum pernah'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {blocked ? (
+        <>
+          <Notice ok={false}>{blocked}</Notice>
+          <div className="flex justify-end">
+            <Button variant="secondary" onClick={onCancel}>
+              Scan lagi
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" onClick={onReject}>
+            Wajah tidak cocok
+          </Button>
+          <Button onClick={onConfirm}>Wajah cocok, check-in</Button>
+        </div>
+      )}
+    </Card>
   );
 }

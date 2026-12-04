@@ -1,133 +1,65 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { addDays, currentMembership, nextCode, nextId, nowTime, statusOf, today } from './utils';
-import { demoAccounts } from './config';
+import {
+  addDays,
+  currentMembership,
+  isMemberActive,
+  isPackageActive,
+  memberHasHistory,
+  nextCode,
+  nextId,
+  nowTime,
+  statusOf,
+  today,
+} from './utils';
+import { PAGE_KEYS, loadData, loadSession, newQrToken, saveData, saveSession } from './localData';
 
-const DATA_KEY = 'gopa-gym-frontend:data-v2';
-const SESSION_KEY = 'gopa-gym-frontend:session-v2';
-
-export const PAGE_KEYS = [
-  'dashboard',
-  'members',
-  'packages',
-  'memberships',
-  'checkin',
-  'attendance',
-  'transactions',
-  'analytics',
-  'access',
-];
-const ADMIN_DEFAULT = ['dashboard', 'members', 'packages', 'memberships', 'checkin', 'attendance', 'transactions'];
+export { PAGE_KEYS, newQrToken };
 
 export const homeFor = (role) => (role === 'member' ? '/member' : '/admin');
 
-export const newQrToken = () =>
-  Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-
 export const qrValueOf = (m) => (m?.qrToken ? `${m.code}|${m.qrToken}` : m?.code ?? '');
 
-function seed() {
-  const t = today();
-  const packages = [
-    { id: 1, name: 'Basic', price: 150000, durationDays: 30 },
-    { id: 2, name: 'Standard', price: 300000, durationDays: 90 },
-    { id: 3, name: 'Premium', price: 550000, durationDays: 180 },
-  ];
-  const rows = [
-    ['GPA-0001', 'Arif Rahman', '0812-1000-0001', -10, 1],
-    ['GPA-0002', 'Sinta Dewi', '0812-1000-0002', -30, 2],
-    ['GPA-0003', 'Bagas Wirawan', '0812-1000-0003', -100, 3],
-    ['GPA-0004', 'Citra Dewi', '0812-1000-0004', -45, 1],
-    ['GPA-0005', 'Dimas Saputra', '0812-1000-0005', -5, 2],
-  ];
-  const members = rows.map(([code, name, phone, offset], i) => ({
-    id: i + 1,
-    code,
-    name,
-    phone,
-    email: '',
-    photo: null,
-    joinDate: addDays(t, offset),
-    qrToken: newQrToken(),
-  }));
-  const memberships = rows.map(([, , , offset, pkgId], i) => {
-    const pkg = packages.find((p) => p.id === pkgId);
-    const start = addDays(t, offset);
-    return {
-      id: i + 1,
-      memberId: i + 1,
-      packageId: pkgId,
-      start,
-      end: addDays(start, pkg.durationDays),
-      type: 'Aktivasi',
-      createdAt: start,
-    };
-  });
-  const transactions = rows.map(([, , , offset, pkgId], i) => {
-    const pkg = packages.find((p) => p.id === pkgId);
-    return {
-      id: i + 1,
-      memberId: i + 1,
-      amount: pkg.price,
-      method: 'Tunai',
-      date: addDays(t, offset),
-      note: `Aktivasi ${pkg.name}`,
-    };
-  });
-  const attendance = [
-    { id: 1, memberId: 1, date: addDays(t, -1), time: '08:12:00' },
-    { id: 2, memberId: 2, date: addDays(t, -1), time: '07:50:00' },
-    { id: 3, memberId: 5, date: addDays(t, -2), time: '18:03:00' },
-  ];
-  const users = demoAccounts.map(({ email, password, role, name, memberId }) => ({
-    email,
-    password,
-    role,
-    name,
-    memberId,
-  }));
-  return {
-    packages,
-    members,
-    memberships,
-    transactions,
-    attendance,
-    users,
-    permissions: { admin: ADMIN_DEFAULT },
-  };
-}
-
-function load(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+// Membaca hasil scan "KODE" atau "KODE|TOKEN" lalu menilai apakah check-in boleh dilakukan.
+function evaluateScan(d, raw) {
+  const text = (raw || '').trim();
+  if (!text) return { ok: false, msg: 'Masukkan kode QR/barcode anggota.' };
+  const [code, token] = text.toUpperCase().split('|');
+  const member = d.members.find((x) => x.code === code);
+  if (!member) return { ok: false, msg: `QR Code "${code}" tidak dikenal.` };
+  if (!isMemberActive(member)) return { ok: false, msg: `${member.name} sudah dinonaktifkan. Check-in ditolak.` };
+  if (token !== undefined && token !== member.qrToken) {
+    return { ok: false, msg: `QR ${member.name} sudah tidak berlaku. Minta anggota menampilkan QR terbaru.` };
   }
+  const status = statusOf(d.memberships, member.id);
+  const membership = currentMembership(d.memberships, member.id);
+  const pkg = membership ? d.packages.find((p) => p.id === membership.packageId) : null;
+  const alreadyToday = d.attendance.some((a) => a.memberId === member.id && a.date === today());
+  const lastCheckin =
+    d.attendance
+      .filter((a) => a.memberId === member.id)
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0] || null;
+
+  let blocked = null;
+  if (status !== 'active') {
+    blocked = `${member.name}: membership ${status === 'none' ? 'belum tersedia' : 'sudah kedaluwarsa'}. Check-in ditolak.`;
+  } else if (alreadyToday) {
+    blocked = `${member.name} sudah check-in hari ini.`;
+  }
+  return { ok: true, raw: text, member, status, membership, pkg, lastCheckin, blocked };
 }
 
 const StoreCtx = createContext(null);
 
 export function StoreProvider({ children }) {
-  const [data, setData] = useState(() => {
-    const d = load(DATA_KEY) || seed();
-    return {
-      ...d,
-      users: d.users.filter((u) => u.role !== 'owner'),
-      members: d.members.map((m) => (m.qrToken ? m : { ...m, qrToken: newQrToken() })),
-    };
-  });
-  const [session, setSession] = useState(() => {
-    const s = load(SESSION_KEY);
-    return s?.role === 'owner' ? null : s;
-  });
+  const [data, setData] = useState(loadData);
+  const [session, setSession] = useState(loadSession);
 
   useEffect(() => {
-    localStorage.setItem(DATA_KEY, JSON.stringify(data));
+    saveData(data);
   }, [data]);
 
   useEffect(() => {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else localStorage.removeItem(SESSION_KEY);
+    saveSession(session);
   }, [session]);
 
   const api = useMemo(() => {
@@ -142,6 +74,10 @@ export function StoreProvider({ children }) {
           (x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password,
         );
         if (!u) return { ok: false, msg: 'Email atau password salah.' };
+        const owner = u.memberId ? data.members.find((m) => m.id === u.memberId) : null;
+        if (owner && !isMemberActive(owner)) {
+          return { ok: false, msg: 'Akun anggota ini sudah dinonaktifkan. Hubungi admin Gopa Gym.' };
+        }
         setSession({ email: u.email, role: u.role, name: u.name, memberId: u.memberId ?? null });
         return { ok: true };
       },
@@ -199,15 +135,26 @@ export function StoreProvider({ children }) {
         return { ok: true, id };
       },
 
+      // Hapus permanen hanya untuk anggota tanpa riwayat (mis. salah input).
       deleteMember(id) {
+        if (memberHasHistory(data, id)) {
+          return { ok: false, msg: 'Anggota punya riwayat membership, transaksi, atau kehadiran. Nonaktifkan saja.' };
+        }
         setData((d) => ({
           ...d,
           members: d.members.filter((m) => m.id !== id),
-          memberships: d.memberships.filter((x) => x.memberId !== id),
-          transactions: d.transactions.filter((x) => x.memberId !== id),
-          attendance: d.attendance.filter((x) => x.memberId !== id),
           users: d.users.filter((u) => u.memberId !== id),
         }));
+        return { ok: true };
+      },
+
+      // Soft delete: data dan riwayat tetap ada, anggota tidak bisa login atau check-in.
+      deactivateMember(id) {
+        patch('members', (list) => list.map((m) => (m.id === id ? { ...m, deletedAt: today() } : m)));
+      },
+
+      reactivateMember(id) {
+        patch('members', (list) => list.map((m) => (m.id === id ? { ...m, deletedAt: null } : m)));
       },
 
       savePackage(form) {
@@ -216,17 +163,21 @@ export function StoreProvider({ children }) {
           return form.id;
         }
         const id = nextId(data.packages);
-        patch('packages', (list) => [...list, { ...form, id: nextId(list) }]);
+        patch('packages', (list) => [...list, { ...form, id: nextId(list), isActive: true }]);
         return id;
       },
 
-      deletePackage(id) {
-        patch('packages', (list) => list.filter((p) => p.id !== id));
+      // Paket tidak dihapus karena masih dipakai riwayat membership.
+      setPackageActive(id, isActive) {
+        patch('packages', (list) => list.map((p) => (p.id === id ? { ...p, isActive } : p)));
       },
 
       activateMembership({ memberId, packageId, start, payment }) {
         const pkg = data.packages.find((p) => p.id === Number(packageId));
         if (!pkg) return { ok: false, msg: 'Paket tidak ditemukan.' };
+        if (!isPackageActive(pkg)) return { ok: false, msg: `Paket ${pkg.name} sudah nonaktif. Pilih paket lain.` };
+        const member = data.members.find((m) => m.id === memberId);
+        if (!member || !isMemberActive(member)) return { ok: false, msg: 'Anggota tidak aktif.' };
         const cur = currentMembership(data.memberships, memberId);
         const isRenewal = !!cur && cur.end > start;
         const from = isRenewal ? cur.end : start;
@@ -272,23 +223,18 @@ export function StoreProvider({ children }) {
         patch('attendance', (list) => list.filter((a) => a.id !== id));
       },
 
+      // Langkah 1 check-in: cek QR dan nilai kelayakannya. Belum menyimpan apa pun.
+      // Petugas mencocokkan wajah dengan foto, lalu memanggil checkIn() untuk konfirmasi.
+      lookupMember(raw) {
+        return evaluateScan(data, raw);
+      },
+
+      // Langkah 2 check-in: simpan kehadiran setelah petugas menyatakan wajah cocok.
       checkIn(raw) {
-        const [code, token] = raw.trim().toUpperCase().split('|');
-        const m = data.members.find((x) => x.code === code);
-        if (!m) return { ok: false, msg: `QR Code "${code}" tidak dikenal.` };
-        if (token !== undefined && token !== m.qrToken) {
-          return { ok: false, msg: `QR ${m.name} sudah tidak berlaku. Minta anggota menampilkan QR terbaru.` };
-        }
-        const st = statusOf(data.memberships, m.id);
-        if (st !== 'active') {
-          return {
-            ok: false,
-            msg: `${m.name}: membership ${st === 'none' ? 'belum tersedia' : 'sudah kedaluwarsa'}. Check-in ditolak.`,
-          };
-        }
-        if (data.attendance.some((a) => a.memberId === m.id && a.date === today())) {
-          return { ok: false, msg: `${m.name} sudah check-in hari ini.` };
-        }
+        const res = evaluateScan(data, raw);
+        if (!res.ok) return res;
+        if (res.blocked) return { ok: false, msg: res.blocked };
+        const m = res.member;
         setData((d) => ({
           ...d,
           attendance: [

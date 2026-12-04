@@ -49,6 +49,22 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
 - Tidak ada tahap deploy (CD). Hasil build hanya tersedia sebagai artifact di run GitHub Actions dan belum dipublikasikan ke server atau hosting mana pun.
 - Tidak ada test otomatis. Belum ada script `test` di `package.json`.
 
+## Akun demo dan data lokal
+
+Selama backend belum tersambung, data disimpan di `localStorage` lewat `src/lib/localData.js`. Akun demo (Admin, Owner, Member) diatur di `src/lib/config.js` dan bisa diganti lewat variabel `VITE_DEMO_*` di `.env.local`. Akun Owner dipakai untuk menguji hak akses Admin vs Owner (halaman Settings hanya untuk Owner).
+
+## Persiapan koneksi backend
+
+- `VITE_API_URL` di `.env.local` berisi alamat backend (contoh `http://localhost:3000`). Kosong berarti memakai data lokal.
+- `src/lib/api.js` adalah klien HTTP (format respons `{ status, message, data }`, error jadi `ApiError`). Saat ini berisi endpoint yang sudah ada di backend: `health` dan `packages`.
+- `src/lib/localData.js` menampung seed dan akses localStorage. Saat backend siap, ganti pemanggilan di file ini (atau di `store.jsx`) ke `api.js` tanpa mengubah halaman.
+
+## Aturan data
+
+- Anggota yang sudah punya riwayat (membership, transaksi, kehadiran) hanya bisa **dinonaktifkan**. Riwayat dan pendapatan lama tidak berubah. Anggota nonaktif tidak bisa login atau check-in dan bisa diaktifkan lagi lewat filter "Nonaktif". Anggota tanpa riwayat boleh dihapus permanen.
+- Paket tidak dihapus, hanya **dinonaktifkan**. Paket nonaktif tidak muncul di pilihan aktivasi dan landing page, tapi tetap tampil di riwayat membership.
+- Check-in dua langkah: scan atau cari anggota, petugas mencocokkan wajah dengan foto, lalu konfirmasi atau tolak.
+
 ## Alur kerja yang disarankan
 
 1. Buat branch dari `main`, commit perubahan.

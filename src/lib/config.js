@@ -8,6 +8,8 @@ export const config = {
     phone: env.VITE_GYM_PHONE || '+62 812 3456 7890',
     hours: env.VITE_GYM_HOURS || '06.00 - 22.00 WIB',
   },
+  // Alamat backend tanpa garis miring di akhir. Kosong = pakai data lokal (localStorage).
+  apiUrl: (env.VITE_API_URL || '').trim().replace(/\/+$/, ''),
   maxPhotoKb: Number(env.VITE_MAX_PHOTO_KB) || 500,
   showDemoAccounts: env.VITE_SHOW_DEMO_ACCOUNTS !== 'false',
 };
@@ -19,6 +21,14 @@ export const demoAccounts = [
     password: env.VITE_DEMO_ADMIN_PASSWORD || 'demo-admin',
     role: 'admin',
     name: 'Raka Pratama',
+    memberId: null,
+  },
+  {
+    label: 'Owner',
+    email: env.VITE_DEMO_OWNER_EMAIL || 'owner@example.com',
+    password: env.VITE_DEMO_OWNER_PASSWORD || 'demo-owner',
+    role: 'owner',
+    name: 'Owner Gopa',
     memberId: null,
   },
   {
