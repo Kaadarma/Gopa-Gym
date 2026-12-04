@@ -60,13 +60,14 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
    - ada baris berbentuk `password=...`, `secret: "..."`, `token=...`, `api_key=...`, dan sejenisnya dengan nilai yang bukan placeholder.
 
    Nilai placeholder seperti `change-me`, `example`, `demo`, atau referensi `process.env` / `import.meta.env` diabaikan.
+
 5. **`npm run build`** di `frontend/`: build produksi Vite.
 6. **Upload artifact `dist`** dari `frontend/dist` (disimpan 7 hari). Jika folder tidak ada, job gagal.
 
 ### Yang belum ada
 
-- Tidak ada tahap deploy (CD). Hasil build hanya tersedia sebagai artifact di run GitHub Actions. Rencana deploy ke Vercel dan CI/CD lewat Harness belum dikerjakan.
-- Tidak ada test otomatis. Belum ada script `test` di `frontend/package.json`.
+- Tidak ada tahap deploy (CD). Hasil build hanya tersedia sebagai artifact di run GitHub Actions dan belum dipublikasikan ke server atau hosting mana pun.
+- Tidak ada test otomatis. Belum ada script `test` di `package.json`.
 
 ## Alur kerja yang disarankan
 
@@ -74,4 +75,17 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
 2. Buka pull request ke `main`. Tunggu job `verify` hijau.
 3. Merge ke `main`. Job `verify` berjalan lagi di `main`.
 
-Sebelum commit, jalankan `npm run build` (di `frontend/`) dan `node scripts/check-secrets.mjs` (di root) secara lokal agar tidak menunggu CI.
+Sebelum commit, jalankan `npm run build` dan `npm run check:secrets` secara lokal agar tidak menunggu CI.
+
+## Struktur singkat
+
+```
+src/
+  pages/        halaman landing, login, admin, dan member
+  components/   layout, UI, chatbot, barcode
+  lib/          store, config, utils, theme, chatbot
+scripts/
+  check-secrets.mjs   pemindai kredensial untuk CI
+.github/workflows/
+  ci.yml              pipeline CI
+```

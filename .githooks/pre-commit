@@ -1,2 +1,2 @@
 #!/bin/sh
-node scripts/check-secrets.mjs
+npm --prefix frontend run check:secrets

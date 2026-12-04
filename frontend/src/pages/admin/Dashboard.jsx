@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useStore } from '../../lib/store';
-import { addDays, currentMembership, fmtRp, initials, statusOf, today } from '../../lib/utils';
+import { addDays, currentMembership, fmtRp, initials, isMemberActive, statusOf, today } from '../../lib/utils';
 import { IconTrend } from '../../components/icons';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -90,12 +90,16 @@ export default function AdminDashboard() {
   const prevEnd = addDays(`${month}-01`, -1);
   const prevMonth = prevEnd.slice(0, 7);
 
+  // Anggota nonaktif tidak dihitung di statistik anggota. Pendapatan tetap dari semua transaksi.
+  const members = data.members.filter(isMemberActive);
+  const memberIds = new Set(members.map((m) => m.id));
+
   const current = new Map(
-    data.members.map((m) => [m.id, currentMembership(data.memberships, m.id)]),
+    members.map((m) => [m.id, currentMembership(data.memberships, m.id)]),
   );
-  const statuses = data.members.map((m) => statusOf(data.memberships, m.id));
+  const statuses = members.map((m) => statusOf(data.memberships, m.id));
   const count = (s) => statuses.filter((x) => x === s).length;
-  const total = data.members.length;
+  const total = members.length;
   const active = count('active');
 
   const checkinsByDate = new Map();
@@ -109,10 +113,12 @@ export default function AdminDashboard() {
     .filter((x) => x.date.startsWith(prevMonth))
     .reduce((sum, x) => sum + x.amount, 0);
 
-  const newThis = data.members.filter((m) => m.joinDate?.startsWith(month)).length;
-  const newPrev = data.members.filter((m) => m.joinDate?.startsWith(prevMonth)).length;
+  const newThis = members.filter((m) => m.joinDate?.startsWith(month)).length;
+  const newPrev = members.filter((m) => m.joinDate?.startsWith(prevMonth)).length;
   const activeThen = new Set(
-    data.memberships.filter((m) => m.start <= prevEnd && m.end >= prevEnd).map((m) => m.memberId),
+    data.memberships
+      .filter((m) => memberIds.has(m.memberId) && m.start <= prevEnd && m.end >= prevEnd)
+      .map((m) => m.memberId),
   ).size;
 
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -128,7 +134,7 @@ export default function AdminDashboard() {
   const barHeight = (n) => (n > 0 ? Math.max(6, (n / Math.max(1, peak)) * 118) : 0);
 
   const mix = data.packages.slice(0, 3).map((p, i) => {
-    const n = data.members.filter(
+    const n = members.filter(
       (m) => statusOf(data.memberships, m.id) === 'active' && current.get(m.id)?.packageId === p.id,
     ).length;
     return { id: p.id, name: p.name, count: n, color: MIX_COLORS[i % MIX_COLORS.length] };

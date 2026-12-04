@@ -1,10 +1,11 @@
 import { useStore } from '../../lib/store';
-import { addDays, fmtRp, today } from '../../lib/utils';
+import { addDays, fmtRp, isMemberActive, today } from '../../lib/utils';
 import { Card, Stat } from '../../components/ui';
 
 export default function Analytics() {
   const { data } = useStore();
   const t = today();
+  const members = data.members.filter(isMemberActive);
 
   const base = new Date();
   base.setDate(1);
@@ -24,20 +25,20 @@ export default function Analytics() {
   const maxCheckin = Math.max(1, ...days.map((d) => d.value));
 
   const statusCount = { active: 0, expired: 0, none: 0 };
-  data.members.forEach((m) => {
+  members.forEach((m) => {
     const list = data.memberships.filter((x) => x.memberId === m.id);
     if (!list.length) statusCount.none++;
     else if (list.some((x) => x.end >= t)) statusCount.active++;
     else statusCount.expired++;
   });
-  const totalMembers = data.members.length || 1;
+  const totalMembers = members.length || 1;
 
   const pkgSales = data.packages
     .map((p) => ({ name: p.name, count: data.memberships.filter((x) => x.packageId === p.id).length }))
     .sort((a, b) => b.count - a.count);
 
-  const withAny = data.members.filter((m) => data.memberships.some((x) => x.memberId === m.id)).length;
-  const renewed = data.members.filter((m) => data.memberships.filter((x) => x.memberId === m.id).length > 1).length;
+  const withAny = members.filter((m) => data.memberships.some((x) => x.memberId === m.id)).length;
+  const renewed = members.filter((m) => data.memberships.filter((x) => x.memberId === m.id).length > 1).length;
   const renewalRate = withAny ? Math.round((renewed / withAny) * 100) : 0;
 
   const revenueThisYear = data.transactions

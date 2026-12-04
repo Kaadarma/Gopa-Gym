@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { qrValueOf, useStore } from '../../lib/store';
 import { config } from '../../lib/config';
-import { currentMembership, downloadCsv, fmtDate, statusOf, today } from '../../lib/utils';
+import {
+  currentMembership,
+  downloadCsv,
+  fmtDate,
+  isMemberActive,
+  memberHasHistory,
+  statusOf,
+  today,
+} from '../../lib/utils';
 import { Avatar, Badge, Button, Card, Field, Modal, Notice, Select, TD, TH, inputCls } from '../../components/ui';
 import Barcode from '../../components/Barcode';
 
@@ -11,7 +19,7 @@ const MAX_PHOTO_BYTES = config.maxPhotoKb * 1024;
 const STATUS_LABEL = { active: 'Aktif', expired: 'Kedaluwarsa', none: 'Belum ada membership' };
 
 export default function Members() {
-  const { data, saveMember, deleteMember } = useStore();
+  const { data, saveMember, deleteMember, deactivateMember, reactivateMember } = useStore();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState(EMPTY);
@@ -33,7 +41,11 @@ export default function Members() {
     .filter(({ m, status }) => {
       const term = q.trim().toLowerCase();
       const matchText = !term || [m.name, m.code, m.phone].some((v) => v.toLowerCase().includes(term));
-      return matchText && (filter === 'all' || status === filter);
+      if (!matchText) return false;
+      // Anggota nonaktif hanya muncul di filter "Nonaktif".
+      if (filter === 'inactive') return !isMemberActive(m);
+      if (!isMemberActive(m)) return false;
+      return filter === 'all' || status === filter;
     });
 
   const exportMembers = () => {
@@ -43,7 +55,7 @@ export default function Members() {
       m.code,
       m.phone,
       pkg?.name ?? '-',
-      STATUS_LABEL[status],
+      isMemberActive(m) ? STATUS_LABEL[status] : 'Nonaktif',
       cur ? cur.end : '',
     ]);
     downloadCsv(`anggota-${today()}.csv`, [header, ...body]);
@@ -115,8 +127,14 @@ export default function Members() {
     reader.readAsDataURL(file);
   };
 
+  // Anggota dengan riwayat hanya dinonaktifkan supaya pendapatan dan kehadiran lama tidak berubah.
   const remove = (m) => {
-    if (window.confirm(`Hapus anggota ${m.name}? Riwayat membership dan check-in ikut terhapus.`)) {
+    if (memberHasHistory(data, m.id)) {
+      const ok = window.confirm(
+        `Nonaktifkan anggota ${m.name}? Riwayat membership, transaksi, dan check-in tetap tersimpan. Anggota tidak bisa login atau check-in sampai diaktifkan lagi.`,
+      );
+      if (ok) deactivateMember(m.id);
+    } else if (window.confirm(`Hapus anggota ${m.name}? Belum ada riwayat, data akan dihapus permanen.`)) {
       deleteMember(m.id);
     }
   };
@@ -146,6 +164,7 @@ export default function Members() {
             { value: 'active', label: 'Aktif' },
             { value: 'expired', label: 'Kedaluwarsa' },
             { value: 'none', label: 'Belum ada membership' },
+            { value: 'inactive', label: 'Nonaktif' },
           ]}
         />
       </div>
@@ -184,26 +203,34 @@ export default function Members() {
                   <td className={TD}>{m.phone}</td>
                   <td className={TD}>{pkg?.name ?? '-'}</td>
                   <td className={TD}>
-                    <Badge status={status} />
+                    <Badge status={isMemberActive(m) ? status : 'inactive'} />
                   </td>
                   <td className={`${TD} text-muted`}>{cur ? fmtDate(cur.end) : '-'}</td>
                   <td className={TD}>
                     <div className="flex gap-3 text-xs font-semibold uppercase tracking-wider">
-                      <button
-                        className="text-muted hover:text-lime"
-                        onClick={() => {
-                          setBarcodeMember(m);
-                          setModal('barcode');
-                        }}
-                      >
-                        Barcode
-                      </button>
+                      {isMemberActive(m) && (
+                        <button
+                          className="text-muted hover:text-lime"
+                          onClick={() => {
+                            setBarcodeMember(m);
+                            setModal('barcode');
+                          }}
+                        >
+                          Barcode
+                        </button>
+                      )}
                       <button className="text-muted hover:text-lime" onClick={() => openEdit(m)}>
                         Edit
                       </button>
-                      <button className="text-muted hover:text-danger" onClick={() => remove(m)}>
-                        Hapus
-                      </button>
+                      {isMemberActive(m) ? (
+                        <button className="text-muted hover:text-danger" onClick={() => remove(m)}>
+                          {memberHasHistory(data, m.id) ? 'Nonaktifkan' : 'Hapus'}
+                        </button>
+                      ) : (
+                        <button className="text-muted hover:text-lime" onClick={() => reactivateMember(m.id)}>
+                          Aktifkan
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

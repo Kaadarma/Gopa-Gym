@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore } from '../lib/store';
 import { config } from '../lib/config';
-import { fmtRp } from '../lib/utils';
+import { fmtRp, isPackageActive } from '../lib/utils';
 import Chatbot from '../components/Chatbot';
 import ThemeToggle from '../components/ThemeToggle';
 import { Brand } from '../components/Layout';
@@ -40,7 +40,7 @@ function Eyebrow({ children }) {
 
 export default function Landing() {
   const { data } = useStore();
-  const packages = data.packages.slice(0, 3);
+  const packages = data.packages.filter(isPackageActive).slice(0, 3);
   const rootRef = useRef(null);
 
   useLayoutEffect(() => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
-import { downloadCsv, fmtDate, fmtRp, today } from '../../lib/utils';
+import { downloadCsv, fmtDate, fmtRp, isMemberActive, today } from '../../lib/utils';
 import { Button, Card, Field, Select, TD, TH, inputCls } from '../../components/ui';
 
 const METHODS = ['Tunai', 'Transfer', 'QRIS', 'Debit'];
@@ -62,7 +62,7 @@ export default function Transactions() {
                 searchable
                 options={[
                   { value: '', label: 'Pilih anggota' },
-                  ...data.members.map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
+                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
                 ]}
               />
             </Field>

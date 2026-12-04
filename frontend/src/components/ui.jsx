@@ -196,6 +196,7 @@ export function Badge({ status }) {
     active: ['Aktif', 'bg-lime/10 text-lime'],
     expired: ['Kedaluwarsa', 'bg-dim/5 text-muted'],
     none: ['Belum ada', 'bg-dim/5 text-muted'],
+    inactive: ['Nonaktif', 'bg-danger/10 text-danger'],
     pending: ['Pending', 'bg-pending/10 text-pending'],
   };
   const [label, cls] = map[status] || map.none;
