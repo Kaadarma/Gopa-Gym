@@ -32,7 +32,7 @@ jobs:
         run: npm ci
 
       - name: Cek kredensial ter-commit
-        run: npm run check:secrets
+        run: node scripts/check-secrets.mjs
 
       - name: Build
         working-directory: frontend
