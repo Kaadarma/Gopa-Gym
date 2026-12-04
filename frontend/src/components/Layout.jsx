@@ -29,7 +29,6 @@ const ADMIN_NAV = [
   { key: 'attendance', label: 'Attendance', to: '/admin/attendance', icon: IconAttendance },
   { key: 'transactions', label: 'Transactions', to: '/admin/transactions', icon: IconTransactions },
   { key: 'analytics', label: 'Analytics', to: '/admin/analytics', icon: IconAnalytics, section: 'Insights' },
-  { key: 'access', label: 'Settings', to: '/admin/access', icon: IconSettings },
 ];
 
 const ADMIN_TITLES = {
@@ -41,7 +40,6 @@ const ADMIN_TITLES = {
   '/admin/attendance': 'Attendance',
   '/admin/transactions': 'Transactions',
   '/admin/analytics': 'Analytics',
-  '/admin/access': 'Settings',
 };
 
 const linkCls = ({ isActive }) =>
@@ -142,7 +140,7 @@ export function AdminLayout() {
 
   const title = ADMIN_TITLES[pathname];
   const memberCount = data.members.filter(isMemberActive).length.toLocaleString('en-US');
-  const roleLabel = session.role === 'owner' ? 'Owner' : 'Administrator';
+  const roleLabel = session.role === 'Administrator';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 

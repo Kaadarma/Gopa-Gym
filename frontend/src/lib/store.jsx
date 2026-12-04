@@ -87,14 +87,7 @@ export function StoreProvider({ children }) {
       },
 
       can(page) {
-        if (!session) return false;
-        if (session.role === 'owner') return true;
-        if (session.role === 'admin') return data.permissions.admin.includes(page);
-        return false;
-      },
-
-      setAdminPermissions(pages) {
-        patch('permissions', (p) => ({ ...p, admin: pages }));
+  return session?.role === 'admin';
       },
 
       saveMember(form) {
