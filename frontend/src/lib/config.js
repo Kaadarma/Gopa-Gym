@@ -24,14 +24,6 @@ export const demoAccounts = [
     memberId: null,
   },
   {
-    label: 'Owner',
-    email: env.VITE_DEMO_OWNER_EMAIL || 'owner@example.com',
-    password: env.VITE_DEMO_OWNER_PASSWORD || 'demo-owner',
-    role: 'owner',
-    name: 'Owner Gopa',
-    memberId: null,
-  },
-  {
     label: 'Member',
     email: env.VITE_DEMO_MEMBER_EMAIL || 'member@example.com',
     password: env.VITE_DEMO_MEMBER_PASSWORD || 'demo-member',

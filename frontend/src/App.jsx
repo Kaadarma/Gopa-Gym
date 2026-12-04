@@ -12,7 +12,6 @@ import CheckIn from './pages/admin/CheckIn';
 import Attendance from './pages/admin/Attendance';
 import Transactions from './pages/admin/Transactions';
 import Analytics from './pages/admin/Analytics';
-import Access from './pages/admin/Access';
 import MemberHome from './pages/member/Home';
 import MemberBarcode from './pages/member/BarcodePage';
 
@@ -45,7 +44,7 @@ export default function App() {
       <Route
         path="/admin"
         element={
-          <Guard roles={['admin', 'owner']}>
+          <Guard roles={['admin']}>
             <AdminLayout />
           </Guard>
         }
@@ -58,7 +57,6 @@ export default function App() {
         <Route path="attendance" element={<Gate page="attendance"><Attendance /></Gate>} />
         <Route path="transactions" element={<Gate page="transactions"><Transactions /></Gate>} />
         <Route path="analytics" element={<Gate page="analytics"><Analytics /></Gate>} />
-        <Route path="access" element={<Gate page="access"><Access /></Gate>} />
       </Route>
 
       <Route

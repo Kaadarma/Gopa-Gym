@@ -13,7 +13,7 @@ export default function MemberBarcode() {
     <>
       <PageHeader
         title="Barcode"
-        subtitle="Tunjukkan barcode ini kepada Staff atau Owner untuk dipindai saat check-in."
+        subtitle="Tunjukkan barcode ini kepada Staff untuk dipindai saat check-in."
       />
       <Card className="mx-auto max-w-md text-center">
         <p className="font-display text-3xl uppercase">{member.name}</p>

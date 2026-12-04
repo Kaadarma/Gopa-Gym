@@ -16,7 +16,6 @@ export const PAGE_KEYS = [
   'attendance',
   'transactions',
   'analytics',
-  'access',
 ];
 export const ADMIN_DEFAULT = ['dashboard', 'members', 'packages', 'memberships', 'checkin', 'attendance', 'transactions'];
 
@@ -90,7 +89,6 @@ export function seed() {
     transactions,
     attendance,
     users,
-    permissions: { admin: ADMIN_DEFAULT },
   };
 }
 
@@ -117,7 +115,7 @@ export function loadData() {
   const d = read(DATA_KEY) || seed();
   return {
     ...d,
-    users: withDemoUsers(d.users),
+    users: withDemoUsers(d.users.filter((u) => u.role !== 'owner')),
     packages: d.packages.map((p) => (p.isActive === undefined ? { ...p, isActive: true } : p)),
     members: d.members.map((m) => (m.qrToken ? m : { ...m, qrToken: newQrToken() })),
   };

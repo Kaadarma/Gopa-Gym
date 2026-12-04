@@ -1,42 +1,23 @@
-# Gopa Gym
+# Gopa Gym Frontend
 
-Repo aplikasi membership Gopa Gym. Saat ini berisi frontend (React 18 + Vite 5 + Tailwind CSS 3), dengan desain mengikuti file figcraft `gopa-gym.figcraft`. Backend belum dibuat dan disiapkan di folder `backend/`.
-
-## Struktur
-
-```
-frontend/           aplikasi React (Vite)
-backend/            backend API (belum diisi)
-scripts/
-  check-secrets.mjs pemindai kredensial untuk CI
-.github/workflows/
-  ci.yml            pipeline CI
-```
+Frontend aplikasi membership Gopa Gym (React 18 + Vite 5 + Tailwind CSS 3), dengan desain mengikuti file figcraft `gopa-gym.figcraft`.
 
 ## Prasyarat
 
 - Node.js 20
-- npm (lockfile: `frontend/package-lock.json`)
+- npm (lockfile: `package-lock.json`)
 
-## Menjalankan frontend lokal
-
-Semua perintah di bawah dijalankan dari folder `frontend/`:
+## Menjalankan lokal
 
 ```bash
-cd frontend
 npm ci
 npm run dev        # dev server Vite
-npm run build      # build produksi ke frontend/dist/
+npm run build      # build produksi ke dist/
 npm run preview    # preview hasil build
+npm run check:secrets   # cek kredensial yang ter-commit
 ```
 
-Pemeriksaan kredensial dijalankan dari root repo:
-
-```bash
-node scripts/check-secrets.mjs
-```
-
-Variabel environment opsional (dibaca di `frontend/src/lib/config.js`), misalnya `VITE_DEMO_MEMBER_EMAIL` dan `VITE_DEMO_MEMBER_PASSWORD`. Jika tidak diisi, nilai default demo dipakai. Jangan commit file `.env` berisi nilai asli.
+Variabel environment opsional (dibaca di `src/lib/config.js`), misalnya `VITE_DEMO_MEMBER_EMAIL` dan `VITE_DEMO_MEMBER_PASSWORD`. Jika tidak diisi, nilai default demo dipakai. Jangan commit file `.env` berisi nilai asli.
 
 ## CI/CD
 
@@ -53,16 +34,16 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
 ### Tahapan job `verify` (ubuntu-latest, timeout 15 menit)
 
 1. **Checkout** repo.
-2. **Setup Node 20** dengan cache npm berdasarkan `frontend/package-lock.json`.
-3. **`npm ci`** di `frontend/`: install dependency persis sesuai lockfile.
+2. **Setup Node 20** dengan cache npm berdasarkan `package-lock.json`.
+3. **`npm ci`**: install dependency persis sesuai lockfile.
 4. **`npm run check:secrets`**: memindai file yang ter-track di git. Job gagal jika:
    - ada file `.env` (selain `*.example`) yang ter-track, atau
    - ada baris berbentuk `password=...`, `secret: "..."`, `token=...`, `api_key=...`, dan sejenisnya dengan nilai yang bukan placeholder.
 
    Nilai placeholder seperti `change-me`, `example`, `demo`, atau referensi `process.env` / `import.meta.env` diabaikan.
 
-5. **`npm run build`** di `frontend/`: build produksi Vite.
-6. **Upload artifact `dist`** dari `frontend/dist` (disimpan 7 hari). Jika folder tidak ada, job gagal.
+5. **`npm run build`**: build produksi Vite.
+6. **Upload artifact `dist`** (disimpan 7 hari). Jika folder `dist` tidak ada, job gagal.
 
 ### Yang belum ada
 
@@ -76,16 +57,3 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
 3. Merge ke `main`. Job `verify` berjalan lagi di `main`.
 
 Sebelum commit, jalankan `npm run build` dan `npm run check:secrets` secara lokal agar tidak menunggu CI.
-
-## Struktur singkat
-
-```
-src/
-  pages/        halaman landing, login, admin, dan member
-  components/   layout, UI, chatbot, barcode
-  lib/          store, config, utils, theme, chatbot
-scripts/
-  check-secrets.mjs   pemindai kredensial untuk CI
-.github/workflows/
-  ci.yml              pipeline CI
-```
