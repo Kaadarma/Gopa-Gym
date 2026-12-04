@@ -127,11 +127,18 @@ export function saveData(data) {
   localStorage.setItem(DATA_KEY, JSON.stringify(data));
 }
 
+// Sesi hanya di sessionStorage: hilang saat tab ditutup. Sesi lama di localStorage dibersihkan.
 export function loadSession() {
-  return read(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function saveSession(session) {
-  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  else localStorage.removeItem(SESSION_KEY);
+  if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else sessionStorage.removeItem(SESSION_KEY);
 }
