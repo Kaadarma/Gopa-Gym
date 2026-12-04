@@ -1,2 +1,2 @@
 #!/bin/sh
-npm run check:secrets
+npm --prefix frontend run check:secrets
