@@ -1,16 +1,29 @@
 const bcrypt = require('bcryptjs')
 const prisma = require('../src/db')
+const { todayWita, addDays } = require('../src/utils/date')
 
 // Semua data di sini dummy, jangan diisi data member asli
-const DAY = 24 * 60 * 60 * 1000
+const today = todayWita()
+const daysFromToday = (n) => addDays(today, n)
 
-// Kolom DATE disimpan jam 00:00 UTC, jadi tanggalnya diambil versi WITA dulu
-const todayWita = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' }))
-const daysFromToday = (n) => new Date(todayWita.getTime() + n * DAY)
+// Harian 10rb dari gym, harga air masih contoh
+const tarif = [
+  { kode_item: 'tarif_visit_harian', nama_item: 'Tiket Harian', harga_aktif: 10000 },
+  { kode_item: 'harga_air_mineral', nama_item: 'Air Mineral', harga_aktif: 5000 },
+]
 
+// Harga asli dari Gopa Gym (info Dwi, 3 Des 2026)
+const suplemen = [
+  { nama_produk: 'Susu Protein', harga_satuan: 10000 },
+  { nama_produk: 'Amino (per biji)', harga_satuan: 6000 },
+  { nama_produk: 'Oxy Burn (per tablet)', harga_satuan: 8000 },
+  { nama_produk: 'Creatine', harga_satuan: 15000 },
+  { nama_produk: 'Flimty (per sachet)', harga_satuan: 25000 },
+]
+
+// Gym cuma punya paket bulanan
 const packages = [
-  { name: 'Bulanan', durationDays: 30, price: 150000 },
-  { name: '3 Bulan', durationDays: 90, price: 400000 },
+  { name: 'Bulanan', durationDays: 30, price: 100000 },
 ]
 
 // periods = hari mulai tiap periode (relatif dari hari ini), biar status member beda-beda
@@ -50,6 +63,7 @@ const main = async () => {
       create: {
         ...member,
         phone: `08120000000${i + 1}`,
+        address: `Alamat Contoh ${i + 1}`,
         joinedAt: daysFromToday(periods[0] ?? -5),
       },
     })
@@ -76,7 +90,19 @@ const main = async () => {
     }
   }
 
-  console.log(`Seed selesai: 1 admin, ${packages.length} paket, ${members.length} member`)
+  // Tarif yang udah diubah owner gak ditimpa
+  for (const item of tarif) {
+    await prisma.pengaturanTarif.upsert({ where: { kode_item: item.kode_item }, update: {}, create: item })
+  }
+
+  for (const produk of suplemen) {
+    const exists = await prisma.produkSuplemen.findFirst({ where: { nama_produk: produk.nama_produk } })
+    if (!exists) {
+      await prisma.produkSuplemen.create({ data: produk })
+    }
+  }
+
+  console.log(`Seed selesai: 1 admin, ${packages.length} paket, ${members.length} member, ${tarif.length} tarif, ${suplemen.length} suplemen`)
 }
 
 main()
