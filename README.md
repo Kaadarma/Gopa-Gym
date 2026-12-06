@@ -143,6 +143,12 @@ These follow the shift recap specification, so their paths have no `/v1` and the
 
 Owner-only endpoints return `401` until login is built, because the role is read from the logged-in user.
 
+## Testing with Postman
+
+Import `postman/gopa-gym.postman_collection.json` into Postman. The collection has its own `apiHost` variable (`http://localhost:3000`), so no environment is needed. Every request has a test that checks the expected status code.
+
+The success requests create real rows (a package named `Tes Paket` and a shift recap), so remove them from the database after testing.
+
 ## Linting
 
 ```bash
