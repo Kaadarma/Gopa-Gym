@@ -54,7 +54,7 @@ Table members {
   phone varchar(20) [not null]
   gender gender_type [note: 'Untuk analisis demografi DS']
   birth_date date [note: 'Untuk analisis demografi DS']
-  address text [note: 'Cukup desa/kecamatan untuk analisis DS']
+  address text [not null, note: 'Wajib sesuai SOP Gopa Gym, birth_date tetap opsional']
   photo_url text [note: 'Path file di Supabase Storage']
   joined_at date [not null, note: 'Tanggal pertama kali jadi member, bisa sebelum aplikasi ada']
   created_at timestamptz [not null, default: `now()`]

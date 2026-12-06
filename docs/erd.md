@@ -32,8 +32,8 @@ erDiagram
         varchar full_name
         varchar phone
         gender_type gender
-        date birth_date
-        text address
+        date birth_date "optional"
+        text address "required"
         text photo_url
         date joined_at
         timestamptz created_at

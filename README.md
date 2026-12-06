@@ -57,12 +57,12 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml
 
 | Task | Command |
 |---|---|
-| Change the schema, then create and apply a migration | `npx prisma migrate dev --name <change-name>` |
+| Change the schema, then create and apply a migration | `npx prisma migrate dev --name <change-name>`, then `npx prisma generate` |
 | Apply existing migrations (new clone, deployment) | `npx prisma migrate deploy` |
 | Fill the database with dummy data (safe to run again) | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
 
-The seed adds an `admin` account, two sample packages and five sample members with active, expiring, expired, renewed and never-active memberships. It never contains real member data.
+The seed adds an `admin` account, the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, the daily visit and water prices, and the gym's five supplements with their real prices (the water price is still a sample). It never contains real member data. Prices the owner has already changed are kept.
 
 The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
 
@@ -80,9 +80,17 @@ src/
 ├── db.js                     # The shared Prisma Client
 ├── errors.js                 # ClientError (400) and NotFoundError (404)
 ├── middlewares/
-│   └── errorHandler.js       # Turns every error into a JSON response
-└── routes/
-    └── index.js              # All routes, mounted under /api/v1
+│   ├── auth.js               # Role check (owner, staff); login itself comes later
+│   ├── errorHandler.js       # Turns every error into a JSON response
+│   └── validate.js           # Joi body validation with Indonesian messages
+├── routes/
+│   ├── index.js              # Routes under /api/v1
+│   ├── packages.routes.js
+│   ├── pengaturanTarif.routes.js
+│   ├── produkSuplemen.routes.js
+│   └── rekapShift.routes.js
+└── utils/
+    └── date.js               # Today's date in WITA
 ```
 
 New folders (such as `controllers/`) are added only when a feature needs them.
@@ -107,6 +115,8 @@ All endpoints are prefixed with `/api/v1` and return JSON in one of three shapes
 
 ## API Endpoints
 
+The full contract with the frontend, including planned endpoints, is in [docs/api-contract.md](docs/api-contract.md).
+
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/v1/health` | Check that the server is running |
@@ -117,6 +127,21 @@ All endpoints are prefixed with `/api/v1` and return JSON in one of three shapes
 | DELETE | `/api/v1/packages/:id` | Deactivate a package (kept for membership history) |
 
 The package endpoints are not protected yet. Admin and owner access will be added together with authentication.
+
+### Shift recap
+
+These follow the shift recap specification, so their paths have no `/v1` and their fields use the specification's names.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/pengaturan-tarif` | Current daily visit price, water price and active supplements |
+| PUT | `/api/pengaturan-tarif/:kode_item` | Owner only. Change `harga_aktif` of `tarif_visit_harian` or `harga_air_mineral` |
+| GET | `/api/produk-suplemen` | All supplements, including inactive ones |
+| POST | `/api/produk-suplemen` | Owner only. Add a supplement: `nama_produk`, `harga_satuan` |
+| PUT | `/api/produk-suplemen/:id` | Owner only. Update a supplement, plus optional `is_active` |
+| POST | `/api/rekap-shift` | Save an end-of-shift recap. Prices come from the database and are copied into the recap |
+
+Owner-only endpoints return `401` until login is built, because the role is read from the logged-in user.
 
 ## Linting
 
