@@ -17,6 +17,11 @@ app.use(express.json())
 
 app.use('/api/v1', routes)
 
+// Path rekap shift ikut dokumen spesifikasi, jadi tanpa /v1
+app.use('/api/pengaturan-tarif', require('./routes/pengaturanTarif.routes'))
+app.use('/api/produk-suplemen', require('./routes/produkSuplemen.routes'))
+app.use('/api/rekap-shift', require('./routes/rekapShift.routes'))
+
 // Route gak ketemu
 app.use((req, res, next) => {
   next(new NotFoundError('Endpoint tidak ditemukan'))

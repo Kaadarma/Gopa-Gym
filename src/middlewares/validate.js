@@ -11,6 +11,10 @@ const messages = {
   'number.min': '{#label} minimal {#limit}',
   'number.max': '{#label} maksimal {#limit}',
   'boolean.base': '{#label} harus true atau false',
+  'any.only': '{#label} harus salah satu dari {#valids}',
+  'array.base': '{#label} harus berupa daftar',
+  'array.unique': '{#label} tidak boleh berisi produk yang sama dua kali',
+  'object.base': '{#label} harus berupa objek',
 }
 
 // Field yang gak ada di schema dibuang, biar gak bisa nyelipin kolom lain
