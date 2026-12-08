@@ -1,4 +1,4 @@
-# API Contract (draft v0.2)
+# API Contract (draft v0.3)
 
 Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **waiting for review by the frontend**. Nothing marked *planned* is built yet, so it can still change.
 
@@ -111,53 +111,109 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 
 `status` is `active`, `expired` or `none`. `membership` is the current period, or the last one when expired, or `null`. Check-in uses the same rule on the server.
 
-## Shift Recap (built, follows the shift recap specification)
+## Cashier and Shift Recap (planned)
 
-> This section will be replaced by the automatic recap in [shift-recap-design.md](shift-recap-design.md) once the team approves it (PR #6).
+Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the shift recap is calculated from those rows. Rules and reasons: [shift-recap-design.md](shift-recap-design.md).
 
-These endpoints copy the paths and field names of the shift recap specification exactly, so they use snake_case Indonesian names and no `/v1`. Shifts: shift 1 08:00 to 17:00, shift 2 17:00 to 21:00 (WITA).
+> The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
 
-### `GET /api/pengaturan-tarif`
+- The shift comes from the transaction time in WITA: shift 1 from 08:00 to before 17:00, shift 2 from 17:00 to before 21:00. Everything else is outside shift.
+- The recorder comes from the login token (Auth, Putu Eka). Until login exists, `POST /sales` and both void endpoints take a temporary `staffId` in the body.
+- "Staff" means the `admin` role. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
 
-```json
-{
-  "status": "success",
-  "tarif_visit_harian": 10000,
-  "harga_air_mineral": 5000,
-  "suplemen": [{ "id": 4, "nama_produk": "Susu Protein", "harga_satuan": 10000 }]
-}
-```
+| Phase | Method | Path | Who | Use |
+|---|---|---|---|---|
+| 1 | POST | `/sales` | staff, owner | Record a cashier sale: daily visitors, water or supplements, one or more items |
+| 1 | POST | `/sales/:id/void` | staff, owner | Void a sale |
+| 1 | POST | `/memberships/:id/void` | staff, owner | Void the member's latest activation or renewal |
+| 1 | GET | `/transactions?date=2026-12-08` | staff, owner | Every payment of one day, one row each |
+| 1 | GET | `/products` | staff, owner | Product list. Add `?active=true` for products on sale |
+| 1 | POST, PUT, DELETE | `/products` | owner | Same as packages: add, edit or deactivate |
+| 1 | GET | `/reports/shift?date=2026-12-08` | staff, owner | Recap of every shift in one day |
+| 2 | POST | `/stock-movements` | owner | Record stock that arrived (`in`) or a shelf count (`count`) |
+| 2 | GET | `/reports/stock` | owner | Current stock and the difference found at the last count, per product |
 
-Only active supplements are listed. The daily price and supplement prices are the gym's real prices, the water price is still a sample.
-
-### `PUT /api/pengaturan-tarif/:kode_item` (owner only)
-
-Body `{ "harga_aktif": 30000 }`. `kode_item` is `tarif_visit_harian` or `harga_air_mineral`. `401` without login, `403` for staff, `404` for an unknown code.
-
-### `GET /api/produk-suplemen`, `POST /api/produk-suplemen`, `PUT /api/produk-suplemen/:id`
-
-Body for POST and PUT: `nama_produk`, `harga_satuan`, optional `is_active`. Writing is owner only. Not part of the specification's contract, added because the owner has to set supplement prices.
-
-### `POST /api/rekap-shift`
+**Product object**
 
 ```json
 {
-  "role_petugas": "staff",
-  "nama_petugas": "Staf A",
-  "jml_visit_harian": 14,
-  "jml_member_baru": 2,
-  "jml_perpanjang_member": 3,
-  "jml_air_terjual": 18,
-  "suplemen_terjual": [{ "produk_id": 1, "qty_terjual": 4 }],
-  "catatan": "Shift sore berjalan lancar"
+  "id": "uuid",
+  "name": "Tamu harian",
+  "kind": "visit",
+  "unit": "orang",
+  "price": 10000,
+  "isActive": true
 }
 ```
 
-- `nama_petugas` is required for `staff` and ignored for `owner`, which is saved as `Owner`.
-- Every count must be a whole number, 0 or more. A product may appear once.
-- The server reads the active prices, copies them into `tarif_visit_saat_itu`, `harga_air_saat_itu` and each item's `harga_saat_itu`, and calculates `total_pendapatan_shift` = visits × daily price + water × water price + supplement subtotals.
-- The recap and its supplement rows are saved in one transaction.
-- `201` with `data.rekap`, including `suplemen[]` with each product name. `400` for invalid input, an unknown product or an inactive product.
+`kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water).
+
+### Record a sale: `POST /sales`
+
+```json
+{
+  "items": [
+    { "productId": "uuid", "quantity": 2 },
+    { "productId": "uuid", "quantity": 1 }
+  ],
+  "method": "cash",
+  "note": ""
+}
+```
+
+- `quantity` is a whole number, at least 1. A product may appear once.
+- Every product must be active. The server copies its price into the item and calculates `subtotal` and `total`.
+- The server sets the time. There is no date or amount field.
+- The sale and its items are saved in one transaction.
+- `201` with `data.sale`. `400` for invalid input, an unknown product or an inactive product.
+
+### Void: `POST /sales/:id/void`, `POST /memberships/:id/void`
+
+Body `{ "reason": "Salah pilih produk" }`. `reason` is required.
+
+- Staff can void only their own rows, and only during the same shift. The owner can void any row.
+- For memberships, only the member's latest period can be voided, and its payment goes with it. A voided period no longer counts for status, check-in or the next renewal.
+- Voided rows stay in the history and in `GET /transactions` with `voided` filled in, but no total counts them.
+- `200` with the voided row. `403` when staff void someone else's row or a row from an earlier shift. `400` when the row is already voided or the membership is not the latest period.
+
+### Transactions: `GET /transactions?date=2026-12-08`
+
+Membership payments and sales of one day, newest first. Each row has `type` (`membership` or `sale`), `time`, `shift` (`1`, `2` or `null`), the sold items or the membership, `amount`, `method`, `recordedBy { id, name }` and `voided` (`null`, or `{ at, by, reason }`).
+
+### Shift recap: `GET /reports/shift?date=2026-12-08`
+
+The numbers are only an example.
+
+```json
+{
+  "date": "2026-12-08",
+  "shifts": [
+    {
+      "shift": 1,
+      "from": "08:00",
+      "to": "17:00",
+      "dailyVisits": { "visitors": 6, "total": 60000 },
+      "memberships": { "new": 1, "renewals": 2, "total": 300000 },
+      "products": [{ "name": "Amino", "quantity": 3, "total": 18000 }],
+      "byMethod": { "cash": 330000, "transfer": 48000, "qris": 0 },
+      "byStaff": [
+        { "id": "uuid", "name": "Staf A", "cash": 300000, "total": 300000 },
+        { "id": "uuid", "name": "Staf B", "cash": 30000, "total": 78000 }
+      ],
+      "voided": { "count": 1, "total": 10000 },
+      "total": 378000
+    }
+  ],
+  "outsideShift": null
+}
+```
+
+Shift 2 has the same shape. So does `outsideShift`, which is `null` when nothing was recorded outside shift hours. Voided rows and backfilled payments are not counted. `cash` is the cash taken during that shift, to compare with the money handed over at shift change.
+
+### Changes to memberships (planned)
+
+- The recorder of an activation or renewal also comes from the login token.
+- An activation with a `startDate` before today is old data from the paper log. Its payment gets `isBackfill: true` and `paidAt` becomes the start date, so the shift recap skips it.
 
 ## Other Endpoints (planned, owners to confirm)
 
@@ -166,7 +222,7 @@ Body for POST and PUT: `nama_produk`, `harga_satuan`, optional `is_active`. Writ
 | Auth | Putu Eka | `POST /auth/login` with `email`, `password` → `data.accessToken`, `data.user { id, name, role, memberId }` |
 | Members | Gung Bram | Member object: `id`, `memberCode`, `fullName`, `phone`, `address`, `email`, `gender`, `birthDate`, `photoUrl`, `joinedAt`, `createdAt`. `phone` and `address` are required (the gym's SOP), `birthDate` is optional |
 | Check-in | Putu Eka | `POST /checkins` with `qrValue` → `201` or `400` with the reason (expired, already checked in today, unknown QR) |
-| Payments | Putu Eka | `GET /payments` for the transaction list. Payments are created through `POST /memberships` |
+| Payments | Putu Eka | The transaction list is `GET /transactions` (see Cashier and Shift Recap). Payments are created through `POST /memberships` |
 | Chatbot | Juana | Contract follows from the chatbot API |
 | Analytics | Dwira, Jason | Contract follows from the Data Science API |
 
@@ -180,8 +236,8 @@ The frontend currently differs from the backend on these points. Each has a reco
 | 2 | QR value | `code\|token`, token changes after every check-in | member UUID | **Keep the frontend idea.** A screenshot of an old QR stops working. The backend adds a `qrToken` column. |
 | 3 | Member code | `GPA-0001` | `GG-0001` | **Use `GPA-0001`.** Only the seed changes. |
 | 4 | End date | `start + duration`, gives one extra day | last active day, inclusive | **Use the backend rule** and read dates from the API. |
-| 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Add Debit only if Gopa Gym accepts it. |
-| 6 | Owner role | disabled | admin, owner, member | **Enable owner**, the Project Plan includes it. |
+| 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
+| 6 | Owner role | disabled | admin, owner, member | **Enable owner**, the Project Plan includes it. The cashier needs it for products, prices, stock and voiding any row. |
 | 7 | Admin page access | editable per page | fixed per role | **Fixed per role for the MVP.** Editable access can come later. |
 | 8 | Deleting | permanent | members and packages are deactivated | **Deactivate.** History and analytics need the old rows. |
 | 9 | Field names | `name`, `code`, `start`, `end`, `joinDate` | `fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt` | **Use the API names** from this document. |
