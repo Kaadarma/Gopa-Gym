@@ -1,6 +1,6 @@
-# ERD Gopa Gym (v0.2)
+# ERD Gopa Gym (v0.3)
 
-Diagram of the tables that exist in the database today. The full definition with notes is in [erd.dbml](erd.dbml), which can be pasted into [dbdiagram.io](https://dbdiagram.io).
+Diagram of the database tables. Tables and columns marked *planned* are not built yet. The full definition with notes is in [erd.dbml](erd.dbml), which can be pasted into [dbdiagram.io](https://dbdiagram.io).
 
 ## Membership
 
@@ -60,6 +60,9 @@ erDiagram
         int price "price at that time"
         uuid created_by FK
         timestamptz created_at
+        timestamptz voided_at "planned, set when voided"
+        uuid voided_by FK "planned"
+        text void_reason "planned"
     }
     PAYMENTS {
         uuid id PK
@@ -69,6 +72,7 @@ erDiagram
         timestamptz paid_at
         uuid received_by FK
         text note
+        boolean is_backfill "planned, old data from the paper log"
     }
     CHECKINS {
         uuid id PK
@@ -80,53 +84,64 @@ erDiagram
     }
 ```
 
-## Shift Recap
+## Cashier and Shift Recap (planned)
 
-Shift 1 runs 08:00 to 17:00 and shift 2 runs 17:00 to 21:00 (WITA). Prices are copied into each recap when it is saved.
+The shift recap has no table of its own. It is calculated from `payments` and `sales`, grouped by shift and by the user who recorded each row. Shift 1 runs 08:00 to 17:00 and shift 2 runs 17:00 to 21:00 (WITA). Daily visitors are sold as the product "Tamu harian", which has no stock. `stock_movements` belongs to phase 2. The rules are in [shift-recap-design.md](shift-recap-design.md).
 
 ```mermaid
 erDiagram
-    REKAP_SHIFT ||--o{ REKAP_SHIFT_SUPLEMEN : "details"
-    PRODUK_SUPLEMEN ||--o{ REKAP_SHIFT_SUPLEMEN : "sold as"
+    USERS ||--o{ SALES : "records"
+    USERS ||--o{ STOCK_MOVEMENTS : "records"
+    SALES ||--|{ SALE_ITEMS : "contains"
+    PRODUCTS ||--o{ SALE_ITEMS : "sold as"
+    PRODUCTS ||--o{ STOCK_MOVEMENTS : "counted in"
 
-    PENGATURAN_TARIF {
-        serial id PK
-        varchar kode_item UK "tarif_visit_harian, harga_air_mineral"
-        varchar nama_item
-        int harga_aktif "owner only"
+    PRODUCTS {
+        uuid id PK
+        varchar name "Tamu harian, Amino, Air mineral"
+        product_kind kind "visit, goods"
+        varchar unit "orang, biji, tablet, sachet, botol"
+        int price "rupiah, owner only"
+        boolean is_active "false = no longer sold"
+        timestamptz created_at
         timestamptz updated_at
     }
-    PRODUK_SUPLEMEN {
-        serial id PK
-        varchar nama_produk
-        int harga_satuan
-        boolean is_active
-    }
-    REKAP_SHIFT {
+    SALES {
         uuid id PK
-        date tanggal_shift "WITA"
-        timestamptz waktu_submit
-        varchar role_petugas "owner, staff"
-        varchar nama_petugas "Owner for owner"
-        int jml_visit_harian
-        int tarif_visit_saat_itu "price snapshot"
-        int jml_member_baru
-        int jml_perpanjang_member
-        int jml_air_terjual
-        int harga_air_saat_itu "price snapshot"
-        int total_pendapatan_shift
-        text catatan
+        int total "calculated by the server"
+        payment_method method "cash, transfer, qris"
+        timestamptz sold_at "set by the server"
+        uuid recorded_by FK "from the login token"
+        text note
+        timestamptz voided_at "null unless voided"
+        uuid voided_by FK
+        text void_reason
     }
-    REKAP_SHIFT_SUPLEMEN {
-        serial id PK
-        uuid rekap_shift_id FK
-        int produk_id FK
-        int qty_terjual
-        int harga_saat_itu "price snapshot"
+    SALE_ITEMS {
+        uuid id PK
+        uuid sale_id FK
+        uuid product_id FK
+        int quantity "at least 1"
+        int unit_price "price snapshot"
         int subtotal
+    }
+    STOCK_MOVEMENTS {
+        uuid id PK
+        uuid product_id FK
+        stock_movement_type type "in, count"
+        int quantity "arrived, or counted on the shelf"
+        int expected_quantity "count only: stock per the system"
+        uuid created_by FK
+        timestamptz created_at
+        text note
     }
 ```
 
 ## Not Built Yet
 
-`chat_logs` (chatbot history) waits for the API contract with the Gen-AI side.
+- The cashier tables above and the columns marked *planned*.
+- `chat_logs` (chatbot history) waits for the API contract with the Gen-AI side.
+
+## Being Removed
+
+`rekap_shift`, `rekap_shift_suplemen`, `pengaturan_tarif` and `produk_suplemen` come from the manual end-of-shift form. They are still in the database and are dropped once the cashier tables are built.

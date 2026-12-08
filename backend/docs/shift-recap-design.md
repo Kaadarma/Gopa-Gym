@@ -1,6 +1,6 @@
-# Rekap Shift Otomatis (usulan v0.4)
+# Rekap Shift Otomatis (desain v0.4)
 
-Status: **usulan, menunggu review tim**. Belum ada yang dibuat.
+Status: **acuan sementara**. Frontend dan backend memakai desain ini, dan dokumen ini diubah lagi kalau ada revisi dari tim. Belum ada yang dibuat.
 
 ## Cara Kerjanya
 
@@ -217,7 +217,7 @@ Shift 2 bentuknya sama. `outsideShift` juga sama bentuknya, dan bernilai `null` 
 | `payments.paid_at` selalu jam input | data lama dari buku memakai tanggal mulai dan ditandai `is_backfill` |
 | aktivasi dan perpanjangan tidak bisa dibatalkan | `memberships` dapat kolom `voided_at`, `voided_by`, `void_reason` |
 
-Tidak ada data asli yang hilang, karena tabel rekap masih kosong. Setelah usulan ini disetujui, `api-contract.md`, `erd.dbml`, dan `erd.md` ikut diperbarui. Sampai saat itu, ERD masih menampilkan tabel form manual.
+Tidak ada data asli yang hilang, karena tabel rekap masih kosong. `api-contract.md`, `erd.dbml`, dan `erd.md` sudah memakai desain ini. Tabel, kolom, dan endpoint yang belum dibuat ditandai sebagai rencana.
 
 ## Tahapan
 
