@@ -27,7 +27,7 @@ export default function Login() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <section className="flex flex-col justify-between p-10 lg:p-16">
         <div className="flex items-center justify-between">
-          <Brand />
+          <Brand className="h-14" />
           <div className="flex items-center gap-3">
             <Link
               to="/"

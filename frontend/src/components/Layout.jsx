@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { isMemberActive } from '../lib/utils';
 import Chatbot from './Chatbot';
+import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
 import { Button } from './ui';
 import {
@@ -47,15 +48,8 @@ const linkCls = ({ isActive }) =>
     isActive ? 'bg-lime/10 text-lime' : 'text-muted hover:text-text'
   }`;
 
-export function Brand() {
-  return (
-    <div>
-      <p className="font-display text-3xl leading-none text-text">
-        GOPA<span className="text-lime">.</span>
-      </p>
-      <p className="micro mt-1 text-[9px]">Gym Management</p>
-    </div>
-  );
+export function Brand({ className = 'h-12' }) {
+  return <Logo variant="full" className={className} />;
 }
 
 function useClockLine() {
@@ -140,7 +134,7 @@ export function AdminLayout() {
 
   const title = ADMIN_TITLES[pathname];
   const memberCount = data.members.filter(isMemberActive).length.toLocaleString('en-US');
-  const roleLabel = session.role === 'Administrator';
+  const roleLabel = 'Administrator';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -164,13 +158,7 @@ export function AdminLayout() {
     <div className="flex min-h-screen bg-base">
       <aside className="sticky top-0 flex h-screen w-[260px] shrink-0 flex-col border-r border-hairline bg-panel">
         <div className="px-6 pt-6">
-          <div className="relative inline-block">
-            <span className="block font-display text-[24px] leading-[24px] tracking-[0.5px] text-text">GOPA</span>
-            <span className="absolute left-[70px] top-[2px] h-1.5 w-1.5 bg-lime" />
-          </div>
-          <p className="mt-2 text-[7px] font-semibold uppercase leading-none tracking-[1.6px] text-faint">
-            Gym Management
-          </p>
+          <Brand className="h-11" />
         </div>
 
         <nav className="mt-[42px] flex-1 overflow-y-auto px-4">
