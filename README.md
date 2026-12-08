@@ -1,6 +1,6 @@
 # Gopa Gym
 
-Aplikasi membership Gopa Gym: frontend (React 18 + Vite 5 + Tailwind CSS 3) dan backend (Express 5 + Prisma + PostgreSQL di Supabase). Desain mengikuti file figcraft `gopa-gym.figcraft`.
+Aplikasi membership Gopa Gym: frontend (React 18 + Vite 5 + Tailwind CSS 3) dan backend (Express 5 + Prisma + PostgreSQL di Supabase).
 
 ## Struktur folder
 
