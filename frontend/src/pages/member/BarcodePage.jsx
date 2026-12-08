@@ -16,12 +16,12 @@ export default function MemberBarcode() {
         subtitle="Tunjukkan barcode ini kepada Staff untuk dipindai saat check-in."
       />
       <Card className="mx-auto max-w-md text-center">
-        <p className="font-display text-3xl uppercase">{member.name}</p>
+        <p className="font-display text-3xl uppercase">{member.fullName}</p>
         <div className="mt-2 flex justify-center">
           <Badge status={status} />
         </div>
         <div className="mt-6 rounded-xl bg-white p-6">
-          <Barcode value={qrValueOf(member)} label={member.code} height={110} />
+          <Barcode value={qrValueOf(member)} label={member.memberCode} height={110} />
         </div>
         {status !== 'active' && (
           <div className="mt-6">

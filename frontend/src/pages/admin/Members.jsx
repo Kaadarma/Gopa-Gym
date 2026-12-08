@@ -13,7 +13,7 @@ import {
 import { Avatar, Badge, Button, Card, Field, Modal, Notice, Select, TD, TH, inputCls } from '../../components/ui';
 import Barcode from '../../components/Barcode';
 
-const EMPTY = { name: '', phone: '', email: '', password: '', photo: null };
+const EMPTY = { fullName: '', phone: '', email: '', address: '', password: '', photoUrl: null };
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PHOTO_BYTES = config.maxPhotoKb * 1024;
 const STATUS_LABEL = { active: 'Aktif', expired: 'Kedaluwarsa', none: 'Belum ada membership' };
@@ -40,7 +40,7 @@ export default function Members() {
     })
     .filter(({ m, status }) => {
       const term = q.trim().toLowerCase();
-      const matchText = !term || [m.name, m.code, m.phone].some((v) => v.toLowerCase().includes(term));
+      const matchText = !term || [m.fullName, m.memberCode, m.phone].some((v) => v.toLowerCase().includes(term));
       if (!matchText) return false;
       // Anggota nonaktif hanya muncul di filter "Nonaktif".
       if (filter === 'inactive') return !isMemberActive(m);
@@ -51,12 +51,12 @@ export default function Members() {
   const exportMembers = () => {
     const header = ['Anggota', 'ID', 'Telepon', 'Paket', 'Status', 'Berakhir'];
     const body = rows.map(({ m, cur, status, pkg }) => [
-      m.name,
-      m.code,
+      m.fullName,
+      m.memberCode,
       m.phone,
       pkg?.name ?? '-',
       isMemberActive(m) ? STATUS_LABEL[status] : 'Nonaktif',
-      cur ? cur.end : '',
+      cur ? cur.endDate : '',
     ]);
     downloadCsv(`anggota-${today()}.csv`, [header, ...body]);
   };
@@ -71,16 +71,24 @@ export default function Members() {
   const openEdit = (m) => {
     setEditingId(m.id);
     const acc = data.users.find((u) => u.memberId === m.id);
-    setForm({ name: m.name, phone: m.phone, email: acc?.email || m.email || '', password: '', photo: m.photo || null });
+    setForm({
+      fullName: m.fullName,
+      phone: m.phone,
+      email: acc?.email || m.email || '',
+      address: m.address || '',
+      password: '',
+      photoUrl: m.photoUrl || null,
+    });
     setErrors({});
     setModal('form');
   };
 
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = 'Nama wajib diisi.';
+    if (!form.fullName.trim()) e.fullName = 'Nama wajib diisi.';
     if (!form.phone.trim()) e.phone = 'Nomor telepon wajib diisi.';
     else if (!/^[0-9+\-\s]{8,20}$/.test(form.phone.trim())) e.phone = 'Nomor telepon tidak valid.';
+    if (!form.address.trim()) e.address = 'Alamat wajib diisi.';
     if (!form.email.trim()) e.email = 'Email wajib diisi (dipakai untuk login member).';
     else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Format email tidak valid.';
     if (!editingId && !form.password) e.password = 'Password wajib diisi untuk akun member.';
@@ -95,11 +103,12 @@ export default function Members() {
     if (Object.keys(e).length) return;
     const res = saveMember({
       ...(editingId ? { id: editingId } : {}),
-      name: form.name.trim(),
+      fullName: form.fullName.trim(),
       phone: form.phone.trim(),
       email: form.email.trim(),
+      address: form.address.trim(),
       password: form.password,
-      photo: form.photo,
+      photoUrl: form.photoUrl,
     });
     if (!res.ok) {
       setErrors({ email: res.msg });
@@ -121,7 +130,7 @@ export default function Members() {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      setForm((f) => ({ ...f, photo: reader.result }));
+      setForm((f) => ({ ...f, photoUrl: reader.result }));
       setErrors((x) => ({ ...x, photo: undefined }));
     };
     reader.readAsDataURL(file);
@@ -131,10 +140,10 @@ export default function Members() {
   const remove = (m) => {
     if (memberHasHistory(data, m.id)) {
       const ok = window.confirm(
-        `Nonaktifkan anggota ${m.name}? Riwayat membership, transaksi, dan check-in tetap tersimpan. Anggota tidak bisa login atau check-in sampai diaktifkan lagi.`,
+        `Nonaktifkan anggota ${m.fullName}? Riwayat membership, transaksi, dan check-in tetap tersimpan. Anggota tidak bisa login atau check-in sampai diaktifkan lagi.`,
       );
       if (ok) deactivateMember(m.id);
-    } else if (window.confirm(`Hapus anggota ${m.name}? Belum ada riwayat, data akan dihapus permanen.`)) {
+    } else if (window.confirm(`Hapus anggota ${m.fullName}? Belum ada riwayat, data akan dihapus permanen.`)) {
       deleteMember(m.id);
     }
   };
@@ -195,17 +204,17 @@ export default function Members() {
                 <tr key={m.id} className="border-t border-border">
                   <td className={TD}>
                     <div className="flex items-center gap-3">
-                      <Avatar name={m.name} photo={m.photo} />
-                      <span>{m.name}</span>
+                      <Avatar name={m.fullName} photo={m.photoUrl} />
+                      <span>{m.fullName}</span>
                     </div>
                   </td>
-                  <td className={`${TD} text-muted`}>{m.code}</td>
+                  <td className={`${TD} text-muted`}>{m.memberCode}</td>
                   <td className={TD}>{m.phone}</td>
                   <td className={TD}>{pkg?.name ?? '-'}</td>
                   <td className={TD}>
                     <Badge status={isMemberActive(m) ? status : 'inactive'} />
                   </td>
-                  <td className={`${TD} text-muted`}>{cur ? fmtDate(cur.end) : '-'}</td>
+                  <td className={`${TD} text-muted`}>{cur ? fmtDate(cur.endDate) : '-'}</td>
                   <td className={TD}>
                     <div className="flex gap-3 text-xs font-semibold uppercase tracking-wider">
                       {isMemberActive(m) && (
@@ -243,7 +252,7 @@ export default function Members() {
       <Modal open={modal === 'form'} title={editingId ? 'Edit anggota' : 'Anggota baru'} onClose={() => setModal(null)}>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <div className="flex items-center gap-4">
-            <Avatar name={form.name || '?'} photo={form.photo} size="h-16 w-16" />
+            <Avatar name={form.fullName || '?'} photo={form.photoUrl} size="h-16 w-16" />
             <Field label="Foto profil (JPG/PNG/WEBP, maks 500 KB)" error={errors.photo}>
               <input
                 type="file"
@@ -253,13 +262,16 @@ export default function Members() {
               />
             </Field>
           </div>
-          <Field label="Nama lengkap" error={errors.name}>
-            <input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Field label="Nama lengkap" error={errors.fullName}>
+            <input className={inputCls} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           </Field>
           <Field label="Nomor telepon" error={errors.phone}>
             <input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </Field>
-          <Field label="Email (username login member)" error={errors.email}>
+          <Field label="Alamat" error={errors.address}>
+            <input className={inputCls} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          </Field>
+          <Field label="Email (login member)" error={errors.email}>
             <input
               type="email"
               className={inputCls}
@@ -294,11 +306,11 @@ export default function Members() {
           const fresh = data.members.find((x) => x.id === barcodeMember.id) ?? barcodeMember;
           return (
             <div className="space-y-4 text-center">
-              <p className="text-text">{fresh.name}</p>
+              <p className="text-text">{fresh.fullName}</p>
               <div className="rounded-xl bg-white p-4">
-                <Barcode value={qrValueOf(fresh)} label={fresh.code} />
+                <Barcode value={qrValueOf(fresh)} label={fresh.memberCode} />
               </div>
-              <Notice ok>Kode unik: {fresh.code}. QR akan berganti setelah check-in berikutnya.</Notice>
+              <Notice ok>Kode unik: {fresh.memberCode}. QR akan berganti setelah check-in berikutnya.</Notice>
             </div>
           );
         })()}

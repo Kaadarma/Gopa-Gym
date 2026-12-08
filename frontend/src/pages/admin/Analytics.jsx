@@ -12,7 +12,7 @@ export default function Analytics() {
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(base.getFullYear(), base.getMonth() - (5 - i), 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const value = data.transactions.filter((x) => x.date.startsWith(key)).reduce((s, x) => s + x.amount, 0);
+    const value = data.transactions.filter((x) => x.paidAt.startsWith(key)).reduce((s, x) => s + x.amount, 0);
     return { key, label: d.toLocaleDateString('id-ID', { month: 'short' }), value };
   });
   const maxRevenue = Math.max(1, ...months.map((m) => m.value));
@@ -28,7 +28,7 @@ export default function Analytics() {
   members.forEach((m) => {
     const list = data.memberships.filter((x) => x.memberId === m.id);
     if (!list.length) statusCount.none++;
-    else if (list.some((x) => x.end >= t)) statusCount.active++;
+    else if (list.some((x) => x.endDate >= t)) statusCount.active++;
     else statusCount.expired++;
   });
   const totalMembers = members.length || 1;
@@ -42,7 +42,7 @@ export default function Analytics() {
   const renewalRate = withAny ? Math.round((renewed / withAny) * 100) : 0;
 
   const revenueThisYear = data.transactions
-    .filter((x) => x.date.startsWith(String(new Date().getFullYear())))
+    .filter((x) => x.paidAt.startsWith(String(new Date().getFullYear())))
     .reduce((s, x) => s + x.amount, 0);
 
   return (

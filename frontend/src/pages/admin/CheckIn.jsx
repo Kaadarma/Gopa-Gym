@@ -43,7 +43,7 @@ export default function CheckIn() {
   };
 
   const reject = () => {
-    setResult({ ok: false, msg: `Check-in ${found.member.name} dibatalkan: wajah tidak cocok dengan foto.` });
+    setResult({ ok: false, msg: `Check-in ${found.member.fullName} dibatalkan: wajah tidak cocok dengan foto.` });
     setFound(null);
   };
 
@@ -178,7 +178,7 @@ export default function CheckIn() {
                 searchable
                 options={[
                   { value: '', label: 'Pilih anggota' },
-                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
+                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.fullName} (${m.memberCode})` })),
                 ]}
               />
               <Button
@@ -186,7 +186,7 @@ export default function CheckIn() {
                 className="px-4"
                 onClick={() => {
                   const m = memberOf(Number(manualId));
-                  run(m ? m.code : '');
+                  run(m ? m.memberCode : '');
                 }}
               >
                 Cari
@@ -227,18 +227,18 @@ export default function CheckIn() {
                     <tr key={a.id} className="border-t border-border">
                       <td className={TD}>
                         <div className="flex items-center gap-3">
-                          <Avatar name={m?.name ?? '?'} photo={m?.photo} />
-                          {m?.name ?? '-'}
+                          <Avatar name={m?.fullName ?? '?'} photo={m?.photoUrl} />
+                          {m?.fullName ?? '-'}
                         </div>
                       </td>
-                      <td className={`${TD} text-muted`}>{m?.code ?? '-'}</td>
+                      <td className={`${TD} text-muted`}>{m?.memberCode ?? '-'}</td>
                       <td className={TD}>{a.time.slice(0, 5)}</td>
                       <td className={TD}>
                         <button
                           type="button"
                           className="text-xs font-semibold uppercase tracking-wider text-danger hover:underline"
                           onClick={() => {
-                            if (window.confirm(`Hapus check-in ${m?.name ?? 'anggota'} pukul ${a.time.slice(0, 5)}?`)) {
+                            if (window.confirm(`Hapus check-in ${m?.fullName ?? 'anggota'} pukul ${a.time.slice(0, 5)}?`)) {
                               deleteAttendance(a.id);
                             }
                           }}
@@ -261,30 +261,30 @@ export default function CheckIn() {
 
 function Verification({ found, onConfirm, onReject, onCancel }) {
   const { member, status, membership, pkg, lastCheckin, blocked } = found;
-  const daysLeft = membership && status === 'active' ? daysBetween(today(), membership.end) : null;
+  const daysLeft = membership && status === 'active' ? daysBetween(today(), membership.endDate) : null;
 
   return (
     <Card className="space-y-5">
       <p className="micro">Cocokkan wajah dengan foto</p>
       <div className="flex flex-col gap-5 sm:flex-row">
-        {member.photo ? (
+        {member.photoUrl ? (
           <img
-            src={member.photo}
-            alt={`Foto ${member.name}`}
+            src={member.photoUrl}
+            alt={`Foto ${member.fullName}`}
             className="h-64 w-full rounded-xl border border-border object-cover sm:w-52"
           />
         ) : (
           <div className="flex h-64 w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-panel p-4 text-center sm:w-52">
-            <Avatar name={member.name} size="h-20 w-20" />
+            <Avatar name={member.fullName} size="h-20 w-20" />
             <p className="text-xs text-muted">Belum ada foto profil. Cocokkan dengan kartu identitas.</p>
           </div>
         )}
 
         <div className="flex-1 space-y-4">
           <div>
-            <p className="font-display text-4xl uppercase leading-none text-text">{member.name}</p>
+            <p className="font-display text-4xl uppercase leading-none text-text">{member.fullName}</p>
             <p className="mt-2 text-sm text-muted">
-              {member.code} · {member.phone}
+              {member.memberCode} · {member.phone}
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -300,7 +300,7 @@ function Verification({ found, onConfirm, onReject, onCancel }) {
             </div>
             <div>
               <p className="micro">Berlaku sampai</p>
-              <p className="mt-2 text-sm text-text">{membership ? fmtDate(membership.end) : '-'}</p>
+              <p className="mt-2 text-sm text-text">{membership ? fmtDate(membership.endDate) : '-'}</p>
               {daysLeft !== null && <p className="text-xs text-lime">{daysLeft} hari lagi</p>}
             </div>
             <div>
