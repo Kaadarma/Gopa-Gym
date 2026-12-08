@@ -124,7 +124,7 @@ export default function Landing() {
     <div ref={rootRef} id="top" className="min-h-screen overflow-x-hidden bg-base text-text">
       <header className="sticky top-0 z-30 border-b border-border bg-base/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-4">
-          <Brand />
+          <Brand className="h-12" />
           <nav className="hidden items-center gap-7 lg:flex">
             {NAV.map(([label, href]) => (
               <a key={label} href={href} className="font-sans text-[11px] font-semibold uppercase tracking-[1.2px] text-text transition hover:!text-lime">
@@ -395,7 +395,7 @@ export default function Landing() {
 
       <footer id="footer" className="border-t border-border bg-base px-6 py-10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6">
-          <Brand />
+          <Brand className="h-12" />
           <p className="text-sm text-muted">
             {config.gym.address} · {config.gym.email} · {config.gym.phone}
           </p>
