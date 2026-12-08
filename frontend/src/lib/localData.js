@@ -4,7 +4,7 @@
 import { addDays, today } from './utils';
 import { demoAccounts } from './config';
 
-export const DATA_KEY = 'gopa-gym-frontend:data-v2';
+export const DATA_KEY = 'gopa-gym-frontend:data-v3';
 export const SESSION_KEY = 'gopa-gym-frontend:session-v2';
 
 export const PAGE_KEYS = [
@@ -30,43 +30,44 @@ export function seed() {
     { id: 3, name: 'Premium', price: 550000, durationDays: 180, isActive: true },
   ];
   const rows = [
-    ['GPA-0001', 'Arif Rahman', '0812-1000-0001', -10, 1],
-    ['GPA-0002', 'Sinta Dewi', '0812-1000-0002', -30, 2],
-    ['GPA-0003', 'Bagas Wirawan', '0812-1000-0003', -100, 3],
-    ['GPA-0004', 'Citra Dewi', '0812-1000-0004', -45, 1],
-    ['GPA-0005', 'Dimas Saputra', '0812-1000-0005', -5, 2],
+    ['GPA-0001', 'Arif Rahman', '0812-1000-0001', 'Karangasem', -10, 1],
+    ['GPA-0002', 'Sinta Dewi', '0812-1000-0002', 'Amlapura', -30, 2],
+    ['GPA-0003', 'Bagas Wirawan', '0812-1000-0003', 'Culik', -100, 3],
+    ['GPA-0004', 'Citra Dewi', '0812-1000-0004', 'Karangasem', -45, 1],
+    ['GPA-0005', 'Dimas Saputra', '0812-1000-0005', 'Abang', -5, 2],
   ];
-  const members = rows.map(([code, name, phone, offset], i) => ({
+  const members = rows.map(([memberCode, fullName, phone, address, offset], i) => ({
     id: i + 1,
-    code,
-    name,
+    memberCode,
+    fullName,
     phone,
+    address,
     email: '',
-    photo: null,
-    joinDate: addDays(t, offset),
+    photoUrl: null,
+    joinedAt: addDays(t, offset),
     qrToken: newQrToken(),
   }));
-  const memberships = rows.map(([, , , offset, pkgId], i) => {
+  const memberships = rows.map(([, , , , offset, pkgId], i) => {
     const pkg = packages.find((p) => p.id === pkgId);
-    const start = addDays(t, offset);
+    const startDate = addDays(t, offset);
     return {
       id: i + 1,
       memberId: i + 1,
       packageId: pkgId,
-      start,
-      end: addDays(start, pkg.durationDays),
-      type: 'Aktivasi',
-      createdAt: start,
+      type: 'activation',
+      startDate,
+      endDate: addDays(startDate, pkg.durationDays),
+      createdAt: startDate,
     };
   });
-  const transactions = rows.map(([, , , offset, pkgId], i) => {
+  const transactions = rows.map(([, , , , offset, pkgId], i) => {
     const pkg = packages.find((p) => p.id === pkgId);
     return {
       id: i + 1,
       memberId: i + 1,
       amount: pkg.price,
-      method: 'Tunai',
-      date: addDays(t, offset),
+      method: 'cash',
+      paidAt: addDays(t, offset),
       note: `Aktivasi ${pkg.name}`,
     };
   });

@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
-import { fmtDate, today } from '../../lib/utils';
+import { MEMBERSHIP_TYPE_LABEL, PAYMENT_METHODS, fmtDate, today } from '../../lib/utils';
 import { Badge, Button, Card, Field, Notice, Select, TD, TH, inputCls } from '../../components/ui';
-
-const METHODS = ['Tunai', 'Transfer', 'QRIS', 'Debit'];
 
 export default function Memberships() {
   const { data, activateMembership } = useStore();
@@ -13,14 +11,14 @@ export default function Memberships() {
     start: today(),
     pay: true,
     amount: '',
-    method: 'Tunai',
+    method: 'cash',
   });
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
 
   const onPackage = (id) => {
-    const pkg = data.packages.find((p) => p.id === Number(id));
+    const pkg = data.packages.find((p) => String(p.id) === String(id));
     setForm((f) => ({ ...f, packageId: id, amount: pkg ? String(pkg.price) : '' }));
   };
 
@@ -41,7 +39,7 @@ export default function Memberships() {
     if (Object.keys(e).length) return;
     const res = activateMembership({
       memberId: Number(form.memberId),
-      packageId: Number(form.packageId),
+      packageId: form.packageId,
       start: form.start,
       payment: form.pay ? { amount: Number(form.amount), method: form.method } : null,
     });
@@ -49,16 +47,16 @@ export default function Memberships() {
     if (res.ok) setForm((f) => ({ ...f, memberId: '', packageId: '', amount: '' }));
   };
 
-  const memberName = (id) => data.members.find((m) => m.id === id)?.name ?? '-';
+  const memberName = (id) => data.members.find((m) => m.id === id)?.fullName ?? '-';
   const pkgName = (id) => data.packages.find((p) => p.id === id)?.name ?? '-';
 
   const history = data.memberships
     .filter((m) => {
       if (!filterStatus) return true;
-      const active = m.end >= today();
+      const active = m.endDate >= today();
       return filterStatus === 'active' ? active : !active;
     })
-    .sort((a, b) => b.start.localeCompare(a.start));
+    .sort((a, b) => b.startDate.localeCompare(a.startDate));
 
   return (
     <>
@@ -73,7 +71,7 @@ export default function Memberships() {
                 searchable
                 options={[
                   { value: '', label: 'Pilih anggota' },
-                  ...data.members.map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
+                  ...data.members.map((m) => ({ value: String(m.id), label: `${m.fullName} (${m.memberCode})` })),
                 ]}
               />
             </Field>
@@ -103,7 +101,7 @@ export default function Memberships() {
                   <Select
                     value={form.method}
                     onChange={(v) => setForm({ ...form, method: v })}
-                    options={METHODS.map((m) => ({ value: m, label: m }))}
+                    options={PAYMENT_METHODS}
                   />
                 </Field>
               </div>
@@ -151,13 +149,13 @@ export default function Memberships() {
                 {history.map((h) => (
                   <tr key={h.id} className="border-t border-border">
                     <td className={TD}>{memberName(h.memberId)}</td>
-                    <td className={TD}>{h.type}</td>
+                    <td className={TD}>{MEMBERSHIP_TYPE_LABEL[h.type]}</td>
                     <td className={TD}>{pkgName(h.packageId)}</td>
                     <td className={`${TD} text-muted`}>
-                      {fmtDate(h.start)} – {fmtDate(h.end)}
+                      {fmtDate(h.startDate)} – {fmtDate(h.endDate)}
                     </td>
                     <td className={TD}>
-                      <Badge status={h.end >= today() ? 'active' : 'expired'} />
+                      <Badge status={h.endDate >= today() ? 'active' : 'expired'} />
                     </td>
                   </tr>
                 ))}

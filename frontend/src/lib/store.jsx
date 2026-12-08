@@ -5,6 +5,7 @@ import {
   isMemberActive,
   isPackageActive,
   memberHasHistory,
+  MEMBERSHIP_TYPE_LABEL,
   nextCode,
   nextId,
   nowTime,
@@ -12,23 +13,24 @@ import {
   today,
 } from './utils';
 import { PAGE_KEYS, loadData, loadSession, newQrToken, saveData, saveSession } from './localData';
+import { api as backend, isApiConfigured } from './api';
 
 export { PAGE_KEYS, newQrToken };
 
 export const homeFor = (role) => (role === 'member' ? '/member' : '/admin');
 
-export const qrValueOf = (m) => (m?.qrToken ? `${m.code}|${m.qrToken}` : m?.code ?? '');
+export const qrValueOf = (m) => (m?.qrToken ? `${m.memberCode}|${m.qrToken}` : m?.memberCode ?? '');
 
 // Membaca hasil scan "KODE" atau "KODE|TOKEN" lalu menilai apakah check-in boleh dilakukan.
 function evaluateScan(d, raw) {
   const text = (raw || '').trim();
   if (!text) return { ok: false, msg: 'Masukkan kode QR/barcode anggota.' };
   const [code, token] = text.toUpperCase().split('|');
-  const member = d.members.find((x) => x.code === code);
+  const member = d.members.find((x) => x.memberCode === code);
   if (!member) return { ok: false, msg: `QR Code "${code}" tidak dikenal.` };
-  if (!isMemberActive(member)) return { ok: false, msg: `${member.name} sudah dinonaktifkan. Check-in ditolak.` };
+  if (!isMemberActive(member)) return { ok: false, msg: `${member.fullName} sudah dinonaktifkan. Check-in ditolak.` };
   if (token !== undefined && token !== member.qrToken) {
-    return { ok: false, msg: `QR ${member.name} sudah tidak berlaku. Minta anggota menampilkan QR terbaru.` };
+    return { ok: false, msg: `QR ${member.fullName} sudah tidak berlaku. Minta anggota menampilkan QR terbaru.` };
   }
   const status = statusOf(d.memberships, member.id);
   const membership = currentMembership(d.memberships, member.id);
@@ -41,9 +43,9 @@ function evaluateScan(d, raw) {
 
   let blocked = null;
   if (status !== 'active') {
-    blocked = `${member.name}: membership ${status === 'none' ? 'belum tersedia' : 'sudah kedaluwarsa'}. Check-in ditolak.`;
+    blocked = `${member.fullName}: membership ${status === 'none' ? 'belum tersedia' : 'sudah kedaluwarsa'}. Check-in ditolak.`;
   } else if (alreadyToday) {
-    blocked = `${member.name} sudah check-in hari ini.`;
+    blocked = `${member.fullName} sudah check-in hari ini.`;
   }
   return { ok: true, raw: text, member, status, membership, pkg, lastCheckin, blocked };
 }
@@ -61,6 +63,15 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     saveSession(session);
   }, [session]);
+
+  // Paket diambil dari backend kalau VITE_API_URL diisi. Data lain tetap lokal.
+  const refreshPackages = () =>
+    backend.packages.list().then((packages) => setData((d) => ({ ...d, packages })));
+
+  useEffect(() => {
+    if (!isApiConfigured()) return;
+    refreshPackages().catch((err) => console.error(err.message));
+  }, []);
 
   const api = useMemo(() => {
     const patch = (key, fn) => setData((d) => ({ ...d, [key]: fn(d[key]) }));
@@ -105,7 +116,13 @@ export function StoreProvider({ children }) {
             ? d.members.map((m) => (m.id === member.id ? { ...m, ...member } : m))
             : [
                 ...d.members,
-                { ...member, id, code: nextCode(d.members), joinDate: today(), qrToken: newQrToken() },
+                {
+                  ...member,
+                  id,
+                  memberCode: nextCode(d.members),
+                  joinedAt: today(),
+                  qrToken: newQrToken(),
+                },
               ];
 
           let users = d.users;
@@ -115,13 +132,13 @@ export function StoreProvider({ children }) {
                 ? {
                     ...u,
                     email: email || u.email,
-                    name: member.name,
+                    name: member.fullName,
                     ...(password ? { password } : {}),
                   }
                 : u,
             );
           } else if (email && password) {
-            users = [...users, { email, password, role: 'member', name: member.name, memberId: id }];
+            users = [...users, { email, password, role: 'member', name: member.fullName, memberId: id }];
           }
           return { ...d, members, users };
         });
@@ -151,6 +168,12 @@ export function StoreProvider({ children }) {
       },
 
       savePackage(form) {
+        if (isApiConfigured()) {
+          const body = { name: form.name, price: form.price, durationDays: form.durationDays };
+          const req = form.id ? backend.packages.update(form.id, body) : backend.packages.create(body);
+          req.then(refreshPackages).catch((err) => window.alert(err.message));
+          return form.id ?? null;
+        }
         if (form.id) {
           patch('packages', (list) => list.map((p) => (p.id === form.id ? { ...p, ...form } : p)));
           return form.id;
@@ -162,19 +185,34 @@ export function StoreProvider({ children }) {
 
       // Paket tidak dihapus karena masih dipakai riwayat membership.
       setPackageActive(id, isActive) {
+        if (isApiConfigured()) {
+          const p = data.packages.find((x) => String(x.id) === String(id));
+          if (!p) return;
+          backend.packages
+            .update(id, {
+              name: p.name,
+              price: p.price,
+              durationDays: p.durationDays,
+              ...(p.description ? { description: p.description } : {}),
+              isActive,
+            })
+            .then(refreshPackages)
+            .catch((err) => window.alert(err.message));
+          return;
+        }
         patch('packages', (list) => list.map((p) => (p.id === id ? { ...p, isActive } : p)));
       },
 
       activateMembership({ memberId, packageId, start, payment }) {
-        const pkg = data.packages.find((p) => p.id === Number(packageId));
+        const pkg = data.packages.find((p) => String(p.id) === String(packageId));
         if (!pkg) return { ok: false, msg: 'Paket tidak ditemukan.' };
         if (!isPackageActive(pkg)) return { ok: false, msg: `Paket ${pkg.name} sudah nonaktif. Pilih paket lain.` };
         const member = data.members.find((m) => m.id === memberId);
         if (!member || !isMemberActive(member)) return { ok: false, msg: 'Anggota tidak aktif.' };
         const cur = currentMembership(data.memberships, memberId);
-        const isRenewal = !!cur && cur.end > start;
-        const from = isRenewal ? cur.end : start;
-        const type = isRenewal ? 'Perpanjangan' : 'Aktivasi';
+        const isRenewal = !!cur && cur.endDate > start;
+        const from = isRenewal ? cur.endDate : start;
+        const type = isRenewal ? 'renewal' : 'activation';
         const id = nextId(data.memberships);
         setData((d) => ({
           ...d,
@@ -184,9 +222,9 @@ export function StoreProvider({ children }) {
               id,
               memberId,
               packageId: pkg.id,
-              start: from,
-              end: addDays(from, pkg.durationDays),
               type,
+              startDate: from,
+              endDate: addDays(from, pkg.durationDays),
               createdAt: today(),
             },
           ],
@@ -199,13 +237,13 @@ export function StoreProvider({ children }) {
                     memberId,
                     amount: payment.amount,
                     method: payment.method,
-                    date: start,
-                    note: `${type} ${pkg.name}`,
+                    paidAt: start,
+                    note: `${MEMBERSHIP_TYPE_LABEL[type]} ${pkg.name}`,
                   },
                 ]
               : d.transactions,
         }));
-        return { ok: true, id, type };
+        return { ok: true, id, type: MEMBERSHIP_TYPE_LABEL[type] };
       },
 
       addTransaction(tx) {
@@ -236,7 +274,7 @@ export function StoreProvider({ children }) {
           ],
           members: d.members.map((x) => (x.id === m.id ? { ...x, qrToken: newQrToken() } : x)),
         }));
-        return { ok: true, msg: `Check-in ${m.name} berhasil. QR anggota sudah diganti.` };
+        return { ok: true, msg: `Check-in ${m.fullName} berhasil. QR anggota sudah diganti.` };
       },
     };
   }, [data, session]);

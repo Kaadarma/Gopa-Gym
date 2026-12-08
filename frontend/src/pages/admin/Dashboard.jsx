@@ -107,17 +107,17 @@ export default function AdminDashboard() {
   const checkinsOn = (date) => checkinsByDate.get(date) || 0;
 
   const revenueMonth = data.transactions
-    .filter((x) => x.date.startsWith(month))
+    .filter((x) => x.paidAt.startsWith(month))
     .reduce((sum, x) => sum + x.amount, 0);
   const revenuePrev = data.transactions
-    .filter((x) => x.date.startsWith(prevMonth))
+    .filter((x) => x.paidAt.startsWith(prevMonth))
     .reduce((sum, x) => sum + x.amount, 0);
 
-  const newThis = members.filter((m) => m.joinDate?.startsWith(month)).length;
-  const newPrev = members.filter((m) => m.joinDate?.startsWith(prevMonth)).length;
+  const newThis = members.filter((m) => m.joinedAt?.startsWith(month)).length;
+  const newPrev = members.filter((m) => m.joinedAt?.startsWith(prevMonth)).length;
   const activeThen = new Set(
     data.memberships
-      .filter((m) => memberIds.has(m.memberId) && m.start <= prevEnd && m.end >= prevEnd)
+      .filter((m) => memberIds.has(m.memberId) && m.startDate <= prevEnd && m.endDate >= prevEnd)
       .map((m) => m.memberId),
   ).size;
 
@@ -301,9 +301,9 @@ export default function AdminDashboard() {
                   >
                     <div className="flex items-center gap-[10px] pr-4">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-chip text-[7.5px] font-semibold text-text">
-                        {initials(m?.name ?? '?')}
+                        {initials(m?.fullName ?? '?')}
                       </span>
-                      <span className="truncate text-[9.5px] font-medium text-text">{m?.name ?? '—'}</span>
+                      <span className="truncate text-[9.5px] font-medium text-text">{m?.fullName ?? '—'}</span>
                     </div>
                     <p className="truncate pr-4 text-[9px] text-muted">{m ? planOf(m.id) : '—'}</p>
                     <p className="text-[9px] text-muted">{a.time.slice(0, 5)}</p>

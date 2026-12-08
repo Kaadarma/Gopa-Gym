@@ -1,6 +1,15 @@
 import { Link } from 'react-router-dom';
 import { useStore } from '../../lib/store';
-import { currentMembership, daysBetween, downloadCsv, fmtDate, fmtRp, statusOf, today } from '../../lib/utils';
+import {
+  MEMBERSHIP_TYPE_LABEL,
+  currentMembership,
+  daysBetween,
+  downloadCsv,
+  fmtDate,
+  fmtRp,
+  statusOf,
+  today,
+} from '../../lib/utils';
 import { Avatar, Badge, Button, Card, PageHeader, TD, TH } from '../../components/ui';
 
 export default function MemberHome() {
@@ -17,10 +26,10 @@ export default function MemberHome() {
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
   const history = data.memberships
     .filter((m) => m.memberId === member.id)
-    .sort((a, b) => b.start.localeCompare(a.start));
+    .sort((a, b) => b.startDate.localeCompare(a.startDate));
 
   const paymentOf = (h) =>
-    data.transactions.find((x) => x.memberId === member.id && x.date === h.start);
+    data.transactions.find((x) => x.memberId === member.id && x.paidAt === h.startDate);
 
   const exportHistory = () => {
     const rows = [
@@ -28,24 +37,24 @@ export default function MemberHome() {
       ...history.map((h) => {
         const p = data.packages.find((x) => x.id === h.packageId);
         const pay = paymentOf(h);
-        return [h.type, p?.name ?? '-', h.start, h.end, pay ? pay.amount : ''];
+        return [MEMBERSHIP_TYPE_LABEL[h.type], p?.name ?? '-', h.startDate, h.endDate, pay ? pay.amount : ''];
       }),
     ];
-    downloadCsv(`riwayat-membership-${member.code}-${t}.csv`, rows);
+    downloadCsv(`riwayat-membership-${member.memberCode}-${t}.csv`, rows);
   };
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`Selamat datang, ${member.name}`} />
+      <PageHeader title="Dashboard" subtitle={`Selamat datang, ${member.fullName}`} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-2">
           <div className="flex items-center gap-5">
-            <Avatar name={member.name} photo={member.photo} size="h-20 w-20" />
+            <Avatar name={member.fullName} photo={member.photoUrl} size="h-20 w-20" />
             <div>
-              <p className="font-display text-4xl uppercase leading-none">{member.name}</p>
+              <p className="font-display text-4xl uppercase leading-none">{member.fullName}</p>
               <p className="mt-2 text-sm text-muted">
-                Kode {member.code} · {member.phone}
+                Kode {member.memberCode} · {member.phone}
               </p>
             </div>
           </div>
@@ -62,9 +71,9 @@ export default function MemberHome() {
             </div>
             <div>
               <p className="micro">Berlaku sampai</p>
-              <p className="mt-2 text-text">{cur ? fmtDate(cur.end) : '-'}</p>
+              <p className="mt-2 text-text">{cur ? fmtDate(cur.endDate) : '-'}</p>
               {status === 'active' && (
-                <p className="text-xs text-lime">{daysBetween(t, cur.end)} hari lagi</p>
+                <p className="text-xs text-lime">{daysBetween(t, cur.endDate)} hari lagi</p>
               )}
             </div>
           </div>
@@ -113,14 +122,14 @@ export default function MemberHome() {
               {history.map((h) => {
                 const p = data.packages.find((x) => x.id === h.packageId);
                 const pay = data.transactions.find(
-                  (x) => x.memberId === member.id && x.date === h.start,
+                  (x) => x.memberId === member.id && x.paidAt === h.startDate,
                 );
                 return (
                   <tr key={h.id} className="border-t border-border">
-                    <td className={TD}>{h.type}</td>
+                    <td className={TD}>{MEMBERSHIP_TYPE_LABEL[h.type]}</td>
                     <td className={TD}>{p?.name ?? '-'}</td>
-                    <td className={TD}>{fmtDate(h.start)}</td>
-                    <td className={TD}>{fmtDate(h.end)}</td>
+                    <td className={TD}>{fmtDate(h.startDate)}</td>
+                    <td className={TD}>{fmtDate(h.endDate)}</td>
                     <td className={`${TD} text-muted`}>{pay ? fmtRp(pay.amount) : '-'}</td>
                   </tr>
                 );

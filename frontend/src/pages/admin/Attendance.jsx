@@ -23,7 +23,7 @@ export default function Attendance() {
           onChange={(v) => setMemberId(v)}
           options={[
             { value: '', label: 'Semua anggota' },
-            ...data.members.map((m) => ({ value: String(m.id), label: m.name })),
+            ...data.members.map((m) => ({ value: String(m.id), label: m.fullName })),
           ]}
         />
         {(date || memberId) && (
@@ -66,11 +66,11 @@ export default function Attendance() {
                     <td className={TD}>{a.time.slice(0, 5)}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-3">
-                        <Avatar name={m?.name ?? '?'} photo={m?.photo} />
-                        {m?.name ?? '-'}
+                        <Avatar name={m?.fullName ?? '?'} photo={m?.photoUrl} />
+                        {m?.fullName ?? '-'}
                       </div>
                     </td>
-                    <td className={`${TD} text-muted`}>{m?.code ?? '-'}</td>
+                    <td className={`${TD} text-muted`}>{m?.memberCode ?? '-'}</td>
                   </tr>
                 );
               })}

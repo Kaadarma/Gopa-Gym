@@ -33,22 +33,32 @@ export const initials = (name = '') =>
 export const nextId = (list) => Math.max(0, ...list.map((x) => x.id)) + 1;
 
 export const nextCode = (members) => {
-  const max = members.reduce((m, x) => Math.max(m, parseInt(x.code.replace(/\D/g, ''), 10) || 0), 0);
+  const max = members.reduce((m, x) => Math.max(m, parseInt(x.memberCode.replace(/\D/g, ''), 10) || 0), 0);
   return `GPA-${String(max + 1).padStart(4, '0')}`;
 };
+
+export const MEMBERSHIP_TYPE_LABEL = { activation: 'Aktivasi', renewal: 'Perpanjangan' };
+
+// Debit belum ada di kontrak API (keputusan #5 belum diambil), jadi belum ditampilkan.
+export const PAYMENT_METHODS = [
+  { value: 'cash', label: 'Tunai' },
+  { value: 'transfer', label: 'Transfer' },
+  { value: 'qris', label: 'QRIS' },
+];
+export const PAYMENT_METHOD_LABEL = Object.fromEntries(PAYMENT_METHODS.map((m) => [m.value, m.label]));
 
 export function currentMembership(memberships, memberId) {
   return (
     memberships
       .filter((m) => m.memberId === memberId)
-      .sort((a, b) => b.end.localeCompare(a.end))[0] || null
+      .sort((a, b) => b.endDate.localeCompare(a.endDate))[0] || null
   );
 }
 
 export function statusOf(memberships, memberId) {
   const cur = currentMembership(memberships, memberId);
   if (!cur) return 'none';
-  return cur.end >= today() ? 'active' : 'expired';
+  return cur.endDate >= today() ? 'active' : 'expired';
 }
 
 const csvCell = (v) => {

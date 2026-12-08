@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
-import { downloadCsv, fmtDate, fmtRp, isMemberActive, today } from '../../lib/utils';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, downloadCsv, fmtDate, fmtRp, isMemberActive, today } from '../../lib/utils';
 import { Button, Card, Field, Select, TD, TH, inputCls } from '../../components/ui';
 
-const METHODS = ['Tunai', 'Transfer', 'QRIS', 'Debit'];
-const EMPTY = { memberId: '', amount: '', method: 'Tunai', date: today(), note: '' };
+const EMPTY = { memberId: '', amount: '', method: 'cash', date: today(), note: '' };
 
 export default function Transactions() {
   const { data, addTransaction } = useStore();
@@ -32,20 +31,20 @@ export default function Transactions() {
       memberId: Number(form.memberId),
       amount: Number(form.amount),
       method: form.method,
-      date: form.date,
+      paidAt: form.date,
       note: form.note.trim(),
     });
     setForm(EMPTY);
     setSaved(true);
   };
 
-  const memberName = (id) => data.members.find((m) => m.id === id)?.name ?? '-';
-  const rows = [...data.transactions].sort((a, b) => b.date.localeCompare(a.date));
+  const memberName = (id) => data.members.find((m) => m.id === id)?.fullName ?? '-';
+  const rows = [...data.transactions].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const total = rows.reduce((s, x) => s + x.amount, 0);
 
   const exportTransactions = () => {
     const header = ['Tanggal', 'Anggota', 'Catatan', 'Metode', 'Nominal'];
-    const body = rows.map((t) => [t.date, memberName(t.memberId), t.note || '', t.method, t.amount]);
+    const body = rows.map((t) => [t.paidAt, memberName(t.memberId), t.note || '', PAYMENT_METHOD_LABEL[t.method], t.amount]);
     downloadCsv(`transaksi-${today()}.csv`, [header, ...body]);
   };
 
@@ -62,7 +61,7 @@ export default function Transactions() {
                 searchable
                 options={[
                   { value: '', label: 'Pilih anggota' },
-                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.name} (${m.code})` })),
+                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.fullName} (${m.memberCode})` })),
                 ]}
               />
             </Field>
@@ -74,7 +73,7 @@ export default function Transactions() {
                 <Select
                   value={form.method}
                   onChange={(v) => setForm({ ...form, method: v })}
-                  options={METHODS.map((m) => ({ value: m, label: m }))}
+                  options={PAYMENT_METHODS}
                 />
               </Field>
               <Field label="Tanggal" error={errors.date}>
@@ -124,10 +123,10 @@ export default function Transactions() {
                 )}
                 {rows.map((t) => (
                   <tr key={t.id} className="border-t border-border">
-                    <td className={TD}>{fmtDate(t.date)}</td>
+                    <td className={TD}>{fmtDate(t.paidAt)}</td>
                     <td className={TD}>{memberName(t.memberId)}</td>
                     <td className={`${TD} text-muted`}>{t.note || '-'}</td>
-                    <td className={TD}>{t.method}</td>
+                    <td className={TD}>{PAYMENT_METHOD_LABEL[t.method]}</td>
                     <td className={`${TD} text-right font-semibold`}>{fmtRp(t.amount)}</td>
                   </tr>
                 ))}
