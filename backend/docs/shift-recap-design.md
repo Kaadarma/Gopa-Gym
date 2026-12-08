@@ -2,10 +2,6 @@
 
 Status: **usulan, menunggu review tim**. Belum ada yang dibuat.
 
-## Kenapa Diubah
-
-Rekap shift yang sekarang berupa form yang diisi staf sebelum pulang: jumlah tamu harian, member baru, dan produk terjual dihitung manual lalu diketik. Itu sama saja dengan cara gym sekarang, cuma pindah ke layar. Masukan dari Dwi: setiap transaksi dicatat saat terjadi beserta siapa yang mencatat, lalu rekapnya dibuat oleh sistem. Stok suplemen juga harus bisa dicocokkan dengan yang terjual.
-
 ## Cara Kerjanya
 
 Setiap uang masuk disimpan saat itu juga, bersama staf yang sedang login:
