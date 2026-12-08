@@ -1,0 +1,210 @@
+// ERD Gopa Gym - v0.2 (2 Des 2026), nambah tabel rekap shift
+// Tempel seluruh isi file ini ke https://dbdiagram.io untuk melihat diagramnya.
+
+Project gopa_gym {
+  database_type: 'PostgreSQL'
+  Note: 'Skema database aplikasi membership Gopa Gym (Capstone Asah 2026, tim A26-CS154).'
+}
+
+Enum user_role {
+  admin
+  owner
+  member
+}
+
+Enum gender_type {
+  male
+  female
+}
+
+Enum membership_type {
+  activation
+  renewal
+}
+
+Enum payment_method {
+  cash
+  transfer
+  qris
+}
+
+Enum checkin_method {
+  qr
+  manual
+}
+
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar(100) [not null]
+  username varchar(50) [not null, unique]
+  password_hash varchar(255) [not null, note: 'Hilang jika tim memakai Supabase Auth']
+  role user_role [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Akun login Admin, Owner, dan Member. PJ: Putu Eka (autentikasi dan hak akses).'
+}
+
+Table members {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Isi QR Code anggota (tidak bisa ditebak)']
+  user_id uuid [unique, ref: - users.id, note: 'Null jika member belum punya akun login']
+  member_code varchar(20) [not null, unique, note: 'Kode mudah dibaca, mis. GG-0001, untuk pencarian manual']
+  full_name varchar(100) [not null]
+  phone varchar(20) [not null]
+  gender gender_type [note: 'Untuk analisis demografi DS']
+  birth_date date [note: 'Untuk analisis demografi DS']
+  address text [not null, note: 'Wajib sesuai SOP Gopa Gym, birth_date tetap opsional']
+  photo_url text [note: 'Path file di Supabase Storage']
+  joined_at date [not null, note: 'Tanggal pertama kali jadi member, bisa sebelum aplikasi ada']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz [note: 'Soft delete: riwayat tetap utuh untuk analisis DS']
+
+  indexes {
+    full_name
+    phone
+  }
+
+  Note: 'Data anggota. PJ: Gung Bram (CRUD, QR, pencarian), Putu Eka (upload foto).'
+}
+
+Table packages {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar(100) [not null]
+  duration_days int [not null, note: 'Harus lebih dari 0']
+  price int [not null, note: 'Rupiah, harus lebih dari 0']
+  description text
+  is_active boolean [not null, default: true, note: 'false = paket tidak dijual lagi (soft delete)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Paket membership. PJ: Bintang.'
+}
+
+Table memberships {
+  id uuid [pk, default: `gen_random_uuid()`]
+  member_id uuid [not null, ref: > members.id]
+  package_id uuid [not null, ref: > packages.id]
+  type membership_type [not null]
+  start_date date [not null]
+  end_date date [not null, note: 'start_date + duration_days - 1']
+  price int [not null, note: 'Salinan harga paket saat transaksi']
+  created_by uuid [not null, ref: > users.id]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (member_id, end_date)
+  }
+
+  Note: 'Satu baris = satu periode aktif (aktivasi atau perpanjangan). Status TIDAK disimpan, tetapi dihitung dari start_date dan end_date terhadap tanggal hari ini (WITA). Riwayat membership = semua baris milik satu member. PJ: Bintang.'
+}
+
+Table payments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  membership_id uuid [not null, unique, ref: - memberships.id]
+  amount int [not null, note: 'Nominal yang benar-benar dibayar, harus lebih dari 0']
+  method payment_method [not null]
+  paid_at timestamptz [not null, default: `now()`]
+  received_by uuid [not null, ref: > users.id]
+  note text
+
+  indexes {
+    paid_at
+  }
+
+  Note: 'Transaksi pembayaran. Dibuat bersamaan dengan baris memberships dalam satu database transaction. PJ: Putu Eka.'
+}
+
+Table checkins {
+  id uuid [pk, default: `gen_random_uuid()`]
+  member_id uuid [not null, ref: > members.id]
+  checkin_date date [not null, note: 'Tanggal WITA, dipakai untuk mencegah check-in ganda']
+  checked_in_at timestamptz [not null, default: `now()`]
+  method checkin_method [not null, default: 'qr']
+  checked_in_by uuid [not null, ref: > users.id]
+
+  indexes {
+    (member_id, checkin_date) [unique, name: 'uq_checkins_member_day']
+    checked_in_at
+  }
+
+  Note: 'Hanya check-in yang berhasil. PJ: Putu Eka (check-in), Gung Bram (riwayat kehadiran), Bintang (validasi status sebelum disimpan).'
+}
+
+Table chat_logs {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [ref: > users.id, note: 'Null jika pengguna tidak login']
+  session_id varchar(64) [not null]
+  message text [not null]
+  reply text [not null]
+  intent varchar(50)
+  confidence real
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'Riwayat chatbot (side quest). BELUM DIBUAT, kolom final nunggu kontrak API dengan Juana.'
+}
+
+// Rekap shift: nama tabel dan kolom ikut dokumen spesifikasi panel pencatatan
+// Shift 1 jam 08.00-17.00, shift 2 jam 17.00-21.00 (WITA)
+
+Table pengaturan_tarif {
+  id serial [pk]
+  kode_item varchar(50) [not null, unique, note: 'tarif_visit_harian atau harga_air_mineral']
+  nama_item varchar(100) [not null]
+  harga_aktif int [not null, note: 'Rupiah, cuma owner yang bisa ubah']
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Tarif aktif yang diatur owner'
+}
+
+Table produk_suplemen {
+  id serial [pk]
+  nama_produk varchar(100) [not null]
+  harga_satuan int [not null, note: 'Rupiah']
+  is_active boolean [not null, default: true]
+
+  Note: 'Master suplemen, dikelola owner'
+}
+
+Table rekap_shift {
+  id uuid [pk, default: `gen_random_uuid()`]
+  tanggal_shift date [not null, note: 'Tanggal WITA pas submit']
+  waktu_submit timestamptz [not null, default: `now()`]
+  role_petugas varchar(10) [not null, note: 'owner atau staff']
+  nama_petugas varchar(100) [not null, note: 'Isinya Owner kalau role owner']
+  jml_visit_harian int [not null]
+  tarif_visit_saat_itu int [not null, note: 'Snapshot harga pas submit']
+  jml_member_baru int [not null]
+  jml_perpanjang_member int [not null]
+  jml_air_terjual int [not null]
+  harga_air_saat_itu int [not null, note: 'Snapshot harga pas submit']
+  total_pendapatan_shift int [not null, note: 'Visit x tarif + air x harga + subtotal suplemen']
+  catatan text
+
+  indexes {
+    tanggal_shift
+  }
+
+  Note: 'Rekap akhir shift, diisi petugas sebelum pulang'
+}
+
+Table rekap_shift_suplemen {
+  id serial [pk]
+  rekap_shift_id uuid [not null, ref: > rekap_shift.id]
+  produk_id int [not null, ref: > produk_suplemen.id]
+  qty_terjual int [not null]
+  harga_saat_itu int [not null, note: 'Snapshot harga pas submit']
+  subtotal int [not null]
+
+  Note: 'Detail suplemen terjual per rekap'
+}
+
+TableGroup rekap_shift_group {
+  pengaturan_tarif
+  produk_suplemen
+  rekap_shift
+  rekap_shift_suplemen
+}
+
+
