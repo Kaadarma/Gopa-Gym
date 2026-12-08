@@ -1,0 +1,233 @@
+// Desainnya ada di docs/erd.dbml
+// Abis ngubah file ini, jalanin: npx prisma migrate dev --name <nama>
+
+// Pakai versi JS biar gak perlu build TypeScript
+generator client {
+  provider = "prisma-client-js"
+}
+
+// URL-nya di prisma.config.js
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  owner
+  member
+
+  @@map("user_role")
+}
+
+enum Gender {
+  male
+  female
+
+  @@map("gender_type")
+}
+
+enum MembershipType {
+  activation
+  renewal
+
+  @@map("membership_type")
+}
+
+enum PaymentMethod {
+  cash
+  transfer
+  qris
+
+  @@map("payment_method")
+}
+
+enum CheckinMethod {
+  qr
+  manual
+
+  @@map("checkin_method")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(100)
+  username     String   @unique @db.VarChar(50)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  member             Member?
+  createdMemberships Membership[]
+  receivedPayments   Payment[]
+  processedCheckins  Checkin[]
+
+  @@map("users")
+}
+
+model Member {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Null kalau belum punya akun
+  userId     String?   @unique @map("user_id") @db.Uuid
+  // mis. GG-0001
+  memberCode String    @unique @map("member_code") @db.VarChar(20)
+  fullName   String    @map("full_name") @db.VarChar(100)
+  phone      String    @db.VarChar(20)
+  gender     Gender?
+  birthDate  DateTime? @map("birth_date") @db.Date
+  // Wajib sesuai SOP Gopa Gym, birth date tetap opsional
+  address    String
+  photoUrl   String?   @map("photo_url")
+  // Bisa lebih lama dari createdAt, buat member lama dari buku catatan
+  joinedAt   DateTime  @map("joined_at") @db.Date
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // Soft delete biar riwayatnya gak ilang
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  user        User?        @relation(fields: [userId], references: [id])
+  memberships Membership[]
+  checkins    Checkin[]
+
+  @@index([fullName])
+  @@index([phone])
+  @@map("members")
+}
+
+model Package {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @db.VarChar(100)
+  durationDays Int      @map("duration_days")
+  // Rupiah
+  price        Int
+  description  String?
+  // Jangan dihapus, nonaktifin aja. Masih dipakai riwayat
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships Membership[]
+
+  @@map("packages")
+}
+
+// 1 baris = 1 periode. Status gak disimpen, dihitung dari tanggal
+model Membership {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId  String         @map("member_id") @db.Uuid
+  packageId String         @map("package_id") @db.Uuid
+  type      MembershipType
+  startDate DateTime       @map("start_date") @db.Date
+  // Hari terakhir masih aktif
+  endDate   DateTime       @map("end_date") @db.Date
+  // Harga waktu transaksi, biar gak ikut berubah kalau paket naik harga
+  price     Int
+  createdBy String         @map("created_by") @db.Uuid
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  member  Member   @relation(fields: [memberId], references: [id])
+  package Package  @relation(fields: [packageId], references: [id])
+  creator User     @relation(fields: [createdBy], references: [id])
+  payment Payment?
+
+  @@index([memberId, endDate])
+  @@map("memberships")
+}
+
+model Payment {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId String        @unique @map("membership_id") @db.Uuid
+  amount       Int
+  method       PaymentMethod
+  paidAt       DateTime      @default(now()) @map("paid_at") @db.Timestamptz(6)
+  receivedBy   String        @map("received_by") @db.Uuid
+  note         String?
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+  receiver   User       @relation(fields: [receivedBy], references: [id])
+
+  @@index([paidAt])
+  @@map("payments")
+}
+
+// Cuma check-in yang sukses
+model Checkin {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId    String        @map("member_id") @db.Uuid
+  // Tanggal WITA. Unik bareng memberId, jadi maks sekali sehari
+  checkinDate DateTime      @map("checkin_date") @db.Date
+  checkedInAt DateTime      @default(now()) @map("checked_in_at") @db.Timestamptz(6)
+  method      CheckinMethod @default(qr)
+  checkedInBy String        @map("checked_in_by") @db.Uuid
+
+  member    Member @relation(fields: [memberId], references: [id])
+  processor User   @relation(fields: [checkedInBy], references: [id])
+
+  @@unique([memberId, checkinDate], map: "uq_checkins_member_day")
+  @@index([checkedInAt])
+  @@map("checkins")
+}
+
+// Tabel rekap shift ikut dokumen spesifikasi, jadi nama kolomnya snake_case Indonesia
+// Uang disimpan Int (rupiah bulat) biar di JSON tetap angka
+
+model PengaturanTarif {
+  id          Int      @id @default(autoincrement())
+  // 'tarif_visit_harian' atau 'harga_air_mineral'
+  kode_item   String   @unique @db.VarChar(50)
+  nama_item   String   @db.VarChar(100)
+  harga_aktif Int
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("pengaturan_tarif")
+}
+
+model ProdukSuplemen {
+  id           Int     @id @default(autoincrement())
+  nama_produk  String  @db.VarChar(100)
+  harga_satuan Int
+  is_active    Boolean @default(true)
+
+  rekap_items RekapShiftSuplemen[]
+
+  @@map("produk_suplemen")
+}
+
+model RekapShift {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  // Tanggal WITA saat submit
+  tanggal_shift          DateTime @db.Date
+  waktu_submit           DateTime @default(now()) @db.Timestamptz(6)
+  // 'owner' atau 'staff'
+  role_petugas           String   @db.VarChar(10)
+  // Diisi 'Owner' kalau role_petugas owner
+  nama_petugas           String   @db.VarChar(100)
+  jml_visit_harian       Int
+  tarif_visit_saat_itu   Int
+  jml_member_baru        Int
+  jml_perpanjang_member  Int
+  jml_air_terjual        Int
+  harga_air_saat_itu     Int
+  total_pendapatan_shift Int
+  catatan                String?
+
+  suplemen RekapShiftSuplemen[]
+
+  @@index([tanggal_shift])
+  @@map("rekap_shift")
+}
+
+model RekapShiftSuplemen {
+  id             Int    @id @default(autoincrement())
+  rekap_shift_id String @db.Uuid
+  produk_id      Int
+  qty_terjual    Int
+  harga_saat_itu Int
+  subtotal       Int
+
+  rekap_shift RekapShift     @relation(fields: [rekap_shift_id], references: [id])
+  produk      ProdukSuplemen @relation(fields: [produk_id], references: [id])
+
+  @@map("rekap_shift_suplemen")
+}
