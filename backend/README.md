@@ -53,7 +53,7 @@ The server runs at `http://localhost:3000`. Verify it by calling `GET /api/v1/he
 
 ## Database
 
-The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml`.
+The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.dbml`.
 
 | Task | Command |
 |---|---|
@@ -115,7 +115,7 @@ All endpoints are prefixed with `/api/v1` and return JSON in one of three shapes
 
 ## API Endpoints
 
-The full contract with the frontend, including planned endpoints, is in [docs/api-contract.md](docs/api-contract.md).
+The full contract with the frontend, including planned endpoints, is in [../docs/api-contract.md](../docs/api-contract.md).
 
 | Method | Path | Description |
 |---|---|---|

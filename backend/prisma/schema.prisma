@@ -1,4 +1,4 @@
-// Desainnya ada di docs/erd.dbml
+// Desainnya ada di docs/erd.dbml (root repo)
 // Abis ngubah file ini, jalanin: npx prisma migrate dev --name <nama>
 
 // Pakai versi JS biar gak perlu build TypeScript
