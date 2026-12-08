@@ -1,6 +1,6 @@
-# API Contract (draft v0.1)
+# API Contract (draft v0.2)
 
-Shared contract between the backend (`gopa-gym-backend`) and the frontend (`Gopa-Gym`). Status: **waiting for review by the frontend**. Nothing marked *planned* is built yet, so it can still change.
+Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **waiting for review by the frontend**. Nothing marked *planned* is built yet, so it can still change.
 
 ## General Rules
 
@@ -11,7 +11,7 @@ Shared contract between the backend (`gopa-gym-backend`) and the frontend (`Gopa
 | IDs | UUID strings, for example `"8f3c1d2e-..."`. Never numbers. |
 | Dates | `YYYY-MM-DD` in WITA (Asia/Makassar), for example `"2026-12-19"`. |
 | Timestamps | ISO 8601 in UTC, for example `"2026-11-30T13:05:00.000Z"`. |
-| Money | Integer rupiah, for example `150000`. |
+| Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
 | Auth (planned) | `Authorization: Bearer <token>` on every endpoint except health and login. |
@@ -45,7 +45,7 @@ Shared contract between the backend (`gopa-gym-backend`) and the frontend (`Gopa
   "id": "uuid",
   "name": "Bulanan",
   "durationDays": 30,
-  "price": 150000,
+  "price": 100000,
   "description": "Data contoh",
   "isActive": true,
   "createdAt": "timestamp",
@@ -74,9 +74,9 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
   "type": "activation",
   "startDate": "2026-12-01",
   "endDate": "2026-12-30",
-  "price": 150000,
+  "price": 100000,
   "package": { "id": "uuid", "name": "Bulanan", "durationDays": 30 },
-  "payment": { "id": "uuid", "amount": 150000, "method": "cash", "paidAt": "timestamp", "note": null },
+  "payment": { "id": "uuid", "amount": 100000, "method": "cash", "paidAt": "timestamp", "note": null },
   "createdAt": "timestamp"
 }
 ```
@@ -88,7 +88,7 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
   "memberId": "uuid",
   "packageId": "uuid",
   "startDate": "2026-12-01",
-  "payment": { "method": "cash", "amount": 150000, "note": "" }
+  "payment": { "method": "cash", "amount": 100000, "note": "" }
 }
 ```
 
@@ -113,6 +113,8 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 
 ## Shift Recap (built, follows the shift recap specification)
 
+> This section will be replaced by the automatic recap in [shift-recap-design.md](shift-recap-design.md) once the team approves it (PR #6).
+
 These endpoints copy the paths and field names of the shift recap specification exactly, so they use snake_case Indonesian names and no `/v1`. Shifts: shift 1 08:00 to 17:00, shift 2 17:00 to 21:00 (WITA).
 
 ### `GET /api/pengaturan-tarif`
@@ -120,13 +122,13 @@ These endpoints copy the paths and field names of the shift recap specification 
 ```json
 {
   "status": "success",
-  "tarif_visit_harian": 15000,
+  "tarif_visit_harian": 10000,
   "harga_air_mineral": 5000,
-  "suplemen": [{ "id": 1, "nama_produk": "Suplemen A (Whey)", "harga_satuan": 15000 }]
+  "suplemen": [{ "id": 4, "nama_produk": "Susu Protein", "harga_satuan": 10000 }]
 }
 ```
 
-Only active supplements are listed. The values above are seed examples.
+Only active supplements are listed. The daily price and supplement prices are the gym's real prices, the water price is still a sample.
 
 ### `PUT /api/pengaturan-tarif/:kode_item` (owner only)
 
@@ -141,7 +143,7 @@ Body for POST and PUT: `nama_produk`, `harga_satuan`, optional `is_active`. Writ
 ```json
 {
   "role_petugas": "staff",
-  "nama_petugas": "Made Andi",
+  "nama_petugas": "Staf A",
   "jml_visit_harian": 14,
   "jml_member_baru": 2,
   "jml_perpanjang_member": 3,
@@ -162,7 +164,7 @@ Body for POST and PUT: `nama_produk`, `harga_satuan`, optional `is_active`. Writ
 | Area | Owner | Proposal |
 |---|---|---|
 | Auth | Putu Eka | `POST /auth/login` with `email`, `password` → `data.accessToken`, `data.user { id, name, role, memberId }` |
-| Members | Gung Bram | Member object: `id`, `memberCode`, `fullName`, `phone`, `email`, `gender`, `birthDate`, `photoUrl`, `joinedAt`, `createdAt` |
+| Members | Gung Bram | Member object: `id`, `memberCode`, `fullName`, `phone`, `address`, `email`, `gender`, `birthDate`, `photoUrl`, `joinedAt`, `createdAt`. `phone` and `address` are required (the gym's SOP), `birthDate` is optional |
 | Check-in | Putu Eka | `POST /checkins` with `qrValue` → `201` or `400` with the reason (expired, already checked in today, unknown QR) |
 | Payments | Putu Eka | `GET /payments` for the transaction list. Payments are created through `POST /memberships` |
 | Chatbot | Juana | Contract follows from the chatbot API |
