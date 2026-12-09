@@ -6,8 +6,7 @@ const bodyParserMessages = {
   'entity.too.large': 'Ukuran body terlalu besar',
 }
 
-// Semua error ujungnya ke sini
-// Jangan hapus `next`, Express butuh 4 parameter buat ngenalin error handler
+// Jangan hapus next, Express butuh 4 parameter biar dianggap error handler
 const errorHandler = (err, req, res, next) => {
   if (err instanceof ClientError) {
     return res.status(err.statusCode).json({ status: 'fail', message: err.message })

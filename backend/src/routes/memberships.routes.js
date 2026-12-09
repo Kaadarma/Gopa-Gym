@@ -1,0 +1,120 @@
+const express = require('express')
+const Joi = require('joi')
+const prisma = require('../db')
+const { ClientError, NotFoundError } = require('../errors')
+const { validateBody } = require('../middlewares/validate')
+const { todayWita, addDays, toDateOnly } = require('../utils/date')
+const { withDetails, formatMembership, getMembershipStatus } = require('../services/membership')
+
+const router = express.Router()
+
+const membershipSchema = Joi.object({
+  memberId: Joi.string().uuid().required().label('Member'),
+  packageId: Joi.string().uuid().required().label('Paket'),
+  // TODO: ganti ke user yang login setelah auth jadi
+  staffId: Joi.string().uuid().required().label('Staf'),
+  startDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).label('Tanggal mulai'),
+  payment: Joi.object({
+    method: Joi.string().valid('cash', 'transfer', 'qris').required().label('Metode bayar'),
+    amount: Joi.number().integer().min(1).label('Nominal bayar'),
+    note: Joi.string().trim().max(500).allow('', null).label('Catatan'),
+  }).required().label('Pembayaran'),
+})
+
+const isUuid = (value) => !Joi.string().uuid().validate(value).error
+
+const findMemberOrThrow = async (id) => {
+  const member = isUuid(id) ? await prisma.member.findUnique({ where: { id } }) : null
+  if (!member || member.deletedAt) {
+    throw new NotFoundError('Member tidak ditemukan')
+  }
+  return member
+}
+
+// Buat aktivasi, boleh tanggal lalu (data lama dari buku) tapi gak boleh lewat hari ini
+const parseStartDate = (value, today) => {
+  if (!value) {
+    return today
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime()) || toDateOnly(date) !== value) {
+    throw new ClientError('Tanggal mulai tidak valid')
+  }
+  if (date > today) {
+    throw new ClientError('Tanggal mulai tidak boleh setelah hari ini')
+  }
+  return date
+}
+
+router.post('/memberships', validateBody(membershipSchema), async (req, res) => {
+  const { memberId, packageId, staffId, payment } = req.body
+  const today = todayWita()
+  const requestedStart = parseStartDate(req.body.startDate, today)
+
+  await findMemberOrThrow(memberId)
+
+  const pkg = await prisma.package.findUnique({ where: { id: packageId } })
+  if (!pkg) {
+    throw new NotFoundError('Paket tidak ditemukan')
+  }
+  if (!pkg.isActive) {
+    throw new ClientError('Paket sudah tidak dijual')
+  }
+
+  const staff = await prisma.user.findFirst({
+    where: { id: staffId, role: { in: ['admin', 'owner'] }, isActive: true },
+  })
+  if (!staff) {
+    throw new ClientError('Staf tidak ditemukan')
+  }
+
+  // Masih aktif berarti perpanjangan, mulai sehari setelah habis biar sisa harinya gak hangus
+  const latest = await prisma.membership.findFirst({ where: { memberId }, orderBy: { endDate: 'desc' } })
+  const isRenewal = latest && latest.endDate >= today
+  const startDate = isRenewal ? addDays(latest.endDate, 1) : requestedStart
+
+  // Payment dibuat sekalian biar selalu kesimpan bareng membership-nya
+  const membership = await prisma.membership.create({
+    data: {
+      memberId,
+      packageId,
+      type: isRenewal ? 'renewal' : 'activation',
+      startDate,
+      endDate: addDays(startDate, pkg.durationDays - 1),
+      price: pkg.price,
+      createdBy: staffId,
+      payment: {
+        create: {
+          amount: payment.amount ?? pkg.price,
+          method: payment.method,
+          note: payment.note || null,
+          receivedBy: staffId,
+        },
+      },
+    },
+    include: withDetails,
+  })
+
+  res.status(201).json({
+    status: 'success',
+    message: membership.type === 'renewal' ? 'Membership berhasil diperpanjang' : 'Membership berhasil diaktifkan',
+    data: { membership: formatMembership(membership) },
+  })
+})
+
+router.get('/members/:id/memberships', async (req, res) => {
+  const member = await findMemberOrThrow(req.params.id)
+  const memberships = await prisma.membership.findMany({
+    where: { memberId: member.id },
+    orderBy: { startDate: 'desc' },
+    include: withDetails,
+  })
+  res.json({ status: 'success', data: { memberships: memberships.map(formatMembership) } })
+})
+
+router.get('/members/:id/membership-status', async (req, res) => {
+  const member = await findMemberOrThrow(req.params.id)
+  res.json({ status: 'success', data: await getMembershipStatus(member.id) })
+})
+
+module.exports = router
