@@ -18,12 +18,12 @@ export default function CheckIn() {
   const lastScanRef = useRef({ value: '', at: 0 });
 
   // Langkah 1: scan atau cari anggota. Belum tercatat, data dan foto tampil untuk dicocokkan.
-  const run = (value) => {
+  const run = async (value) => {
     if (!value || !value.trim()) {
       setResult({ ok: false, msg: 'Masukkan kode QR/barcode anggota.' });
       return null;
     }
-    const res = lookupMember(value);
+    const res = await lookupMember(value);
     if (!res.ok) {
       setFound(null);
       setResult(res);
@@ -36,8 +36,8 @@ export default function CheckIn() {
   };
 
   // Langkah 2: petugas menyatakan wajah cocok, kehadiran disimpan.
-  const confirm = () => {
-    const res = checkIn(found.raw);
+  const confirm = async () => {
+    const res = await checkIn(found.raw);
     setResult(res);
     setFound(null);
   };
@@ -78,8 +78,9 @@ export default function CheckIn() {
           const last = lastScanRef.current;
           if (decoded === last.value && now - last.at < 3000) return;
           lastScanRef.current = { value: decoded, at: now };
-          const res = runRef.current(decoded);
-          if (res?.ok) setCameraOn(false);
+          runRef.current(decoded).then((res) => {
+            if (res?.ok) setCameraOn(false);
+          });
         },
         () => {},
       )
@@ -114,7 +115,7 @@ export default function CheckIn() {
   const todays = data.attendance
     .filter((a) => a.date === t)
     .sort((a, b) => b.time.localeCompare(a.time));
-  const memberOf = (id) => data.members.find((m) => m.id === id);
+  const memberOf = (id) => data.members.find((m) => String(m.id) === String(id));
 
   return (
     <>
@@ -185,7 +186,7 @@ export default function CheckIn() {
                 variant="secondary"
                 className="px-4"
                 onClick={() => {
-                  const m = memberOf(Number(manualId));
+                  const m = memberOf(manualId);
                   run(m ? m.memberCode : '');
                 }}
               >

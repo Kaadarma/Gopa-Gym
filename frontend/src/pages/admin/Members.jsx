@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { qrValueOf, useStore } from '../../lib/store';
 import { config } from '../../lib/config';
+import { isApiConfigured } from '../../lib/api';
 import {
   currentMembership,
   downloadCsv,
@@ -89,6 +90,8 @@ export default function Members() {
     if (!form.phone.trim()) e.phone = 'Nomor telepon wajib diisi.';
     else if (!/^[0-9+\-\s]{8,20}$/.test(form.phone.trim())) e.phone = 'Nomor telepon tidak valid.';
     if (!form.address.trim()) e.address = 'Alamat wajib diisi.';
+    // Akun login member belum ada di backend, jadi email dan password tidak diperiksa di mode API.
+    if (isApiConfigured()) return e;
     if (!form.email.trim()) e.email = 'Email wajib diisi (dipakai untuk login member).';
     else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Format email tidak valid.';
     if (!editingId && !form.password) e.password = 'Password wajib diisi untuk akun member.';
@@ -96,12 +99,12 @@ export default function Members() {
     return e;
   };
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
-    const res = saveMember({
+    const res = await saveMember({
       ...(editingId ? { id: editingId } : {}),
       fullName: form.fullName.trim(),
       phone: form.phone.trim(),
@@ -111,7 +114,7 @@ export default function Members() {
       photoUrl: form.photoUrl,
     });
     if (!res.ok) {
-      setErrors({ email: res.msg });
+      setErrors({ form: res.msg });
       return;
     }
     setModal(null);
@@ -271,27 +274,34 @@ export default function Members() {
           <Field label="Alamat" error={errors.address}>
             <input className={inputCls} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
           </Field>
-          <Field label="Email (login member)" error={errors.email}>
-            <input
-              type="email"
-              className={inputCls}
-              placeholder="nama@email.com"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </Field>
-          <Field
-            label={editingId ? 'Password baru (kosongkan jika tidak diubah)' : 'Password akun member'}
-            error={errors.password}
-          >
-            <input
-              type="password"
-              className={inputCls}
-              placeholder="Minimal 6 karakter"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-          </Field>
+          {isApiConfigured() ? (
+            <Notice ok={false}>Akun login member belum tersedia di server, jadi email dan password tidak disimpan.</Notice>
+          ) : (
+            <>
+              <Field label="Email (login member)" error={errors.email}>
+                <input
+                  type="email"
+                  className={inputCls}
+                  placeholder="nama@email.com"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </Field>
+              <Field
+                label={editingId ? 'Password baru (kosongkan jika tidak diubah)' : 'Password akun member'}
+                error={errors.password}
+              >
+                <input
+                  type="password"
+                  className={inputCls}
+                  placeholder="Minimal 6 karakter"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                />
+              </Field>
+            </>
+          )}
+          {errors.form && <Notice ok={false}>{errors.form}</Notice>}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setModal(null)}>
               Batal
