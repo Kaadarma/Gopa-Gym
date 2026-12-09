@@ -28,7 +28,7 @@ erDiagram
     MEMBERS {
         uuid id PK "QR content"
         uuid user_id FK "null without login account"
-        varchar member_code UK "GG-0001"
+        varchar member_code UK "GPA-0001"
         varchar full_name
         varchar phone
         gender_type gender
