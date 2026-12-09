@@ -28,11 +28,11 @@ const packages = [
 
 // periods = hari mulai tiap periode (relatif dari hari ini), biar status member beda-beda
 const members = [
-  { memberCode: 'GG-0001', fullName: 'Member Contoh 1', gender: 'male', periods: [-10] }, // aktif
-  { memberCode: 'GG-0002', fullName: 'Member Contoh 2', gender: 'female', periods: [-27] }, // habis 2 hari lagi
-  { memberCode: 'GG-0003', fullName: 'Member Contoh 3', gender: 'male', periods: [-60] }, // udah habis
-  { memberCode: 'GG-0004', fullName: 'Member Contoh 4', gender: 'female', periods: [-40, -10] }, // pernah perpanjang
-  { memberCode: 'GG-0005', fullName: 'Member Contoh 5', gender: 'male', periods: [] }, // belum pernah aktif
+  { memberCode: 'GPA-0001', fullName: 'Member Contoh 1', gender: 'male', periods: [-10] }, // aktif
+  { memberCode: 'GPA-0002', fullName: 'Member Contoh 2', gender: 'female', periods: [-27] }, // habis 2 hari lagi
+  { memberCode: 'GPA-0003', fullName: 'Member Contoh 3', gender: 'male', periods: [-60] }, // udah habis
+  { memberCode: 'GPA-0004', fullName: 'Member Contoh 4', gender: 'female', periods: [-40, -10] }, // pernah perpanjang
+  { memberCode: 'GPA-0005', fullName: 'Member Contoh 5', gender: 'male', periods: [] }, // belum pernah aktif
 ]
 
 const main = async () => {
