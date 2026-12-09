@@ -85,12 +85,17 @@ src/
 │   └── validate.js           # Joi body validation with Indonesian messages
 ├── routes/
 │   ├── index.js              # Routes under /api/v1
+│   ├── checkins.routes.js
+│   ├── members.routes.js
+│   ├── memberships.routes.js
 │   ├── packages.routes.js
 │   ├── pengaturanTarif.routes.js
 │   ├── produkSuplemen.routes.js
 │   └── rekapShift.routes.js
+├── services/
+│   └── membership.js         # Active, expired or none: one rule shared with check-in
 └── utils/
-    └── date.js               # Today's date in WITA
+    └── date.js               # Dates in WITA
 ```
 
 New folders (such as `controllers/`) are added only when a feature needs them.
@@ -125,6 +130,19 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
 | PUT | `/api/v1/packages/:id` | Update a package, same body as POST plus optional `isActive` |
 | DELETE | `/api/v1/packages/:id` | Deactivate a package (kept for membership history) |
+| GET | `/api/v1/members` | List members. `?search=` for name, code or phone, `?active=true` for active ones |
+| GET | `/api/v1/members/:id` | Get one member with their membership status |
+| POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, `photoUrl` |
+| PUT | `/api/v1/members/:id` | Edit a member, plus optional `isActive` |
+| DELETE | `/api/v1/members/:id` | Deactivate a member (kept for payment and check-in history) |
+| POST | `/api/v1/memberships` | Activate or renew a membership, saved with its payment |
+| GET | `/api/v1/members/:id/memberships` | Membership history of a member, newest first |
+| GET | `/api/v1/members/:id/membership-status` | `active`, `expired` or `none`, used before check-in |
+| POST | `/api/v1/checkins/lookup` | Find a member by `qrValue` or `memberId` and say whether they can check in. Saves nothing |
+| POST | `/api/v1/checkins` | Save a check-in, at most once a day per member |
+| GET | `/api/v1/checkins` | Check-ins of one day, `?date=YYYY-MM-DD`, default today |
+| GET | `/api/v1/members/:id/checkins` | Check-in history of a member, newest first |
+| DELETE | `/api/v1/checkins/:id` | Remove a check-in saved by mistake |
 
 The package endpoints are not protected yet. Admin and owner access will be added together with authentication.
 

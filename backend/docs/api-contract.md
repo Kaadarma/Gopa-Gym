@@ -63,7 +63,45 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 
 Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE never removes the row, because old memberships still point to it.
 
-## Memberships (planned, Bintang)
+## Members (built)
+
+**Member object**
+
+```json
+{
+  "id": "uuid",
+  "memberCode": "GPA-0001",
+  "fullName": "Member Contoh 1",
+  "phone": "081200000001",
+  "address": "Desa Buitan, Manggis",
+  "gender": "male",
+  "birthDate": null,
+  "photoUrl": null,
+  "joinedAt": "2026-11-28",
+  "isActive": true,
+  "membershipStatus": "active",
+  "membershipEndDate": "2026-12-27",
+  "createdAt": "timestamp"
+}
+```
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/members` | | `200` `data.members[]`. `?search=` matches name, code or phone. `?active=true` hides deactivated members |
+| GET | `/members/:id` | | `200` `data.member` |
+| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?` | `201` `data.member` |
+| PUT | `/members/:id` | same as POST, plus `isActive?` | `200` `data.member` |
+| DELETE | `/members/:id` | | `200`, deactivates the member |
+
+Rules:
+
+- `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`. `birthDate` and `joinedAt` are `YYYY-MM-DD`, `joinedAt` defaults to today.
+- `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`.
+- `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period.
+- DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
+- `email` and `password` for the member's login account are ignored for now. They come with the login feature.
+
+## Memberships (built)
 
 **Membership object**
 
@@ -87,17 +125,19 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 {
   "memberId": "uuid",
   "packageId": "uuid",
+  "staffId": "uuid",
   "startDate": "2026-12-01",
   "payment": { "method": "cash", "amount": 100000, "note": "" }
 }
 ```
 
 - The server decides the type. If the member is still active, it is a `renewal` and starts the day after the current `endDate`. Otherwise it is an `activation` that starts on `startDate` (default: today).
-- `startDate` is optional and only used for activation.
-- `payment.amount` is optional and defaults to the package price.
+- `startDate` is optional and only used for activation. It may be in the past (old members from the paper log) but not after today.
+- `staffId` is the admin or owner who records it. **Temporary:** it will be replaced by the logged-in user once login exists.
+- `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
-- `404` for an unknown member or package, `400` for an inactive package (`Paket sudah tidak dijual`).
+- `404` for an unknown member or package. `400` for invalid input, an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
 
 ### History: `GET /members/:id/memberships`
 
@@ -109,7 +149,44 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 { "status": "active", "daysLeft": 19, "membership": {} }
 ```
 
-`status` is `active`, `expired` or `none`. `membership` is the current period, or the last one when expired, or `null`. Check-in uses the same rule on the server.
+`status` is `active`, `expired` or `none`. `membership` is the current period, or the last one when expired, or `null`. `daysLeft` counts to the last renewed period (`0` means today is the last day). Check-in uses the same rule on the server (`src/services/membership.js`).
+
+Both member endpoints return `404` for an unknown or deleted member.
+
+## Check-in (built)
+
+Two steps, like the frontend: look up the member, the staff compares the face with the photo, then saves the check-in.
+
+**Check-in object**
+
+```json
+{
+  "id": "uuid",
+  "checkinDate": "2026-12-08",
+  "checkedInAt": "timestamp",
+  "method": "qr",
+  "member": { "id": "uuid", "memberCode": "GPA-0001", "fullName": "Nama Member" },
+  "checkedInBy": { "id": "uuid", "name": "Admin" }
+}
+```
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| POST | `/checkins/lookup` | `qrValue` or `memberId` | `200` `data { member, status, daysLeft, membership, lastCheckinAt, blocked }`. Saves nothing |
+| POST | `/checkins` | `qrValue` or `memberId`, plus `staffId` | `201` `data.checkin` |
+| GET | `/checkins?date=2026-12-08` | | `200` `data { date, checkins[] }`, newest first. `date` defaults to today |
+| GET | `/members/:id/checkins` | | `200` `data.checkins[]`, newest first |
+| DELETE | `/checkins/:id` | | `200`, removes a check-in saved by mistake |
+
+Rules:
+
+- Send exactly one of `qrValue` (scan, `method: "qr"`) or `memberId` (manual search, `method: "manual"`).
+- `qrValue` is `GPA-0001` or `GPA-0001|token`. The token is not checked yet; that comes with the `qrToken` column (decision #2).
+- `member` in the lookup has `id`, `memberCode`, `fullName` and `photoUrl`. `status`, `daysLeft` and `membership` are the same as `GET /members/:id/membership-status`.
+- `blocked` is `null` when check-in is allowed, otherwise the reason: `Member belum punya membership`, `Membership sudah habis` or `Member sudah check-in hari ini`. `POST /checkins` returns `400` with the same message.
+- `400` `QR tidak dikenal` for an unknown code, `Member sudah dinonaktifkan` for a deactivated member, `404` for an unknown `memberId`.
+- One check-in per member per day (WITA). There is no check-out.
+- `staffId` is temporary, like in memberships, until login is built.
 
 ## Cashier and Shift Recap (planned)
 
@@ -220,8 +297,6 @@ Shift 2 has the same shape. So does `outsideShift`, which is `null` when nothing
 | Area | Owner | Proposal |
 |---|---|---|
 | Auth | Putu Eka | `POST /auth/login` with `email`, `password` → `data.accessToken`, `data.user { id, name, role, memberId }` |
-| Members | Gung Bram | Member object: `id`, `memberCode`, `fullName`, `phone`, `address`, `email`, `gender`, `birthDate`, `photoUrl`, `joinedAt`, `createdAt`. `phone` and `address` are required (the gym's SOP), `birthDate` is optional |
-| Check-in | Putu Eka | `POST /checkins` with `qrValue` → `201` or `400` with the reason (expired, already checked in today, unknown QR) |
 | Payments | Putu Eka | The transaction list is `GET /transactions` (see Cashier and Shift Recap). Payments are created through `POST /memberships` |
 | Chatbot | Juana | Contract follows from the chatbot API |
 | Analytics | Dwira, Jason | Contract follows from the Data Science API |
@@ -234,7 +309,7 @@ The frontend currently differs from the backend on these points. Each has a reco
 |---|---|---|---|---|
 | 1 | Login | email + password | username + password | **Use email.** The backend renames the column. |
 | 2 | QR value | `code\|token`, token changes after every check-in | member UUID | **Keep the frontend idea.** A screenshot of an old QR stops working. The backend adds a `qrToken` column. |
-| 3 | Member code | `GPA-0001` | `GG-0001` | **Use `GPA-0001`.** Only the seed changes. |
+| 3 | Member code | `GPA-0001` | `GPA-0001` | **Done.** The backend uses `GPA-0001` too. |
 | 4 | End date | `start + duration`, gives one extra day | last active day, inclusive | **Use the backend rule** and read dates from the API. |
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
 | 6 | Owner role | disabled | admin, owner, member | **Enable owner**, the Project Plan includes it. The cashier needs it for products, prices, stock and voiding any row. |
