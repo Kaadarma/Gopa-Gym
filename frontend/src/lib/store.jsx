@@ -14,12 +14,42 @@ import {
 } from './utils';
 import { PAGE_KEYS, loadData, loadSession, newQrToken, saveData, saveSession } from './localData';
 import { api as backend, isApiConfigured } from './api';
+import { config } from './config';
 
 export { PAGE_KEYS, newQrToken };
 
 export const homeFor = (role) => (role === 'member' ? '/member' : '/admin');
 
 export const qrValueOf = (m) => (m?.qrToken ? `${m.memberCode}|${m.qrToken}` : m?.memberCode ?? '');
+
+// Mengubah bentuk data backend ke bentuk yang dipakai halaman (sama dengan data lokal).
+const WITA = 'Asia/Makassar';
+const timeOf = (iso) =>
+  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: WITA });
+const dateOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: WITA });
+
+const fromApiMember = (m) => ({
+  id: m.id,
+  memberCode: m.memberCode,
+  fullName: m.fullName,
+  phone: m.phone,
+  address: m.address || '',
+  photoUrl: m.photoUrl,
+  joinedAt: m.joinedAt,
+  deletedAt: m.isActive ? null : today(),
+});
+
+const fromApiMembership = (m, memberId) => ({
+  id: m.id,
+  memberId,
+  packageId: m.package?.id ?? m.packageId,
+  type: m.type,
+  startDate: m.startDate,
+  endDate: m.endDate,
+  createdAt: m.createdAt,
+});
+
+const fromApiCheckin = (c) => ({ id: c.id, memberId: c.member.id, date: c.checkinDate, time: timeOf(c.checkedInAt) });
 
 // Membaca hasil scan "KODE" atau "KODE|TOKEN" lalu menilai apakah check-in boleh dilakukan.
 function evaluateScan(d, raw) {
@@ -64,17 +94,36 @@ export function StoreProvider({ children }) {
     saveSession(session);
   }, [session]);
 
-  // Paket diambil dari backend kalau VITE_API_URL diisi. Data lain tetap lokal.
+  // Kalau VITE_API_URL diisi, paket, anggota, membership, dan check-in hari ini diambil dari backend.
+  // Login, transaksi, dan kehadiran lama masih lokal sampai backend punya endpoint-nya.
   const refreshPackages = () =>
     backend.packages.list().then((packages) => setData((d) => ({ ...d, packages })));
 
+  const refreshAll = () =>
+    Promise.all([backend.packages.list(), backend.members.list(), backend.checkins.listByDate()]).then(
+      async ([packages, members, checkins]) => {
+        const memberships = await Promise.all(
+          members.map((m) => backend.members.memberships(m.id).then((list) => list.map((x) => fromApiMembership(x, m.id)))),
+        );
+        setData((d) => ({
+          ...d,
+          packages,
+          members: members.map(fromApiMember),
+          memberships: memberships.flat(),
+          attendance: checkins.map(fromApiCheckin),
+        }));
+      },
+    );
+
   useEffect(() => {
     if (!isApiConfigured()) return;
-    refreshPackages().catch((err) => console.error(err.message));
+    refreshAll().catch((err) => console.error(err.message));
   }, []);
 
   const api = useMemo(() => {
     const patch = (key, fn) => setData((d) => ({ ...d, [key]: fn(d[key]) }));
+    const apiCall = (req) =>
+      req.then(refreshAll).then(() => ({ ok: true }), (err) => ({ ok: false, msg: err.message }));
 
     return {
       data,
@@ -102,6 +151,14 @@ export function StoreProvider({ children }) {
       },
 
       saveMember(form) {
+        if (isApiConfigured()) {
+          if (form.photoUrl) {
+            return Promise.resolve({ ok: false, msg: 'Foto belum bisa disimpan ke server. Kosongkan foto dulu.' });
+          }
+          const body = { fullName: form.fullName, phone: form.phone, address: form.address };
+          const req = form.id ? backend.members.update(form.id, body) : backend.members.create(body);
+          return apiCall(req);
+        }
         const { password, ...member } = form;
         const email = (member.email || '').trim().toLowerCase();
         const takenBy = data.users.find((u) => u.email.toLowerCase() === email && u.memberId !== member.id);
@@ -147,6 +204,8 @@ export function StoreProvider({ children }) {
 
       // Hapus permanen hanya untuk anggota tanpa riwayat (mis. salah input).
       deleteMember(id) {
+        // Backend tidak menghapus member, jadi di mode API hanya dinonaktifkan.
+        if (isApiConfigured()) return apiCall(backend.members.deactivate(id));
         if (memberHasHistory(data, id)) {
           return { ok: false, msg: 'Anggota punya riwayat membership, transaksi, atau kehadiran. Nonaktifkan saja.' };
         }
@@ -160,10 +219,18 @@ export function StoreProvider({ children }) {
 
       // Soft delete: data dan riwayat tetap ada, anggota tidak bisa login atau check-in.
       deactivateMember(id) {
+        if (isApiConfigured()) return apiCall(backend.members.deactivate(id));
         patch('members', (list) => list.map((m) => (m.id === id ? { ...m, deletedAt: today() } : m)));
       },
 
       reactivateMember(id) {
+        if (isApiConfigured()) {
+          const m = data.members.find((x) => x.id === id);
+          if (!m) return Promise.resolve({ ok: false, msg: 'Anggota tidak ditemukan.' });
+          return apiCall(
+            backend.members.update(id, { fullName: m.fullName, phone: m.phone, address: m.address, isActive: true }),
+          );
+        }
         patch('members', (list) => list.map((m) => (m.id === id ? { ...m, deletedAt: null } : m)));
       },
 
@@ -204,6 +271,20 @@ export function StoreProvider({ children }) {
       },
 
       activateMembership({ memberId, packageId, start, payment }) {
+        if (isApiConfigured()) {
+          if (!config.staffId) return Promise.resolve({ ok: false, msg: 'VITE_STAFF_ID belum diisi di frontend/.env.local.' });
+          if (!payment) return Promise.resolve({ ok: false, msg: 'Pembayaran wajib dicatat. Centang "Catat pembayaran sekaligus".' });
+          return backend.memberships
+            .activate({
+              memberId,
+              packageId,
+              staffId: config.staffId,
+              startDate: start,
+              payment: { method: payment.method, amount: payment.amount },
+            })
+            .then((m) => refreshAll().then(() => ({ ok: true, id: m.id, type: MEMBERSHIP_TYPE_LABEL[m.type] })))
+            .catch((err) => ({ ok: false, msg: err.message }));
+        }
         const pkg = data.packages.find((p) => String(p.id) === String(packageId));
         if (!pkg) return { ok: false, msg: 'Paket tidak ditemukan.' };
         if (!isPackageActive(pkg)) return { ok: false, msg: `Paket ${pkg.name} sudah nonaktif. Pilih paket lain.` };
@@ -251,17 +332,45 @@ export function StoreProvider({ children }) {
       },
 
       deleteAttendance(id) {
+        if (isApiConfigured()) return apiCall(backend.checkins.remove(id));
         patch('attendance', (list) => list.filter((a) => a.id !== id));
       },
 
       // Langkah 1 check-in: cek QR dan nilai kelayakannya. Belum menyimpan apa pun.
       // Petugas mencocokkan wajah dengan foto, lalu memanggil checkIn() untuk konfirmasi.
       lookupMember(raw) {
+        if (isApiConfigured()) {
+          const text = (raw || '').trim();
+          if (!text) return Promise.resolve({ ok: false, msg: 'Masukkan kode QR/barcode anggota.' });
+          return backend.checkins
+            .lookup({ qrValue: text })
+            .then((res) => {
+              const local = data.members.find((m) => m.id === res.member.id);
+              return {
+                ok: true,
+                raw: text,
+                member: { ...res.member, phone: local?.phone ?? '' },
+                status: res.status,
+                membership: res.membership,
+                pkg: res.membership ? { name: res.membership.package.name } : null,
+                lastCheckin: res.lastCheckinAt ? { date: dateOf(res.lastCheckinAt), time: timeOf(res.lastCheckinAt) } : null,
+                blocked: res.blocked,
+              };
+            })
+            .catch((err) => ({ ok: false, msg: err.message }));
+        }
         return evaluateScan(data, raw);
       },
 
       // Langkah 2 check-in: simpan kehadiran setelah petugas menyatakan wajah cocok.
       checkIn(raw) {
+        if (isApiConfigured()) {
+          if (!config.staffId) return Promise.resolve({ ok: false, msg: 'VITE_STAFF_ID belum diisi di frontend/.env.local.' });
+          return backend.checkins
+            .create({ qrValue: (raw || '').trim(), staffId: config.staffId })
+            .then((c) => refreshAll().then(() => ({ ok: true, msg: `Check-in ${c.member.fullName} berhasil.` })))
+            .catch((err) => ({ ok: false, msg: err.message }));
+        }
         const res = evaluateScan(data, raw);
         if (!res.ok) return res;
         if (res.blocked) return { ok: false, msg: res.blocked };

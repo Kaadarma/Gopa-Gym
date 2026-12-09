@@ -32,13 +32,14 @@ export default function Memberships() {
     return e;
   };
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
-    const res = activateMembership({
-      memberId: Number(form.memberId),
+    const memberId = data.members.find((m) => String(m.id) === form.memberId)?.id;
+    const res = await activateMembership({
+      memberId,
       packageId: form.packageId,
       start: form.start,
       payment: form.pay ? { amount: Number(form.amount), method: form.method } : null,
