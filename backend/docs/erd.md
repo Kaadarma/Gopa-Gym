@@ -8,7 +8,7 @@ Each box is a table. `PK` is the primary key, `FK` holds the `id` of the table a
 
 ![Membership tables](erd-membership.svg)
 
-- `users.role` is `admin`, `owner` or `member`. `members.user_id` is null until the member has a login account.
+- `users.role` is `admin` or `member`. `members.user_id` is null until the member has a login account.
 - `members.qr_token` makes the QR `member_code|qr_token` and changes after every check-in. `deleted_at` marks a deactivated member.
 - `memberships.end_date` is the last active day. `price` is the package price at that time. `voided_at`, `voided_by` and `void_reason` are filled when a period is voided.
 - `payments` has one row per membership. `is_backfill` marks old data from the paper log, which the recaps skip. `checkins` allows one row per member per day (WITA).
@@ -31,5 +31,3 @@ The recaps per day, month and year have no table of their own. They are calculat
 ## Being Removed
 
 `rekap_shift`, `rekap_shift_suplemen`, `pengaturan_tarif` and `produk_suplemen` come from the manual end-of-shift form. They are still in the database and are dropped once the cashier endpoints replace them.
-
-The `owner` role goes too. The dashboard has one role, `admin` (team meeting, 8 Dec).

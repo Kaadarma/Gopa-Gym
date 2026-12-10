@@ -8,7 +8,6 @@ Project gopa_gym {
 
 Enum user_role {
   admin
-  owner [note: 'Dihapus sesuai rapat 8 Des, dashboard cuma pakai admin. Nunggu migrasi']
   member
 }
 

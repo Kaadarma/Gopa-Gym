@@ -135,7 +135,7 @@ Rules:
 
 - The server decides the type. If the member is still active, it is a `renewal` and starts the day after the current `endDate`. Otherwise it is an `activation` that starts on `startDate` (default: today).
 - `startDate` is optional and only used for activation. It may be in the past (old members from the paper log) but not after today.
-- `staffId` is the admin or owner who records it. **Temporary:** it will be replaced by the logged-in user once login exists.
+- `staffId` is the admin who records it. **Temporary:** it will be replaced by the logged-in user once login exists.
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
@@ -344,7 +344,7 @@ The frontend currently differs from the backend on these points. Each has a reco
 | 3 | Member code | `GPA-0001` | `GPA-0001` | **Done.** The backend uses `GPA-0001` too. |
 | 4 | End date | `start + duration`, gives one extra day | last active day, inclusive | **Use the backend rule** and read dates from the API. |
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
-| 6 | Owner role | disabled | admin, owner, member | **Decided: admin only** (team meeting, 8 Dec). The gym owner uses an admin account. The backend drops `owner`. |
+| 6 | Owner role | disabled | admin, member | **Done.** Admin only (team meeting, 8 Dec). The gym owner uses an admin account. |
 | 7 | Admin page access | editable per page | fixed per role | **Fixed per role for the MVP.** Editable access can come later. |
 | 8 | Deleting | permanent | members, packages and products are deactivated | **Deactivate.** History, recaps and analytics need the old rows. A "Hapus" button can stay, as long as it deactivates. |
 | 9 | Field names | `name`, `code`, `start`, `end`, `joinDate` | `fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt` | **Use the API names** from this document. |
