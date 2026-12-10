@@ -62,7 +62,7 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
   }
 
   const staff = await prisma.user.findFirst({
-    where: { id: staffId, role: { in: ['admin', 'owner'] }, isActive: true },
+    where: { id: staffId, role: 'admin', isActive: true },
   })
   if (!staff) {
     throw new ClientError('Staf tidak ditemukan')

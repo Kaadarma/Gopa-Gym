@@ -62,7 +62,7 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml
 | Fill the database with dummy data (safe to run again) | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
 
-The seed adds an `admin` account, the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, the daily visit and water prices, and the gym's five supplements with their real prices (the water price is still a sample). It never contains real member data. Prices the owner has already changed are kept.
+The seed adds an `admin` account, the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). The same prices also go into the old manual recap tables until those are dropped. It never contains real member data. Prices an admin has already changed are kept.
 
 The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
 
@@ -80,7 +80,7 @@ src/
 ├── db.js                     # The shared Prisma Client
 ├── errors.js                 # ClientError (400) and NotFoundError (404)
 ├── middlewares/
-│   ├── auth.js               # Role check (owner, staff); login itself comes later
+│   ├── auth.js               # Role check (admin, member); login itself comes later
 │   ├── errorHandler.js       # Turns every error into a JSON response
 │   └── validate.js           # Joi body validation with Indonesian messages
 ├── routes/
@@ -144,7 +144,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/members/:id/checkins` | Check-in history of a member, newest first |
 | DELETE | `/api/v1/checkins/:id` | Remove a check-in saved by mistake |
 
-The package endpoints are not protected yet. Admin and owner access will be added together with authentication.
+The package endpoints are not protected yet. Admin access will be added together with authentication.
 
 ### Shift recap
 

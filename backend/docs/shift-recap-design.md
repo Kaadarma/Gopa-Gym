@@ -1,55 +1,62 @@
-# Rekap Shift Otomatis (desain v0.4)
+# Kasir dan Rekap Otomatis (desain v0.5)
 
-Status: **acuan sementara**. Frontend dan backend memakai desain ini, dan dokumen ini diubah lagi kalau ada revisi dari tim. Belum ada yang dibuat.
+Status: **acuan sementara**, revisi dari rapat tim 8 Desember 2026. Tabelnya sudah ada di database, endpoint-nya belum.
+
+## Yang Berubah dari v0.4
+
+- **Tidak ada rekap per shift lagi.** Setiap transaksi sudah mencatat siapa yang menginput, jadi pemasukan tiap staf tetap kelihatan tanpa dibagi per shift.
+- **Rekap dibuat per hari, per bulan, dan per tahun**, dan bisa diunduh sebagai CSV untuk dibuka di Excel atau Google Sheets. Ini fitur wajib, bukan opsional.
+- **Role dashboard cuma `admin`.** Pemilik gym juga memakai akun admin. Role `owner` dihapus dari backend, sama seperti di frontend.
+- **Semua admin boleh membatalkan catatan siapa saja**, asal alasannya diisi. Aturan "hanya selama shift yang sama" dihapus.
+
+Keputusan rapat lain yang sudah dipakai di backend: paket Bulanan Rp100.000 untuk 30 hari tanpa refund, perpanjangan dimulai sehari setelah tanggal habis yang lama, status membership dihitung dan tidak disimpan, satu periode satu pembayaran, serta member dan paket dinonaktifkan, tidak dihapus.
 
 ## Cara Kerjanya
 
 Setiap uang masuk dicatat saat itu juga, lengkap dengan akun yang mencatatnya:
 
-| Kejadian | Disimpan di | Sudah ada? |
-|---|---|---|
-| Aktivasi atau perpanjangan member | `memberships` + `payments` (`received_by`) | sudah |
-| Tamu harian bayar di depan | `sales` + `sale_items`, produk Tamu harian | baru |
-| Suplemen atau air terjual | `sales` + `sale_items` | baru |
-| Stok datang, atau barang di rak dihitung | `stock_movements` | baru, tahap 2 |
+| Kejadian | Disimpan di |
+|---|---|
+| Aktivasi atau perpanjangan member | `memberships` + `payments` (`received_by`) |
+| Tamu harian bayar di depan | `sales` + `sale_items`, produk Tamu harian |
+| Suplemen atau air terjual | `sales` + `sale_items` |
+| Stok datang, atau barang di rak dihitung | `stock_movements` (tahap 2) |
 
-Tamu harian dicatat sebagai penjualan produk "Tamu harian" yang tidak punya stok. Jadi staf cukup memakai satu layar kasir untuk tamu harian, air, dan suplemen, dan owner mengatur harga tamu harian di tempat yang sama dengan harga produk lain.
+Tamu harian dicatat sebagai penjualan produk "Tamu harian" yang tidak punya stok. Jadi admin cukup memakai satu layar kasir untuk tamu harian, air, dan suplemen, dan harga tamu harian diatur di tempat yang sama dengan harga produk lain.
 
-Rekap shift **dihitung otomatis** dari catatan itu, tidak diketik:
+Rekap **dihitung otomatis** dari catatan itu, tidak diketik:
 
-- Shift ditentukan dari jam transaksi (WITA). Shift 1 mulai 08.00 sampai sebelum 17.00, shift 2 mulai 17.00 sampai sebelum 21.00. Transaksi sebelum 08.00 atau mulai 21.00 masuk kelompok di luar shift.
-- Per shift dan per staf: jumlah tamu harian, member baru dan perpanjangan, produk terjual, dan total uang per metode bayar (tunai, transfer, QRIS).
-- Total tunai per shift adalah uang tunai yang diterima selama shift itu, jadi bisa langsung dicocokkan dengan uang yang diserahkan saat ganti shift.
-- Catatan yang dibatalkan dan pembayaran data lama dari buku tidak ikut dijumlah.
+- Rekap harian berisi jumlah tamu harian, member baru dan perpanjangan, produk terjual, total per metode bayar (tunai, transfer, QRIS), dan total per admin yang mencatat.
+- Rekap bulanan berisi angka yang sama untuk satu bulan, ditambah satu baris per tanggal.
+- Rekap tahunan berisi angka yang sama untuk satu tahun, ditambah satu baris per bulan.
+- Tanggal mengikuti WITA. Catatan yang dibatalkan dan pembayaran data lama dari buku tidak ikut dijumlah.
 
 ## Siapa yang Mencatat
 
 - Server mengambil pencatat dari token login, bukan dari isi form. Form tidak punya kolom nama atau ID staf, karena kolom seperti itu bisa diisi nama siapa saja.
-- Aturan yang sama berlaku untuk `POST /memberships`, yang sekarang masih menerima `staffId` dari body.
-- Setiap staf punya akun sendiri. Kalau satu akun dipakai bersama, rekap per staf tidak ada artinya.
-- Akun staf dibuat oleh owner. Selama halaman kelola akun belum ada, akun dibuat lewat skrip sekali jalan, dan nama serta password asli tidak disimpan di repo.
-- Sebelum login (bagian Putu Eka) jadi, endpoint di sini sementara menerima `staffId` dari body seperti `POST /memberships`. Rekap per staf baru bisa dipercaya setelah login dipakai.
+- Setiap staf punya akun admin sendiri. Kalau satu akun dipakai bersama, total per admin di rekap tidak ada artinya.
+- Selama halaman kelola akun belum ada, akun dibuat lewat skrip sekali jalan, dan nama serta password asli tidak disimpan di repo.
+- Sebelum login (bagian Putu Eka) jadi, endpoint di sini sementara menerima `staffId` dari body seperti `POST /memberships`. Total per admin baru bisa dipercaya setelah login dipakai.
 
 ## Membatalkan Catatan yang Salah
 
 - Penjualan, aktivasi, dan perpanjangan tidak bisa diedit atau dihapus. Kalau salah, batalkan lalu catat ulang.
-- Alasan wajib diisi. Server menyimpan siapa yang membatalkan dan kapan.
-- Staf hanya bisa membatalkan catatannya sendiri selama masih di shift yang sama. Owner bisa membatalkan catatan siapa saja. Jadi angka shift yang sudah diserahterimakan tidak bisa berubah tanpa owner.
+- Semua admin boleh membatalkan catatan siapa saja. Alasan wajib diisi, dan server menyimpan siapa yang membatalkan dan kapan.
 - Untuk member, hanya periode terakhir yang bisa dibatalkan, dan pembayarannya ikut batal. Periode yang dibatalkan tidak dihitung saat cek status, check-in, dan perpanjangan berikutnya.
-- Catatan yang dibatalkan tetap muncul di riwayat dan rekap dengan tanda batal, tapi tidak ikut dijumlah.
+- Catatan yang dibatalkan tetap muncul di riwayat dengan tanda batal, tapi tidak ikut dijumlah di rekap.
 
 ## Data Lama dari Buku
 
-Member lama boleh dimasukkan dengan `startDate` sebelum hari ini. Uangnya sudah diterima sebelum aplikasi dipakai, jadi tidak boleh masuk rekap shift hari itu.
+Member lama boleh dimasukkan dengan `startDate` sebelum hari ini. Uangnya sudah diterima sebelum aplikasi dipakai, jadi tidak boleh masuk rekap hari itu.
 
 - Kalau aktivasi memakai `startDate` sebelum hari ini, pembayarannya ditandai `is_backfill = true` dan `paid_at` diisi tanggal mulai sebagai perkiraan tanggal bayar.
-- Rekap shift tidak menghitung pembayaran `is_backfill`.
+- Rekap tidak menghitung pembayaran `is_backfill`.
 
 ## Stok (tahap 2)
 
-- Owner mencatat dua hal: stok datang (`in`) dan hasil hitung barang di rak (`count`).
+- Admin mencatat dua hal: stok datang (`in`) dan hasil hitung barang di rak (`count`).
 - Stok sekarang adalah hitungan terakhir, ditambah stok datang sesudahnya, dikurangi jumlah terjual sesudahnya. Penjualan yang dibatalkan tidak dihitung.
-- Saat owner mencatat hitungan, server juga menyimpan stok menurut sistem saat itu (`expected_quantity`), lalu laporan stok menampilkan selisihnya. Selisih minus berarti ada barang keluar yang tidak tercatat sebagai penjualan. Selisih plus biasanya berarti ada stok datang yang belum dicatat.
+- Saat admin mencatat hitungan, server juga menyimpan stok menurut sistem saat itu (`expected_quantity`), lalu laporan stok menampilkan selisihnya. Selisih minus berarti ada barang keluar yang tidak tercatat sebagai penjualan. Selisih plus biasanya berarti ada stok datang yang belum dicatat.
 - Penjualan tidak ditolak walaupun stok menurut sistem habis. Barangnya bisa saja ada di rak karena stok datang belum dicatat, dan penjualan yang ditolak malah tidak masuk rekap. Stok yang minus ditandai di laporan stok.
 - Hitungan pertama menjadi titik awal, jadi penjualan dari tahap 1 tidak perlu dicatat ulang.
 - Produk Tamu harian tidak punya stok.
@@ -98,9 +105,9 @@ erDiagram
         uuid id PK
         uuid member_id FK
         uuid created_by FK
-        timestamptz voided_at "baru"
-        uuid voided_by FK "baru"
-        text void_reason "baru"
+        timestamptz voided_at
+        uuid voided_by FK
+        text void_reason
     }
     PAYMENTS {
         uuid id PK
@@ -109,7 +116,7 @@ erDiagram
         payment_method method
         timestamptz paid_at
         uuid received_by FK
-        boolean is_backfill "baru, true untuk data lama dari buku"
+        boolean is_backfill "true untuk data lama dari buku"
     }
     STOCK_MOVEMENTS {
         uuid id PK
@@ -123,41 +130,51 @@ erDiagram
     }
 ```
 
-Untuk `memberships` dan `payments`, yang ditampilkan hanya kolom baru dan kolom yang terkait.
+Untuk `memberships` dan `payments`, yang ditampilkan hanya kolom yang terkait dengan kasir dan rekap.
 
 Aturannya:
 
 - Penjualan dan item-itemnya disimpan dalam satu transaksi database.
 - Harga disalin ke setiap item (`unit_price`), jadi kalau harga diubah nanti, rekap yang lama tidak ikut berubah.
 - Server mengisi waktu transaksi (`sold_at`, `paid_at`) dan menghitung `subtotal` serta `total` dari harga produk. Form kasir tidak punya kolom tanggal atau nominal.
-- Produk tidak dihapus, hanya dinonaktifkan, karena penjualan lama masih menunjuk ke produk itu.
+- Produk tidak dihapus, hanya dinonaktifkan, karena penjualan lama masih menunjuk ke produk itu. Di rapat, suplemen sempat disebut boleh dihapus permanen, tapi itu bisa merusak riwayat dan rekap lama. Kalau di layar tetap mau ada tombol "Hapus", tombol itu cukup menonaktifkan produk.
 
 ## Alur di Aplikasi
 
-| Halaman | Siapa | Isi |
-|---|---|---|
-| Kasir | staf, owner | Pilih item (tamu harian, air, suplemen) dan jumlahnya, pilih metode bayar, lalu simpan. Menggantikan form "Transaksi baru" yang sekarang. |
-| Membership | staf, owner | Aktivasi atau perpanjangan, pembayarannya tersimpan sekaligus. |
-| Riwayat transaksi | staf, owner | Semua uang masuk dalam satu hari, satu per satu, dengan nama pencatat dan tombol Batalkan. |
-| Rekap shift | staf, owner | Pilih tanggal, lalu lihat shift 1, shift 2, dan di luar shift, per staf. |
-| Produk dan harga | owner | Tambah produk, ubah harga, nonaktifkan produk. |
-| Stok (tahap 2) | owner | Catat stok datang dan hasil hitung, lalu lihat selisihnya. |
+Semua halaman di bawah dipakai role `admin`.
+
+| Halaman | Isi |
+|---|---|
+| Kasir | Pilih item (tamu harian, air, suplemen) dan jumlahnya, pilih metode bayar, lalu simpan. Menggantikan form "Transaksi baru" yang sekarang. |
+| Membership | Aktivasi atau perpanjangan, pembayarannya tersimpan sekaligus. |
+| Riwayat transaksi | Semua uang masuk dalam satu hari, satu per satu, dengan nama pencatat dan tombol Batalkan. |
+| Rekap | Pilih hari, bulan, atau tahun, lalu lihat totalnya. Tombol Unduh CSV menyimpan tabelnya untuk Excel atau Google Sheets. |
+| Produk dan harga | Tambah produk, ubah harga, nonaktifkan produk. |
+| Stok (tahap 2) | Catat stok datang dan hasil hitung, lalu lihat selisihnya. |
+
+CSV dibuat di frontend dengan fungsi `downloadCsv` yang sudah ada, dari data yang sama dengan yang tampil di layar. Jadi backend tidak perlu endpoint khusus untuk unduhan:
+
+- Rekap harian: daftar transaksi hari itu dari `GET /transactions`.
+- Rekap bulanan: satu baris per tanggal.
+- Rekap tahunan: satu baris per bulan.
 
 ## Endpoint (rencana)
 
-"Staf" di bawah ini adalah role `admin` di tabel `users`.
+Semua endpoint di bawah hanya untuk role `admin`.
 
-| Tahap | Method | Path | Siapa | Kegunaan |
-|---|---|---|---|---|
-| 1 | POST | `/api/v1/sales` | staf, owner | Mencatat penjualan dari kasir, satu atau beberapa item |
-| 1 | POST | `/api/v1/sales/:id/void` | staf, owner | Membatalkan penjualan |
-| 1 | POST | `/api/v1/memberships/:id/void` | staf, owner | Membatalkan aktivasi atau perpanjangan terakhir |
-| 1 | GET | `/api/v1/transactions?date=2026-12-08` | staf, owner | Semua uang masuk dalam satu hari, satu per satu |
-| 1 | GET | `/api/v1/products` | staf, owner | Daftar produk. Tambah `?active=true` untuk produk yang masih dijual |
-| 1 | POST, PUT, DELETE | `/api/v1/products` | owner | Sama seperti paket: tambah, ubah, atau nonaktifkan produk |
-| 1 | GET | `/api/v1/reports/shift?date=2026-12-08` | staf, owner | Rekap semua shift dalam satu hari |
-| 2 | POST | `/api/v1/stock-movements` | owner | Mencatat stok datang atau hasil hitung |
-| 2 | GET | `/api/v1/reports/stock` | owner | Stok sekarang dan selisih hitungan terakhir per produk |
+| Tahap | Method | Path | Kegunaan |
+|---|---|---|---|
+| 1 | POST | `/api/v1/sales` | Mencatat penjualan dari kasir, satu atau beberapa item |
+| 1 | POST | `/api/v1/sales/:id/void` | Membatalkan penjualan |
+| 1 | POST | `/api/v1/memberships/:id/void` | Membatalkan aktivasi atau perpanjangan terakhir |
+| 1 | GET | `/api/v1/transactions?date=2026-12-08` | Semua uang masuk dalam satu hari, satu per satu |
+| 1 | GET | `/api/v1/products` | Daftar produk. Tambah `?active=true` untuk produk yang masih dijual |
+| 1 | POST, PUT, DELETE | `/api/v1/products` | Sama seperti paket: tambah, ubah, atau nonaktifkan produk |
+| 1 | GET | `/api/v1/reports/daily?date=2026-12-08` | Rekap satu hari |
+| 1 | GET | `/api/v1/reports/monthly?month=2026-12` | Rekap satu bulan, satu baris per tanggal |
+| 1 | GET | `/api/v1/reports/yearly?year=2026` | Rekap satu tahun, satu baris per bulan |
+| 2 | POST | `/api/v1/stock-movements` | Mencatat stok datang atau hasil hitung |
+| 2 | GET | `/api/v1/reports/stock` | Stok sekarang dan selisih hitungan terakhir per produk |
 
 Contoh body `POST /api/v1/sales`:
 
@@ -176,63 +193,96 @@ Contoh body `POST /api/v1/sales`:
 - Produk harus aktif. Harganya diambil dari produk saat itu.
 - Kedua endpoint pembatalan menerima body `{ "reason": "Salah pilih produk" }`.
 
-`GET /api/v1/transactions` mengembalikan penjualan dan pembayaran member, dari yang terbaru. Setiap baris berisi jenis (`sale` atau `membership`), waktu, shift, isi transaksi, jumlah uang, metode bayar, pencatat, dan data pembatalan kalau ada.
+`GET /api/v1/transactions` mengembalikan penjualan dan pembayaran member, dari yang terbaru. Setiap baris berisi jenis (`sale` atau `membership`), waktu, isi transaksi, jumlah uang, metode bayar, pencatat, dan data pembatalan kalau ada.
 
-Contoh `GET /api/v1/reports/shift?date=2026-12-08` (angkanya hanya contoh):
+Contoh `GET /api/v1/reports/daily?date=2026-12-08` (angkanya hanya contoh):
 
 ```json
 {
   "date": "2026-12-08",
-  "shifts": [
-    {
-      "shift": 1,
-      "from": "08:00",
-      "to": "17:00",
-      "dailyVisits": { "visitors": 6, "total": 60000 },
-      "memberships": { "new": 1, "renewals": 2, "total": 300000 },
-      "products": [{ "name": "Amino", "quantity": 3, "total": 18000 }],
-      "byMethod": { "cash": 330000, "transfer": 48000, "qris": 0 },
-      "byStaff": [
-        { "id": "uuid", "name": "Staf A", "cash": 300000, "total": 300000 },
-        { "id": "uuid", "name": "Staf B", "cash": 30000, "total": 78000 }
-      ],
-      "voided": { "count": 1, "total": 10000 },
-      "total": 378000
-    }
-  ],
-  "outsideShift": null
+  "summary": {
+    "visitors": 6,
+    "visitTotal": 60000,
+    "newMembers": 1,
+    "renewals": 2,
+    "membershipTotal": 300000,
+    "productTotal": 18000,
+    "cash": 330000,
+    "transfer": 48000,
+    "qris": 0,
+    "voidedCount": 1,
+    "voidedTotal": 10000,
+    "total": 378000,
+    "products": [{ "name": "Amino", "quantity": 3, "total": 18000 }],
+    "byStaff": [
+      { "id": "uuid", "name": "Staf A", "cash": 300000, "total": 300000 },
+      { "id": "uuid", "name": "Staf B", "cash": 30000, "total": 78000 }
+    ]
+  }
 }
 ```
 
-Shift 2 bentuknya sama. `outsideShift` juga sama bentuknya, dan bernilai `null` kalau tidak ada transaksi di luar jam shift.
+- `total` sama dengan `visitTotal + membershipTotal + productTotal`, dan juga sama dengan `cash + transfer + qris`.
+- `voidedCount` dan `voidedTotal` hanya untuk dicek, tidak ikut di `total`.
+
+Rekap bulanan berisi `summary` dengan bentuk yang sama untuk sebulan penuh, ditambah `days`. Isinya satu baris per tanggal, dari tanggal 1 sampai akhir bulan, atau sampai hari ini untuk bulan berjalan. Hari tanpa transaksi tetap muncul dengan angka 0. Setiap baris memakai angka yang sama dengan `summary`, tanpa `products` dan `byStaff`:
+
+```json
+{
+  "month": "2026-12",
+  "summary": {},
+  "days": [
+    {
+      "date": "2026-12-01",
+      "visitors": 5,
+      "visitTotal": 50000,
+      "newMembers": 0,
+      "renewals": 1,
+      "membershipTotal": 100000,
+      "productTotal": 24000,
+      "cash": 124000,
+      "transfer": 0,
+      "qris": 50000,
+      "voidedCount": 0,
+      "voidedTotal": 0,
+      "total": 174000
+    }
+  ]
+}
+```
+
+Rekap tahunan sama bentuknya, tapi barisnya ada di `months` dan memakai `month` (`2026-01`) sebagai pengganti `date`. Kalau `date`, `month`, atau `year` tidak dikirim, server memakai hari, bulan, atau tahun ini.
 
 ## Yang Berubah di Backend Sekarang
 
 | Sekarang | Nanti |
 |---|---|
 | `rekap_shift`, `rekap_shift_suplemen` (form manual) | dihapus, rekap dihitung otomatis |
-| `produk_suplemen` dan `pengaturan_tarif` | diganti `products`, isinya lima suplemen asli, air mineral, dan tamu harian |
+| `produk_suplemen` dan `pengaturan_tarif` | dihapus, diganti `products` yang sudah berisi lima suplemen asli, air mineral, dan tamu harian |
 | `POST /api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen` | dihapus, diganti endpoint di atas |
-| `POST /memberships` menerima `staffId` dari body | pencatat diambil dari login |
+| role `owner` di tabel `users` dan di route lama | dihapus, semua halaman memakai `admin` |
+| `POST /memberships` dan check-in menerima `staffId` dari body | pencatat diambil dari login |
 | `payments.paid_at` selalu jam input | data lama dari buku memakai tanggal mulai dan ditandai `is_backfill` |
-| aktivasi dan perpanjangan tidak bisa dibatalkan | `memberships` dapat kolom `voided_at`, `voided_by`, `void_reason` |
+| aktivasi dan perpanjangan belum bisa dibatalkan | `POST /memberships/:id/void` memakai kolom `voided_at`, `voided_by`, dan `void_reason` yang sudah ada |
 
 Tidak ada data asli yang hilang, karena tabel rekap masih kosong. `api-contract.md`, `erd.dbml`, dan `erd.md` sudah memakai desain ini. Tabel, kolom, dan endpoint yang belum dibuat ditandai sebagai rencana.
 
 ## Tahapan
 
-- Tahap 1: pencatat dari login, kasir, pembatalan, riwayat transaksi, rekap shift, produk dan harga, serta data lama dari buku.
+- Tahap 1: pencatat dari login, kasir, pembatalan, riwayat transaksi, rekap harian, bulanan, dan tahunan beserta unduhan CSV, produk dan harga, data lama dari buku, serta penghapusan role owner.
 - Tahap 2, kalau tahap 1 sudah jalan dan waktunya masih cukup sebelum 20 Desember: stok datang, hitungan stok, dan laporan stok.
 
 ## Untuk Data Science
 
 - Penjualan ada di `sales` dan `sale_items`, pembayaran member ada di `payments`. Setiap baris punya waktu (`sold_at`, `paid_at`) dan pencatatnya.
 - Saring baris yang dibatalkan: `sales.voided_at`, dan untuk pembayaran member, `memberships.voided_at`. Pembayaran `is_backfill` memakai tanggal mulai sebagai perkiraan tanggal bayar.
+- Jam ramai bisa dilihat dari `checkins.checked_in_at` untuk member dan `sales.sold_at` untuk tamu harian. Ini salah satu alasan gym dulu merekap per shift.
+- `rekap_shift`, `rekap_shift_suplemen`, `pengaturan_tarif`, dan `produk_suplemen` akan dihapus, jadi data dummy jangan memakai tabel itu.
 
 ## Perlu Diputuskan
 
-1. Role owner perlu diaktifkan lagi di frontend. Role ini dihapus di PR #3, padahal usulan ini butuh owner untuk mengatur produk, harga, dan stok, serta membatalkan catatan siapa saja. Project Plan juga memuat role owner. Perlu disepakati dengan Gung Bram dan Dwi.
-2. Daftar staf yang perlu akun. Tanyakan ke Bu Ayu.
-3. Harga air mineral. Seed masih memakai harga contoh.
-4. Apakah Gopa Gym menerima debit. Frontend punya metode Debit, backend belum.
-5. Suplemen dan stok tidak ada di cakupan use case awal, jadi perlu persetujuan tim dan dicatat sebagai perubahan cakupan.
+1. Daftar staf yang perlu akun admin. Tanyakan ke Bu Ayu.
+2. Harga air mineral. Seed masih memakai harga contoh.
+3. Apakah Gopa Gym menerima debit. Frontend punya metode Debit, backend belum.
+4. Apakah member boleh check-in dua kali sehari. Backend sekarang menolak check-in kedua di hari yang sama, sesuai skenario uji "Pencegahan Check-in Ganda" di Project Plan, padahal di rapat sempat disebut boleh.
+5. Suplemen dan stok tidak ada di cakupan use case awal, jadi perlu dicatat sebagai perubahan cakupan di Project Brief.

@@ -97,7 +97,7 @@ router.post('/checkins', validateBody(checkinSchema), async (req, res) => {
   const member = await findMember(req.body)
 
   const staff = await prisma.user.findFirst({
-    where: { id: staffId, role: { in: ['admin', 'owner'] }, isActive: true },
+    where: { id: staffId, role: 'admin', isActive: true },
   })
   if (!staff) {
     throw new ClientError('Staf tidak ditemukan')
