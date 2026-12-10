@@ -217,19 +217,19 @@
 <rect x="481" y="748" width="338" height="24" fill="#f8fafc"/>
 <line x1="481" y1="748" x2="819" y2="748" stroke="#e2e8f0"/>
 <text x="490" y="764" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="536" y="764" font-size="12.5" fill="#94a3b9" font-style="italic">voided_at</text>
-<text x="666" y="764" font-size="11.5" fill="#64748b" font-style="italic">timestamptz</text>
+<text x="536" y="764" font-size="12.5" fill="#0f172a">voided_at</text>
+<text x="666" y="764" font-size="11.5" fill="#64748b">timestamptz</text>
 <rect x="481" y="772" width="338" height="24" fill="#eaf3fc"/>
 <line x1="481" y1="772" x2="819" y2="772" stroke="#e2e8f0"/>
 <text x="490" y="788" font-size="11" font-weight="700" fill="#b45309">FK</text>
-<text x="536" y="788" font-size="12.5" fill="#94a3b9" font-style="italic">voided_by</text>
-<text x="666" y="788" font-size="11.5" fill="#64748b" font-style="italic">uuid</text>
-<text x="716" y="788" font-size="11.5" fill="#2563eb" font-style="italic">→ users</text>
+<text x="536" y="788" font-size="12.5" fill="#0f172a">voided_by</text>
+<text x="666" y="788" font-size="11.5" fill="#64748b">uuid</text>
+<text x="716" y="788" font-size="11.5" fill="#2563eb">→ users</text>
 <rect x="481" y="796" width="338" height="24" fill="#f8fafc"/>
 <line x1="481" y1="796" x2="819" y2="796" stroke="#e2e8f0"/>
 <text x="490" y="812" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="536" y="812" font-size="12.5" fill="#94a3b9" font-style="italic">void_reason</text>
-<text x="666" y="812" font-size="11.5" fill="#64748b" font-style="italic">text</text>
+<text x="536" y="812" font-size="12.5" fill="#0f172a">void_reason</text>
+<text x="666" y="812" font-size="11.5" fill="#64748b">text</text>
 <path d="M480 532 V506 Q480 500 486 500 H814 Q820 500 820 506 V532 Z" fill="#1f4e79"/>
 <text x="492" y="521" font-size="14" font-weight="700" fill="#fffffe">memberships</text>
 <rect x="480" y="500" width="340" height="320" rx="6" fill="none" stroke="#94a3b8"/>
@@ -316,8 +316,8 @@
 <rect x="921" y="676.0" width="338" height="24" fill="#f8fafc"/>
 <line x1="921" y1="676.0" x2="1259" y2="676.0" stroke="#e2e8f0"/>
 <text x="930" y="692.0" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="976" y="692.0" font-size="12.5" fill="#94a3b9" font-style="italic">is_backfill</text>
-<text x="1106" y="692.0" font-size="11.5" fill="#64748b" font-style="italic">boolean</text>
+<text x="976" y="692.0" font-size="12.5" fill="#0f172a">is_backfill</text>
+<text x="1106" y="692.0" font-size="11.5" fill="#64748b">boolean</text>
 <path d="M920 508.0 V482.0 Q920 476.0 926 476.0 H1254 Q1260 476.0 1260 482.0 V508.0 Z" fill="#1f4e79"/>
 <text x="932" y="497.0" font-size="14" font-weight="700" fill="#fffffe">payments</text>
 <rect x="920" y="476.0" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>

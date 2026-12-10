@@ -1,4 +1,4 @@
-# API Contract (draft v0.3)
+# API Contract (draft v0.5)
 
 Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **waiting for review by the frontend**. Nothing marked *planned* is built yet, so it can still change.
 
@@ -191,27 +191,29 @@ Rules:
 - One check-in per member per day (WITA). There is no check-out.
 - `staffId` is temporary, like in memberships, until login is built.
 
-## Cashier and Shift Recap (planned)
+## Cashier and Recap (planned)
 
-Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the shift recap is calculated from those rows. Rules and reasons: [shift-recap-design.md](shift-recap-design.md).
+Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
 
 > The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
 
-- The shift comes from the transaction time in WITA: shift 1 from 08:00 to before 17:00, shift 2 from 17:00 to before 21:00. Everything else is outside shift.
+- Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
 - The recorder comes from the login token (Auth, Putu Eka). Until login exists, `POST /sales` and both void endpoints take a temporary `staffId` in the body.
-- "Staff" means the `admin` role. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
+- Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
 
-| Phase | Method | Path | Who | Use |
-|---|---|---|---|---|
-| 1 | POST | `/sales` | staff, owner | Record a cashier sale: daily visitors, water or supplements, one or more items |
-| 1 | POST | `/sales/:id/void` | staff, owner | Void a sale |
-| 1 | POST | `/memberships/:id/void` | staff, owner | Void the member's latest activation or renewal |
-| 1 | GET | `/transactions?date=2026-12-08` | staff, owner | Every payment of one day, one row each |
-| 1 | GET | `/products` | staff, owner | Product list. Add `?active=true` for products on sale |
-| 1 | POST, PUT, DELETE | `/products` | owner | Same as packages: add, edit or deactivate |
-| 1 | GET | `/reports/shift?date=2026-12-08` | staff, owner | Recap of every shift in one day |
-| 2 | POST | `/stock-movements` | owner | Record stock that arrived (`in`) or a shelf count (`count`) |
-| 2 | GET | `/reports/stock` | owner | Current stock and the difference found at the last count, per product |
+| Phase | Method | Path | Use |
+|---|---|---|---|
+| 1 | POST | `/sales` | Record a cashier sale: daily visitors, water or supplements, one or more items |
+| 1 | POST | `/sales/:id/void` | Void a sale |
+| 1 | POST | `/memberships/:id/void` | Void the member's latest activation or renewal |
+| 1 | GET | `/transactions?date=2026-12-08` | Every payment of one day, one row each |
+| 1 | GET | `/products` | Product list. Add `?active=true` for products on sale |
+| 1 | POST, PUT, DELETE | `/products` | Same as packages: add, edit or deactivate |
+| 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
+| 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
+| 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
+| 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
+| 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
 
 **Product object**
 
@@ -226,7 +228,7 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 }
 ```
 
-`kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water).
+`kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water). `unit` is `null` when it is not known yet.
 
 ### Record a sale: `POST /sales`
 
@@ -251,49 +253,76 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 
 Body `{ "reason": "Salah pilih produk" }`. `reason` is required.
 
-- Staff can void only their own rows, and only during the same shift. The owner can void any row.
+- Any admin can void any row. The server saves who voided it and when.
 - For memberships, only the member's latest period can be voided, and its payment goes with it. A voided period no longer counts for status, check-in or the next renewal.
-- Voided rows stay in the history and in `GET /transactions` with `voided` filled in, but no total counts them.
-- `200` with the voided row. `403` when staff void someone else's row or a row from an earlier shift. `400` when the row is already voided or the membership is not the latest period.
+- Voided rows stay in the history and in `GET /transactions` with `voided` filled in, but no recap counts them.
+- `200` with the voided row. `400` when the row is already voided or the membership is not the latest period.
 
 ### Transactions: `GET /transactions?date=2026-12-08`
 
-Membership payments and sales of one day, newest first. Each row has `type` (`membership` or `sale`), `time`, `shift` (`1`, `2` or `null`), the sold items or the membership, `amount`, `method`, `recordedBy { id, name }` and `voided` (`null`, or `{ at, by, reason }`).
+Membership payments and sales of one day, newest first. Each row has `type` (`membership` or `sale`), `time`, the sold items or the membership, `amount`, `method`, `recordedBy { id, name }` and `voided` (`null`, or `{ at, by, reason }`).
 
-### Shift recap: `GET /reports/shift?date=2026-12-08`
+### Recaps: `GET /reports/daily`, `/reports/monthly`, `/reports/yearly`
 
-The numbers are only an example.
+`GET /reports/daily?date=2026-12-08`. The numbers are only an example.
 
 ```json
 {
   "date": "2026-12-08",
-  "shifts": [
-    {
-      "shift": 1,
-      "from": "08:00",
-      "to": "17:00",
-      "dailyVisits": { "visitors": 6, "total": 60000 },
-      "memberships": { "new": 1, "renewals": 2, "total": 300000 },
-      "products": [{ "name": "Amino", "quantity": 3, "total": 18000 }],
-      "byMethod": { "cash": 330000, "transfer": 48000, "qris": 0 },
-      "byStaff": [
-        { "id": "uuid", "name": "Staf A", "cash": 300000, "total": 300000 },
-        { "id": "uuid", "name": "Staf B", "cash": 30000, "total": 78000 }
-      ],
-      "voided": { "count": 1, "total": 10000 },
-      "total": 378000
-    }
-  ],
-  "outsideShift": null
+  "summary": {
+    "visitors": 6,
+    "visitTotal": 60000,
+    "newMembers": 1,
+    "renewals": 2,
+    "membershipTotal": 300000,
+    "productTotal": 18000,
+    "cash": 330000,
+    "transfer": 48000,
+    "qris": 0,
+    "voidedCount": 1,
+    "voidedTotal": 10000,
+    "total": 378000,
+    "products": [{ "name": "Amino", "quantity": 3, "total": 18000 }],
+    "byStaff": [
+      { "id": "uuid", "name": "Staf A", "cash": 300000, "total": 300000 },
+      { "id": "uuid", "name": "Staf B", "cash": 30000, "total": 78000 }
+    ]
+  }
 }
 ```
 
-Shift 2 has the same shape. So does `outsideShift`, which is `null` when nothing was recorded outside shift hours. Voided rows and backfilled payments are not counted. `cash` is the cash taken during that shift, to compare with the money handed over at shift change.
+- `total` equals `visitTotal + membershipTotal + productTotal`, and also `cash + transfer + qris`.
+- `byStaff` is the money each admin recorded. `products` lists every product sold.
+- Voided rows and backfilled payments are not counted. `voidedCount` and `voidedTotal` are only there for checking.
+
+`GET /reports/monthly?month=2026-12` returns `summary` in the same shape for the whole month, plus `days`: one row per date from the 1st to the end of the month, or to today for the current month. Days without transactions are included with zeros. A row has the numbers of `summary` without `products` and `byStaff`:
+
+```json
+{
+  "date": "2026-12-01",
+  "visitors": 5,
+  "visitTotal": 50000,
+  "newMembers": 0,
+  "renewals": 1,
+  "membershipTotal": 100000,
+  "productTotal": 24000,
+  "cash": 124000,
+  "transfer": 0,
+  "qris": 50000,
+  "voidedCount": 0,
+  "voidedTotal": 0,
+  "total": 174000
+}
+```
+
+`GET /reports/yearly?year=2026` is the same with `months` instead of `days`, and `month` (`2026-01`) instead of `date`. Without `date`, `month` or `year`, the server uses the current day, month or year.
+
+The CSV download is built by the frontend from these rows with its existing `downloadCsv`, so there is no CSV endpoint. The daily download uses the rows of `GET /transactions`.
 
 ### Changes to memberships (planned)
 
 - The recorder of an activation or renewal also comes from the login token.
-- An activation with a `startDate` before today is old data from the paper log. Its payment gets `isBackfill: true` and `paidAt` becomes the start date, so the shift recap skips it.
+- An activation with a `startDate` before today is old data from the paper log. Its payment gets `isBackfill: true` and `paidAt` becomes the start date, so the recaps skip it.
 
 ## Other Endpoints (planned, owners to confirm)
 
@@ -315,7 +344,7 @@ The frontend currently differs from the backend on these points. Each has a reco
 | 3 | Member code | `GPA-0001` | `GPA-0001` | **Done.** The backend uses `GPA-0001` too. |
 | 4 | End date | `start + duration`, gives one extra day | last active day, inclusive | **Use the backend rule** and read dates from the API. |
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
-| 6 | Owner role | disabled | admin, owner, member | **Enable owner**, the Project Plan includes it. The cashier needs it for products, prices, stock and voiding any row. |
+| 6 | Owner role | disabled | admin, owner, member | **Decided: admin only** (team meeting, 8 Dec). The gym owner uses an admin account. The backend drops `owner`. |
 | 7 | Admin page access | editable per page | fixed per role | **Fixed per role for the MVP.** Editable access can come later. |
-| 8 | Deleting | permanent | members and packages are deactivated | **Deactivate.** History and analytics need the old rows. |
+| 8 | Deleting | permanent | members, packages and products are deactivated | **Deactivate.** History, recaps and analytics need the old rows. A "Hapus" button can stay, as long as it deactivates. |
 | 9 | Field names | `name`, `code`, `start`, `end`, `joinDate` | `fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt` | **Use the API names** from this document. |
