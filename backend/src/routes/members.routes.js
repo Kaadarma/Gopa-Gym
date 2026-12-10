@@ -37,6 +37,7 @@ const formatMember = (m) => {
   return {
     id: m.id,
     memberCode: m.memberCode,
+    qrToken: m.qrToken,
     fullName: m.fullName,
     phone: m.phone,
     address: m.address,

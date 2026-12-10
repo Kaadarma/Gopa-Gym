@@ -71,6 +71,7 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 {
   "id": "uuid",
   "memberCode": "GPA-0001",
+  "qrToken": "A360086B",
   "fullName": "Member Contoh 1",
   "phone": "081200000001",
   "address": "Desa Buitan, Manggis",
@@ -97,6 +98,7 @@ Rules:
 
 - `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`. `birthDate` and `joinedAt` are `YYYY-MM-DD`, `joinedAt` defaults to today.
 - `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`.
+- `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
 - `email` and `password` for the member's login account are ignored for now. They come with the login feature.
@@ -181,10 +183,11 @@ Two steps, like the frontend: look up the member, the staff compares the face wi
 Rules:
 
 - Send exactly one of `qrValue` (scan, `method: "qr"`) or `memberId` (manual search, `method: "manual"`).
-- `qrValue` is `GPA-0001` or `GPA-0001|token`. The token is not checked yet; that comes with the `qrToken` column (decision #2).
+- `qrValue` must be `GPA-0001|token`, case does not matter. A code without a token is rejected, so a QR cannot be made from the code alone.
+- Every successful check-in, QR or manual, gives the member a new `qrToken`. An old QR or a screenshot stops working, so the frontend must show the latest token from the API.
 - `member` in the lookup has `id`, `memberCode`, `fullName` and `photoUrl`. `status`, `daysLeft` and `membership` are the same as `GET /members/:id/membership-status`.
 - `blocked` is `null` when check-in is allowed, otherwise the reason: `Member belum punya membership`, `Membership sudah habis` or `Member sudah check-in hari ini`. `POST /checkins` returns `400` with the same message.
-- `400` `QR tidak dikenal` for an unknown code, `Member sudah dinonaktifkan` for a deactivated member, `404` for an unknown `memberId`.
+- `400` `QR tidak valid` without a token, `QR tidak dikenal` for an unknown code, `QR sudah tidak berlaku, minta member menampilkan QR terbaru` for an old token, `Member sudah dinonaktifkan` for a deactivated member. `404` for an unknown `memberId`.
 - One check-in per member per day (WITA). There is no check-out.
 - `staffId` is temporary, like in memberships, until login is built.
 
@@ -308,7 +311,7 @@ The frontend currently differs from the backend on these points. Each has a reco
 | # | Topic | Frontend now | Backend now | Recommendation |
 |---|---|---|---|---|
 | 1 | Login | email + password | username + password | **Use email.** The backend renames the column. |
-| 2 | QR value | `code\|token`, token changes after every check-in | member UUID | **Keep the frontend idea.** A screenshot of an old QR stops working. The backend adds a `qrToken` column. |
+| 2 | QR value | `code\|token`, token changes after every check-in | `code\|token`, token required | **Done.** Same as the frontend, except a code without a token is rejected. |
 | 3 | Member code | `GPA-0001` | `GPA-0001` | **Done.** The backend uses `GPA-0001` too. |
 | 4 | End date | `start + duration`, gives one extra day | last active day, inclusive | **Use the backend rule** and read dates from the API. |
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |

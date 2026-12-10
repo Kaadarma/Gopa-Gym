@@ -57,9 +57,10 @@ Table users {
 }
 
 Table members {
-  id uuid [pk, default: `gen_random_uuid()`, note: 'Isi QR Code anggota (tidak bisa ditebak)']
+  id uuid [pk, default: `gen_random_uuid()`]
   user_id uuid [unique, ref: - users.id, note: 'Null jika member belum punya akun login']
   member_code varchar(20) [not null, unique, note: 'Kode mudah dibaca, mis. GPA-0001, untuk pencarian manual']
+  qr_token varchar(8) [not null, note: 'Isi QR jadi member_code|qr_token, diganti tiap check-in']
   full_name varchar(100) [not null]
   phone varchar(20) [not null]
   gender gender_type [note: 'Untuk analisis demografi DS']
