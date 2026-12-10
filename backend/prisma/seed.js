@@ -6,7 +6,18 @@ const { todayWita, addDays } = require('../src/utils/date')
 const today = todayWita()
 const daysFromToday = (n) => addDays(today, n)
 
-// Harian 10rb dari gym, harga air masih contoh
+// Barang di kasir, harganya dari Gopa Gym kecuali air yang masih contoh
+const products = [
+  { name: 'Tamu Harian', kind: 'visit', unit: 'orang', price: 10000 },
+  { name: 'Susu Protein', kind: 'goods', unit: null, price: 10000 },
+  { name: 'Amino', kind: 'goods', unit: 'biji', price: 6000 },
+  { name: 'Oxy Burn', kind: 'goods', unit: 'tablet', price: 8000 },
+  { name: 'Creatine', kind: 'goods', unit: null, price: 15000 },
+  { name: 'Flimty', kind: 'goods', unit: 'sachet', price: 25000 },
+  { name: 'Air Mineral', kind: 'goods', unit: 'botol', price: 5000 },
+]
+
+// Tarif dan suplemen di bawah buat tabel rekap manual, ikut dihapus bareng tabelnya
 const tarif = [
   { kode_item: 'tarif_visit_harian', nama_item: 'Tiket Harian', harga_aktif: 10000 },
   { kode_item: 'harga_air_mineral', nama_item: 'Air Mineral', harga_aktif: 5000 },
@@ -90,6 +101,14 @@ const main = async () => {
     }
   }
 
+  // Produk yang udah ada gak ditimpa, harganya mungkin udah diubah admin
+  for (const product of products) {
+    const exists = await prisma.product.findFirst({ where: { name: product.name } })
+    if (!exists) {
+      await prisma.product.create({ data: product })
+    }
+  }
+
   // Tarif yang udah diubah owner gak ditimpa
   for (const item of tarif) {
     await prisma.pengaturanTarif.upsert({ where: { kode_item: item.kode_item }, update: {}, create: item })
@@ -102,7 +121,7 @@ const main = async () => {
     }
   }
 
-  console.log(`Seed selesai: 1 admin, ${packages.length} paket, ${members.length} member, ${tarif.length} tarif, ${suplemen.length} suplemen`)
+  console.log(`Seed selesai: 1 admin, ${packages.length} paket, ${members.length} member, ${products.length} produk, ${tarif.length} tarif, ${suplemen.length} suplemen`)
 }
 
 main()
