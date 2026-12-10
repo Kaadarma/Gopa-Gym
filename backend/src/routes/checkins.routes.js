@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const express = require('express')
 const Joi = require('joi')
 const prisma = require('../db')
@@ -38,21 +39,36 @@ const formatCheckin = (c) => ({
   checkedInBy: c.processor,
 })
 
-// QR isinya "KODE" atau "KODE|TOKEN", tokennya baru dicek setelah kolom qrToken ada
+// QR wajib KODE|TOKEN, kode doang ditolak biar QR gak bisa dibikin cuma dari kode member
 const findMember = async ({ qrValue, memberId }) => {
-  const where = qrValue ? { memberCode: qrValue.split('|')[0].toUpperCase() } : { id: memberId }
-  const member = await prisma.member.findUnique({
-    where,
-    select: { id: true, memberCode: true, fullName: true, photoUrl: true, deletedAt: true },
-  })
-  if (!member) {
-    throw qrValue ? new ClientError('QR tidak dikenal') : new NotFoundError('Member tidak ditemukan')
+  let member = null
+  if (qrValue) {
+    const [code, token] = qrValue.toUpperCase().split('|')
+    if (!token) {
+      throw new ClientError('QR tidak valid')
+    }
+    member = await prisma.member.findUnique({ where: { memberCode: code } })
+    if (!member) {
+      throw new ClientError('QR tidak dikenal')
+    }
+    if (token !== member.qrToken) {
+      throw new ClientError('QR sudah tidak berlaku, minta member menampilkan QR terbaru')
+    }
+  } else {
+    member = await prisma.member.findUnique({ where: { id: memberId } })
+    if (!member) {
+      throw new NotFoundError('Member tidak ditemukan')
+    }
   }
+
   if (member.deletedAt) {
     throw new ClientError('Member sudah dinonaktifkan')
   }
   return member
 }
+
+// Formatnya disamain sama default di database: 8 huruf hex kapital
+const newQrToken = () => crypto.randomBytes(4).toString('hex').toUpperCase()
 
 // Dipakai lookup dan simpan, biar alasan ditolaknya selalu sama
 const checkMember = async (member, today) => {
@@ -69,8 +85,9 @@ const checkMember = async (member, today) => {
 
 // Belum nyimpan apa-apa, cuma buat petugas nyocokin wajah sama foto
 router.post('/checkins/lookup', validateBody(lookupSchema), async (req, res) => {
-  const { deletedAt, ...member } = await findMember(req.body)
-  const result = await checkMember(member, todayWita())
+  const found = await findMember(req.body)
+  const result = await checkMember(found, todayWita())
+  const member = { id: found.id, memberCode: found.memberCode, fullName: found.fullName, photoUrl: found.photoUrl }
   res.json({ status: 'success', data: { member, ...result } })
 })
 
@@ -99,6 +116,8 @@ router.post('/checkins', validateBody(checkinSchema), async (req, res) => {
     if (err.code === 'P2002') throw new ClientError('Member sudah check-in hari ini')
     throw err
   })
+
+  await prisma.member.update({ where: { id: member.id }, data: { qrToken: newQrToken() } })
 
   res.status(201).json({ status: 'success', message: 'Check-in berhasil', data: { checkin: formatCheckin(checkin) } })
 })

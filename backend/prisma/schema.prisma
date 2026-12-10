@@ -72,6 +72,8 @@ model Member {
   userId     String?   @unique @map("user_id") @db.Uuid
   // mis. GG-0001
   memberCode String    @unique @map("member_code") @db.VarChar(20)
+  // Isi QR jadi KODE|TOKEN, token diganti tiap check-in biar screenshot QR lama gak kepake
+  qrToken    String    @default(dbgenerated("upper(substr(md5(random()::text), 1, 8))")) @map("qr_token") @db.VarChar(8)
   fullName   String    @map("full_name") @db.VarChar(100)
   phone      String    @db.VarChar(20)
   gender     Gender?
