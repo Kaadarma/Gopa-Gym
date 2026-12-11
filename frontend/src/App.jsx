@@ -7,7 +7,6 @@ import Landing from './pages/Landing';
 import AdminDashboard from './pages/admin/Dashboard';
 import Members from './pages/admin/Members';
 import Packages from './pages/admin/Packages';
-import Memberships from './pages/admin/Memberships';
 import CheckIn from './pages/admin/CheckIn';
 import Attendance from './pages/admin/Attendance';
 import Transactions from './pages/admin/Transactions';
@@ -52,7 +51,6 @@ export default function App() {
         <Route index element={<Gate page="dashboard"><AdminDashboard /></Gate>} />
         <Route path="members" element={<Gate page="members"><Members /></Gate>} />
         <Route path="packages" element={<Gate page="packages"><Packages /></Gate>} />
-        <Route path="memberships" element={<Gate page="memberships"><Memberships /></Gate>} />
         <Route path="checkin" element={<Gate page="checkin"><CheckIn /></Gate>} />
         <Route path="attendance" element={<Gate page="attendance"><Attendance /></Gate>} />
         <Route path="transactions" element={<Gate page="transactions"><Transactions /></Gate>} />

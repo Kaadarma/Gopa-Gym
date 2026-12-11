@@ -13,7 +13,6 @@ import {
   IconDashboard,
   IconLogout,
   IconMembers,
-  IconMemberships,
   IconPackages,
   IconQr,
   IconSearch,
@@ -23,19 +22,17 @@ import {
 
 const ADMIN_NAV = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: IconDashboard, section: 'Overview' },
-  { key: 'members', label: 'Members', to: '/admin/members', icon: IconMembers, count: true },
-  { key: 'memberships', label: 'Memberships', to: '/admin/memberships', icon: IconMemberships },
-  { key: 'packages', label: 'Packages', to: '/admin/packages', icon: IconPackages },
   { key: 'checkin', label: 'QR Check-in', to: '/admin/checkin', icon: IconQr, section: 'Operations', live: true },
-  { key: 'attendance', label: 'Attendance', to: '/admin/attendance', icon: IconAttendance },
+  { key: 'members', label: 'Members', to: '/admin/members', icon: IconMembers, count: true },
   { key: 'transactions', label: 'Transactions', to: '/admin/transactions', icon: IconTransactions },
+  { key: 'attendance', label: 'Attendance', to: '/admin/attendance', icon: IconAttendance },
+  { key: 'packages', label: 'Packages', to: '/admin/packages', icon: IconPackages, section: 'Setup' },
   { key: 'analytics', label: 'Analytics', to: '/admin/analytics', icon: IconAnalytics, section: 'Insights' },
 ];
 
 const ADMIN_TITLES = {
   '/admin': 'Dashboard',
   '/admin/members': 'Members',
-  '/admin/memberships': 'Memberships',
   '/admin/packages': 'Packages',
   '/admin/checkin': 'QR Check-in',
   '/admin/attendance': 'Attendance',

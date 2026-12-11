@@ -7,7 +7,9 @@ import {
   downloadCsv,
   fmtDate,
   isMemberActive,
+  MEMBERSHIP_TYPE_LABEL,
   memberHasHistory,
+  PAYMENT_METHODS,
   statusOf,
   today,
 } from '../../lib/utils';
@@ -18,16 +20,85 @@ const EMPTY = { fullName: '', phone: '', email: '', address: '', password: '', p
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PHOTO_BYTES = config.maxPhotoKb * 1024;
 const STATUS_LABEL = { active: 'Aktif', expired: 'Kedaluwarsa', none: 'Belum ada membership' };
+const EMPTY_ACTIVATION = { on: false, packageId: '', start: '', pay: true, amount: '', method: 'cash' };
+
+function validateActivation(a) {
+  const e = {};
+  if (!a.packageId) e.packageId = 'Pilih paket.';
+  if (!a.start) e.start = 'Tanggal mulai wajib diisi.';
+  if (a.pay && (a.amount === '' || Number(a.amount) <= 0)) e.amount = 'Nominal pembayaran harus lebih dari 0.';
+  return e;
+}
+
+function ActivationFields({ packages, value, onChange, errors }) {
+  const onPackage = (id) => {
+    const pkg = packages.find((p) => String(p.id) === String(id));
+    onChange({ ...value, packageId: id, amount: pkg ? String(pkg.price) : '' });
+  };
+  return (
+    <>
+      <Field label="Paket" error={errors.packageId}>
+        <Select
+          value={value.packageId}
+          onChange={(v) => onPackage(v)}
+          options={[
+            { value: '', label: 'Pilih paket' },
+            ...packages.map((p) => ({ value: String(p.id), label: `${p.name} · ${p.durationDays} hari` })),
+          ]}
+        />
+      </Field>
+      <Field label="Tanggal mulai" error={errors.start}>
+        <input
+          type="date"
+          className={inputCls}
+          value={value.start}
+          onChange={(e) => onChange({ ...value, start: e.target.value })}
+        />
+      </Field>
+      <label className="flex items-center gap-2 text-sm text-text">
+        <input
+          type="checkbox"
+          checked={value.pay}
+          onChange={(e) => onChange({ ...value, pay: e.target.checked })}
+          className="accent-lime"
+        />
+        Catat pembayaran sekaligus
+      </label>
+      {value.pay && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Nominal (Rp)" error={errors.amount}>
+            <input
+              type="number"
+              min="0"
+              className={inputCls}
+              value={value.amount}
+              onChange={(e) => onChange({ ...value, amount: e.target.value })}
+            />
+          </Field>
+          <Field label="Metode">
+            <Select
+              value={value.method}
+              onChange={(v) => onChange({ ...value, method: v })}
+              options={PAYMENT_METHODS}
+            />
+          </Field>
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function Members() {
-  const { data, saveMember, deleteMember, deactivateMember, reactivateMember } = useStore();
+  const { data, saveMember, activateMembership, deleteMember, deactivateMember, reactivateMember } = useStore();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState(EMPTY);
+  const [activation, setActivation] = useState(EMPTY_ACTIVATION);
   const [errors, setErrors] = useState({});
   const [editingId, setEditingId] = useState(null);
   const [modal, setModal] = useState(null);
   const [barcodeMember, setBarcodeMember] = useState(null);
+  const [target, setTarget] = useState(null);
 
   const rows = data.members
     .map((m) => {
@@ -65,8 +136,21 @@ export default function Members() {
   const openNew = () => {
     setEditingId(null);
     setForm(EMPTY);
+    setActivation({ ...EMPTY_ACTIVATION, start: today() });
     setErrors({});
     setModal('form');
+  };
+
+  const openRenew = (m) => {
+    setTarget(m);
+    setActivation({ ...EMPTY_ACTIVATION, start: today() });
+    setErrors({});
+    setModal('renew');
+  };
+
+  const openHistory = (m) => {
+    setTarget(m);
+    setModal('history');
   };
 
   const openEdit = (m) => {
@@ -91,12 +175,32 @@ export default function Members() {
     else if (!/^[0-9+\-\s]{8,20}$/.test(form.phone.trim())) e.phone = 'Nomor telepon tidak valid.';
     if (!form.address.trim()) e.address = 'Alamat wajib diisi.';
     // Akun login member belum ada di backend, jadi email dan password tidak diperiksa di mode API.
-    if (isApiConfigured()) return e;
-    if (!form.email.trim()) e.email = 'Email wajib diisi (dipakai untuk login member).';
-    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Format email tidak valid.';
-    if (!editingId && !form.password) e.password = 'Password wajib diisi untuk akun member.';
-    else if (form.password && form.password.length < 6) e.password = 'Password minimal 6 karakter.';
+    if (!isApiConfigured()) {
+      if (!form.email.trim()) e.email = 'Email wajib diisi (dipakai untuk login member).';
+      else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Format email tidak valid.';
+      if (!editingId && !form.password) e.password = 'Password wajib diisi untuk akun member.';
+      else if (form.password && form.password.length < 6) e.password = 'Password minimal 6 karakter.';
+    }
+    if (!editingId && activation.on) Object.assign(e, validateActivation(activation));
     return e;
+  };
+
+  const submitRenew = async (ev) => {
+    ev.preventDefault();
+    const e = validateActivation(activation);
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    const res = await activateMembership({
+      memberId: target.id,
+      packageId: activation.packageId,
+      start: activation.start,
+      payment: activation.pay ? { amount: Number(activation.amount), method: activation.method } : null,
+    });
+    if (!res.ok) {
+      setErrors({ form: res.msg });
+      return;
+    }
+    setModal(null);
   };
 
   const submit = async (ev) => {
@@ -116,6 +220,20 @@ export default function Members() {
     if (!res.ok) {
       setErrors({ form: res.msg });
       return;
+    }
+    if (!editingId && activation.on) {
+      const ma = await activateMembership({
+        memberId: res.id,
+        packageId: activation.packageId,
+        start: activation.start,
+        payment: activation.pay ? { amount: Number(activation.amount), method: activation.method } : null,
+      });
+      if (!ma.ok) {
+        setEditingId(res.id);
+        setActivation((a) => ({ ...a, on: false }));
+        setErrors({ form: `Anggota sudah disimpan, tetapi membership belum aktif: ${ma.msg}` });
+        return;
+      }
     }
     setModal(null);
   };
@@ -221,15 +339,23 @@ export default function Members() {
                   <td className={TD}>
                     <div className="flex gap-3 text-xs font-semibold uppercase tracking-wider">
                       {isMemberActive(m) && (
-                        <button
-                          className="text-muted hover:text-lime"
-                          onClick={() => {
-                            setBarcodeMember(m);
-                            setModal('barcode');
-                          }}
-                        >
-                          Barcode
-                        </button>
+                        <>
+                          <button className="text-muted hover:text-lime" onClick={() => openRenew(m)}>
+                            Perpanjang
+                          </button>
+                          <button className="text-muted hover:text-lime" onClick={() => openHistory(m)}>
+                            Riwayat
+                          </button>
+                          <button
+                            className="text-muted hover:text-lime"
+                            onClick={() => {
+                              setBarcodeMember(m);
+                              setModal('barcode');
+                            }}
+                          >
+                            Barcode
+                          </button>
+                        </>
                       )}
                       <button className="text-muted hover:text-lime" onClick={() => openEdit(m)}>
                         Edit
@@ -301,6 +427,22 @@ export default function Members() {
               </Field>
             </>
           )}
+          {!editingId && (
+            <div className="space-y-4 rounded-xl border border-border p-4">
+              <label className="flex items-center gap-2 text-sm text-text">
+                <input
+                  type="checkbox"
+                  checked={activation.on}
+                  onChange={(e) => setActivation({ ...activation, on: e.target.checked })}
+                  className="accent-lime"
+                />
+                Aktifkan membership sekarang
+              </label>
+              {activation.on && (
+                <ActivationFields packages={data.packages} value={activation} onChange={setActivation} errors={errors} />
+              )}
+            </div>
+          )}
           {errors.form && <Notice ok={false}>{errors.form}</Notice>}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setModal(null)}>
@@ -309,6 +451,55 @@ export default function Members() {
             <Button type="submit">Simpan</Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={modal === 'renew'} title="Perpanjang membership" onClose={() => setModal(null)}>
+        {target && (
+          <form onSubmit={submitRenew} className="space-y-4" noValidate>
+            <p className="text-text">
+              {target.fullName} <span className="text-muted">({target.memberCode})</span>
+            </p>
+            <p className="text-xs text-muted">
+              Jika membership masih aktif, perpanjangan dihitung dari tanggal berakhir.
+            </p>
+            <ActivationFields packages={data.packages} value={activation} onChange={setActivation} errors={errors} />
+            {errors.form && <Notice ok={false}>{errors.form}</Notice>}
+            <div className="flex justify-end gap-3 pt-2">
+              <Button variant="secondary" type="button" onClick={() => setModal(null)}>
+                Batal
+              </Button>
+              <Button type="submit">Simpan perpanjangan</Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal open={modal === 'history'} title="Riwayat membership" onClose={() => setModal(null)}>
+        {target && (() => {
+          const list = data.memberships
+            .filter((x) => x.memberId === target.id)
+            .sort((a, b) => b.startDate.localeCompare(a.startDate));
+          return (
+            <div className="space-y-4">
+              <p className="text-text">{target.fullName}</p>
+              {list.length === 0 && <p className="text-sm text-muted">Belum ada riwayat.</p>}
+              {list.map((h) => {
+                const pkg = data.packages.find((p) => p.id === h.packageId);
+                return (
+                  <div key={h.id} className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                    <div>
+                      <p className="text-sm text-text">{pkg?.name ?? '-'}</p>
+                      <p className="text-xs text-muted">
+                        {MEMBERSHIP_TYPE_LABEL[h.type]} · {fmtDate(h.startDate)} – {fmtDate(h.endDate)}
+                      </p>
+                    </div>
+                    <Badge status={h.endDate >= today() ? 'active' : 'expired'} />
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
       </Modal>
 
       <Modal open={modal === 'barcode'} title="Barcode anggota" onClose={() => setModal(null)}>
