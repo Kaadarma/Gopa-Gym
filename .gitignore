@@ -9,3 +9,5 @@ dist/
 
 chatbot/data/rekomendasi
 chatbot/rekomendasi_model.ipynb
+
+TODO-deploy-railway.md
