@@ -4,6 +4,17 @@ import { useStore } from '../../lib/store';
 import { daysBetween, fmtDate, isMemberActive, today } from '../../lib/utils';
 import { Avatar, Badge, Button, Card, Field, Notice, Select, TD, TH, inputCls } from '../../components/ui';
 
+function cameraErrorText(err) {
+  const msg = String(err?.name || err?.message || err || '');
+  if (/NotAllowed|Permission|denied/i.test(msg)) {
+    return 'Izin kamera ditolak. Izinkan akses kamera di pengaturan browser, lalu coba lagi.';
+  }
+  if (/NotFound|Overconstrained|not found|no camera/i.test(msg)) {
+    return 'Kamera tidak ditemukan. Coba ganti ke kamera depan atau belakang.';
+  }
+  return 'Kamera tidak bisa dibuka. Pastikan aplikasi dibuka lewat https.';
+}
+
 export default function CheckIn() {
   const { data, lookupMember, checkIn, deleteAttendance } = useStore();
   const [code, setCode] = useState('');
@@ -11,6 +22,7 @@ export default function CheckIn() {
   const [result, setResult] = useState(null);
   const [found, setFound] = useState(null); // anggota hasil scan yang menunggu konfirmasi petugas
   const [cameraOn, setCameraOn] = useState(false);
+  const [facing, setFacing] = useState('environment');
   const [cameraStatus, setCameraStatus] = useState('');
   const [cameraError, setCameraError] = useState('');
   const containerRef = useRef(null);
@@ -71,7 +83,7 @@ export default function CheckIn() {
 
     scanner
       .start(
-        { facingMode: 'environment' },
+        { facingMode: facing },
         { fps: 10, qrbox: { width: 220, height: 220 } },
         (decoded) => {
           const now = Date.now();
@@ -90,7 +102,7 @@ export default function CheckIn() {
       .catch((err) => {
         if (cancelled) return;
         setCameraStatus('');
-        setCameraError(`Kamera tidak bisa dibuka: ${err?.message || err}`);
+        setCameraError(cameraErrorText(err));
         setCameraOn(false);
       });
 
@@ -109,7 +121,7 @@ export default function CheckIn() {
           host.remove();
         });
     };
-  }, [cameraOn]);
+  }, [cameraOn, facing]);
 
   const t = today();
   const todays = data.attendance
@@ -124,16 +136,27 @@ export default function CheckIn() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="micro">Scan kamera</p>
-              <Button
-                variant={cameraOn ? 'secondary' : 'primary'}
-                className="h-9 px-4"
-                onClick={() => {
-                  setCameraError('');
-                  setCameraOn((on) => !on);
-                }}
-              >
-                {cameraOn ? 'Matikan kamera' : 'Nyalakan kamera'}
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                {cameraOn && (
+                  <Button
+                    variant="secondary"
+                    className="h-9 px-4"
+                    onClick={() => setFacing((f) => (f === 'environment' ? 'user' : 'environment'))}
+                  >
+                    {facing === 'environment' ? 'Kamera depan' : 'Kamera belakang'}
+                  </Button>
+                )}
+                <Button
+                  variant={cameraOn ? 'secondary' : 'primary'}
+                  className="h-9 px-4"
+                  onClick={() => {
+                    setCameraError('');
+                    setCameraOn((on) => !on);
+                  }}
+                >
+                  {cameraOn ? 'Matikan kamera' : 'Nyalakan kamera'}
+                </Button>
+              </div>
             </div>
             <div
               ref={containerRef}
