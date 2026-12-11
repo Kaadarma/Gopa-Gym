@@ -268,8 +268,26 @@ def collect_recommendation_slot(state: dict, teks: str, knowledge: dict[str, str
     return jawaban
 
 
-def route_chat(teks_user: str, knowledge: dict[str, str], recommendation_state: dict | None = None) -> dict:
-    """Prediksi intent, pilih jalur, lalu buat jawaban."""
+# Kata/kondisi yang menaikkan ambang: jawab template medis, jangan kirim ke Gemini.
+MEDICALLY_SENSITIVE = re.compile(
+    r"\b(obesitas|obesitas morbid|jantung|penyakit jantung|hipertensi berat|pasca operasi|pasca-operasi|"
+    r"kanker|diabetes|stroke| epilepsi|nyeri akut|gangguan jantung)\b",
+    re.IGNORECASE,
+)
+
+TEMPLATE_MEDIS = (
+    "Untuk kondisi kesehatan yang sedang sakit atau pasca-operasi/cedera berat, saya tidak "
+    "bisa memberi rencana latihan pribadi lewat chat. Silakan konsultasi ke dokter atau "
+    "tenaga medis terlebih dahulu, lalu baru mulai latihan dengan intensitas rendah. "
+    "Kalau mau tetap bertanya soal paket/jam buka/fasilitas, saya siap bantu."
+)
+
+
+def route_chat(teks_user: str, knowledge: dict[str, str], recommendation_state: dict) -> dict:
+    """Prediksi intent, pilih jalur, lalu buat jawaban.
+
+    `recommendation_state` diisi/dikosongkan di sini (per-session di web API).
+    """
     if recommendation_state:
         jawaban = collect_recommendation_slot(recommendation_state, teks_user, knowledge)
         intent = "minta_rekomendasi"
@@ -278,6 +296,13 @@ def route_chat(teks_user: str, knowledge: dict[str, str], recommendation_state: 
             "intent": intent,
             "confidence": confidence,
             "jawaban": jawaban,
+        }
+
+    if MEDICALLY_SENSITIVE.search(teks_user):
+        return {
+            "intent": "tanya_diet_kesehatan",
+            "confidence": 1.0,
+            "jawaban": TEMPLATE_MEDIS,
         }
 
     intent, confidence = prediksi_intent(teks_user)
@@ -315,13 +340,20 @@ def route_chat(teks_user: str, knowledge: dict[str, str], recommendation_state: 
 
 
 knowledge_base = parse_knowledge_base(KB_PATH)
-recommendation_state: dict = {}
 
-while True:
-    teks_input = input("Masukkan teks untuk prediksi intent (atau ketik 'exit' untuk keluar): ")
-    if teks_input.lower() == "exit":
-        break
 
-    hasil = route_chat(teks_input, knowledge_base, recommendation_state)
-    print(f"Prediksi Intent: {hasil['intent']}, Confidence: {hasil['confidence']:.4f}")
-    print(f"Jawaban: {hasil['jawaban']}")
+def main() -> None:
+    """Loop CLI interaktif. Web API pakai `chatbot_api.py`."""
+    recommendation_state: dict = {}
+    while True:
+        teks_input = input("Masukkan teks untuk prediksi intent (atau ketik 'exit' untuk keluar): ")
+        if teks_input.lower() == "exit":
+            break
+
+        hasil = route_chat(teks_input, knowledge_base, recommendation_state)
+        print(f"Prediksi Intent: {hasil['intent']}, Confidence: {hasil['confidence']:.4f}")
+        print(f"Jawaban: {hasil['jawaban']}")
+
+
+if __name__ == "__main__":
+    main()
