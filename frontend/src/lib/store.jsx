@@ -157,7 +157,10 @@ export function StoreProvider({ children }) {
           }
           const body = { fullName: form.fullName, phone: form.phone, address: form.address };
           const req = form.id ? backend.members.update(form.id, body) : backend.members.create(body);
-          return apiCall(req);
+          return req.then(
+            (m) => refreshAll().then(() => ({ ok: true, id: m?.id ?? form.id })),
+            (err) => ({ ok: false, msg: err.message }),
+          );
         }
         const { password, ...member } = form;
         const email = (member.email || '').trim().toLowerCase();

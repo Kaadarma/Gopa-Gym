@@ -3,20 +3,14 @@ import { useStore } from '../../lib/store';
 import { addDays, currentMembership, fmtRp, initials, isMemberActive, statusOf, today } from '../../lib/utils';
 import { IconTrend } from '../../components/icons';
 
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const MIX_COLORS = ['rgb(var(--lime))', 'rgb(var(--mix-2))', 'rgb(var(--mix-3))'];
 
-const CLASSES = [
-  { time: '06:30', name: 'Strength Foundations', coach: 'Coach Raka · Studio A', taken: 18 },
-  { time: '12:00', name: 'HIIT 45', coach: 'Coach Sinta · Studio B', taken: 12 },
-  { time: '18:30', name: 'Mobility & Recovery', coach: 'Coach Bayu · Studio A', taken: 9 },
-];
-
 const STATUS = {
-  active: ['Active', 'bg-lime/[0.078] text-lime', 'bg-lime'],
-  pending: ['Pending', 'bg-pending/[0.078] text-pending', 'bg-pending'],
-  expired: ['Expired', 'bg-dim/[0.04] text-faint', 'bg-faint'],
-  none: ['Expired', 'bg-dim/[0.04] text-faint', 'bg-faint'],
+  active: ['Aktif', 'bg-lime/[0.078] text-lime', 'bg-lime'],
+  pending: ['Menunggu', 'bg-pending/[0.078] text-pending', 'bg-pending'],
+  expired: ['Kedaluwarsa', 'bg-dim/[0.04] text-faint', 'bg-faint'],
+  none: ['Belum ada', 'bg-dim/[0.04] text-faint', 'bg-faint'],
 };
 
 const pctChange = (now, before) => (before ? ((now - before) / before) * 100 : now ? 100 : 0);
@@ -31,18 +25,10 @@ function Panel({ className = '', children }) {
 function Label({ children, className = '' }) {
   return (
     <p
-      className={`text-[8.5px] font-semibold uppercase leading-[10px] tracking-[1.2px] text-faint ${className}`}
+      className={`text-[9.5px] font-semibold uppercase leading-[11px] tracking-[1.2px] text-faint ${className}`}
     >
       {children}
     </p>
-  );
-}
-
-function SampleTag() {
-  return (
-    <span className="absolute right-6 top-5 flex h-5 items-center rounded-full border border-line bg-panel px-3 text-[6.5px] font-semibold uppercase leading-none tracking-[1px] text-faint">
-      Sample data
-    </span>
   );
 }
 
@@ -61,10 +47,10 @@ function Kpi({ label, value, valueSize = 34, delta, note }) {
       <IconTrend className="absolute right-3.5 top-6 text-lime" />
       {delta && (
         <div className="absolute bottom-5 left-5 flex items-center gap-5">
-          <span className="flex h-5 items-center rounded-full bg-lime/[0.078] px-2 text-[8px] font-semibold leading-none text-lime">
+          <span className="flex h-5 items-center rounded-full bg-lime/[0.078] px-2 text-[9px] font-semibold leading-none text-lime">
             {delta}
           </span>
-          <span className="text-[8px] leading-none text-faint">{note}</span>
+          <span className="text-[9px] leading-none text-faint">{note}</span>
         </div>
       )}
     </Panel>
@@ -75,7 +61,7 @@ function StatusPill({ status }) {
   const [label, cls, dot] = STATUS[status] || STATUS.none;
   return (
     <span
-      className={`inline-flex h-5 w-fit items-center gap-[5px] rounded-full px-[10px] text-[7.5px] font-semibold leading-none ${cls}`}
+      className={`inline-flex h-5 w-fit items-center gap-[5px] rounded-full px-[10px] text-[8.5px] font-semibold leading-none ${cls}`}
     >
       <span className={`h-[5px] w-[5px] rounded-full ${dot}`} />
       {label}
@@ -133,13 +119,13 @@ export default function AdminDashboard() {
   const peak = Math.max(0, ...week.map((d) => d.count));
   const barHeight = (n) => (n > 0 ? Math.max(6, (n / Math.max(1, peak)) * 118) : 0);
 
-  const mix = data.packages.slice(0, 3).map((p, i) => {
-    const n = members.filter(
-      (m) => statusOf(data.memberships, m.id) === 'active' && current.get(m.id)?.packageId === p.id,
-    ).length;
-    return { id: p.id, name: p.name, count: n, color: MIX_COLORS[i % MIX_COLORS.length] };
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(new Date().getFullYear(), new Date().getMonth() - (5 - i), 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const value = data.transactions.filter((x) => x.paidAt.startsWith(key)).reduce((s, x) => s + x.amount, 0);
+    return { key, label: d.toLocaleDateString('id-ID', { month: 'short' }), value };
   });
-  const mixPct = (n) => (active ? Math.round((n / active) * 100) : 0);
+  const maxRevenue = Math.max(1, ...months.map((m) => m.value));
 
   const recent = [...data.attendance]
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
@@ -150,48 +136,59 @@ export default function AdminDashboard() {
     return data.packages.find((p) => p.id === pkgId)?.name ?? '—';
   };
 
-  const spotsLeft = CLASSES.reduce((s, c) => s + (20 - c.taken), 0);
+  const statusSegments = [
+    { label: 'Aktif', count: count('active'), color: MIX_COLORS[0] },
+    { label: 'Kedaluwarsa', count: count('expired'), color: MIX_COLORS[1] },
+    { label: 'Belum punya membership', count: count('none'), color: MIX_COLORS[2] },
+  ];
+  let donutAt = 0;
+  const donut = statusSegments
+    .map((s) => {
+      const from = donutAt;
+      donutAt += total ? (s.count / total) * 100 : 0;
+      return `${s.color} ${from}% ${donutAt}%`;
+    })
+    .join(', ');
 
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
-          label="Total members"
+          label="Total anggota"
           value={total.toLocaleString('en-US')}
           delta={fmtDelta(pctChange(newThis, newPrev))}
-          note="vs last month"
+          note="vs bulan lalu"
         />
         <Kpi
-          label="Active members"
+          label="Anggota aktif"
           value={active.toLocaleString('en-US')}
           delta={fmtDelta(pctChange(active, activeThen))}
-          note="of total"
+          note="dari total"
         />
         <Kpi
-          label="Check-ins today"
+          label="Check-in hari ini"
           value={checkinsOn(t).toLocaleString('en-US')}
           delta={fmtDelta(pctChange(checkinsOn(t), checkinsOn(addDays(t, -1))))}
-          note="since 00:00"
+          note="sejak 00:00"
         />
         <Kpi
-          label="Monthly revenue"
+          label="Pendapatan bulan ini"
           value={fmtRp(revenueMonth)}
           valueSize={30}
           delta={fmtDelta(pctChange(revenueMonth, revenuePrev))}
-          note="recurring"
+          note="vs bulan lalu"
         />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.926fr)_minmax(0,1fr)]">
         <Panel className="h-[300px] px-6 pt-[18px]">
-          <Label>Check-ins this week</Label>
-          <SampleTag />
+          <Label>Check-in minggu ini</Label>
           <div className="mt-[6px] flex items-baseline gap-[11px]">
             <p className="font-display text-[30px] leading-[30px] text-text">
               {weekTotal.toLocaleString('en-US')}
             </p>
-            <p className="text-[8px] font-semibold leading-none text-lime">
-              {fmtDelta(pctChange(weekTotal, weekPrev))} vs last week
+            <p className="text-[9px] font-semibold leading-none text-lime">
+              {fmtDelta(pctChange(weekTotal, weekPrev))} vs minggu lalu
             </p>
           </div>
 
@@ -217,7 +214,7 @@ export default function AdminDashboard() {
               {week.map((d) => (
                 <p
                   key={d.date}
-                  className={`w-[46px] text-center text-[7px] leading-none tracking-[0.8px] ${
+                  className={`w-[46px] text-center text-[8.5px] leading-none tracking-[0.8px] ${
                     d.count > 0 && d.count === peak ? 'text-lime' : 'text-faint'
                   }`}
                 >
@@ -229,58 +226,38 @@ export default function AdminDashboard() {
         </Panel>
 
         <Panel className="h-[300px] px-6 pt-[18px]">
-          <Label>Membership mix</Label>
-          <SampleTag />
-          <div className="mt-2 flex items-baseline gap-[9px]">
-            <p className="font-display text-[30px] leading-[30px] text-text">
-              {active.toLocaleString('en-US')}
-            </p>
-            <p className="text-[8.5px] leading-none text-faint">active members</p>
-          </div>
-
-          <div className="mt-[30px] flex h-3 gap-[2px]">
-            {mix.map((m) => (
-              <span
-                key={m.id}
-                className="rounded-md"
-                style={{ background: m.color, flexGrow: m.count, flexBasis: 0 }}
-              />
-            ))}
-          </div>
-
-          <div className="mt-5 space-y-[13px]">
-            {mix.map((m) => (
-              <div key={m.id} className="flex items-center gap-2">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: m.color }} />
-                <div>
-                  <p className="text-[10px] leading-[12px] text-text">{m.name}</p>
-                  <p className="mt-1 text-[7.5px] leading-[9px] text-faint">{mixPct(m.count)}% of members</p>
-                </div>
-                <p className="ml-auto font-display text-[14px] leading-[14px] text-text">{m.count}</p>
+          <Label>Pendapatan 6 bulan</Label>
+          <div className="absolute inset-x-6 bottom-[30px] top-[52px] flex items-end gap-3">
+            {months.map((m) => (
+              <div key={m.key} className="flex h-full flex-1 flex-col justify-end gap-2">
+                <p className="truncate text-center text-[9px] text-muted">
+                  {m.value ? Math.round(m.value / 1000).toLocaleString('id-ID') + 'rb' : ''}
+                </p>
+                <div
+                  className={`rounded-t-md ${m.key === month ? 'bg-lime' : 'bg-bar'}`}
+                  style={{ height: m.value ? Math.max(4, (m.value / maxRevenue) * 180) : 0 }}
+                />
+                <p className="text-center text-[9px] tracking-[0.8px] text-faint">{m.label}</p>
               </div>
             ))}
           </div>
-
-          <p className="absolute bottom-[30px] left-6 text-[8px] leading-[10px] text-faint">
-            {total ? Math.round((active / total) * 100) : 0}% of members have an active plan
-          </p>
         </Panel>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.926fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto">
           <Panel className="h-[300px] min-w-[676px]">
-            <Label className="absolute left-6 top-[18px]">Recent check-ins</Label>
+            <Label className="absolute left-6 top-[18px]">Check-in terbaru</Label>
             <Link
               to="/admin/attendance"
-              className="absolute right-6 top-[18px] text-[8.5px] font-semibold leading-none text-lime"
+              className="absolute right-6 top-[18px] text-[9.5px] font-semibold leading-none text-lime"
             >
-              View all&nbsp;&nbsp;→
+              Lihat semua&nbsp;&nbsp;→
             </Link>
 
             <div className="absolute inset-x-6 top-[52px] grid grid-cols-[276px_170px_120px_1fr] items-center">
-              {['Member', 'Plan', 'Time', 'Status'].map((h) => (
-                <p key={h} className="text-[7px] font-semibold uppercase leading-none tracking-[1px] text-faint">
+              {['Anggota', 'Paket', 'Waktu', 'Status'].map((h) => (
+                <p key={h} className="text-[8.5px] font-semibold uppercase leading-none tracking-[1px] text-faint">
                   {h}
                 </p>
               ))}
@@ -289,7 +266,7 @@ export default function AdminDashboard() {
 
             <div className="absolute inset-x-6 top-[79px]">
               {recent.length === 0 && (
-                <p className="py-6 text-[9.5px] text-faint">No check-ins yet.</p>
+                <p className="py-6 text-[10.5px] text-faint">Belum ada check-in.</p>
               )}
               {recent.map((a) => {
                 const m = data.members.find((x) => x.id === a.memberId);
@@ -300,13 +277,13 @@ export default function AdminDashboard() {
                     className="grid h-[42px] grid-cols-[276px_170px_120px_1fr] items-center"
                   >
                     <div className="flex items-center gap-[10px] pr-4">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-chip text-[7.5px] font-semibold text-text">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-chip text-[8.5px] font-semibold text-text">
                         {initials(m?.fullName ?? '?')}
                       </span>
-                      <span className="truncate text-[9.5px] font-medium text-text">{m?.fullName ?? '—'}</span>
+                      <span className="truncate text-[10.5px] font-medium text-text">{m?.fullName ?? '—'}</span>
                     </div>
-                    <p className="truncate pr-4 text-[9px] text-muted">{m ? planOf(m.id) : '—'}</p>
-                    <p className="text-[9px] text-muted">{a.time.slice(0, 5)}</p>
+                    <p className="truncate pr-4 text-[10px] text-muted">{m ? planOf(m.id) : '—'}</p>
+                    <p className="text-[10px] text-muted">{a.time.slice(0, 5)}</p>
                     <StatusPill status={status} />
                   </div>
                 );
@@ -316,41 +293,24 @@ export default function AdminDashboard() {
         </div>
 
         <Panel className="h-[300px] px-6 pt-[18px]">
-          <Label>Today's classes</Label>
-          <Link
-            to="/admin/packages"
-            className="absolute right-6 top-[18px] text-[8.5px] font-semibold leading-none text-lime"
-          >
-            Manage&nbsp;&nbsp;→
-          </Link>
-
-          <div className="mt-[26px] space-y-[14px]">
-            {CLASSES.map((c) => (
-              <div key={c.time}>
-                <div className="flex items-start">
-                  <p className="w-9 shrink-0 font-display text-[16px] leading-[16px] text-lime">{c.time}</p>
-                  <div className="-mt-[2px] ml-[26px]">
-                    <p className="text-[10px] leading-[12px] text-text">{c.name}</p>
-                    <p className="mt-[6px] text-[8px] leading-[10px] text-faint">{c.coach}</p>
-                  </div>
-                  <p className="ml-auto text-[8px] leading-[10px] text-muted">{c.taken} / 20</p>
-                </div>
-                <div className="mt-[22px] h-[2px] w-full bg-dim/[0.06]">
-                  <div className="h-[2px] bg-lime" style={{ width: `${(c.taken / 20) * 100}%` }} />
-                </div>
+          <Label>Status membership</Label>
+          <div className="mt-6 flex items-center gap-7">
+            <div className="relative h-[120px] w-[120px] shrink-0 rounded-full" style={{ background: total ? `conic-gradient(${donut})` : 'rgb(var(--chip))' }}>
+              <div className="absolute inset-[22px] flex flex-col items-center justify-center rounded-full bg-secondary">
+                <p className="font-display text-[22px] leading-none text-text">{total.toLocaleString('en-US')}</p>
+                <p className="mt-1 text-[8.5px] uppercase tracking-[1px] text-faint">anggota</p>
               </div>
-            ))}
+            </div>
+            <div className="min-w-0 flex-1 space-y-[14px]">
+              {statusSegments.map((s) => (
+                <div key={s.label} className="flex items-center gap-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <p className="truncate text-[11px] text-text">{s.label}</p>
+                  <p className="ml-auto font-display text-[15px] leading-[15px] text-text">{s.count}</p>
+                </div>
+              ))}
+            </div>
           </div>
-
-          <p className="absolute bottom-[44px] left-6 text-[8px] leading-[10px] text-faint">
-            {spotsLeft} spots left across today's classes
-          </p>
-          <Link
-            to="/admin/packages"
-            className="absolute bottom-[34px] right-6 flex h-7 w-28 items-center justify-center rounded-full bg-lime font-condensed text-[11px] font-bold uppercase leading-none tracking-[1px] text-ink"
-          >
-            Schedule
-          </Link>
         </Panel>
       </div>
     </div>
