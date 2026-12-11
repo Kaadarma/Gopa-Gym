@@ -18,7 +18,9 @@ const fmtDelta = (n) => `${n >= 0 ? '+' : ''}${(Number.isFinite(n) ? n : 0).toFi
 
 function Panel({ className = '', children }) {
   return (
-    <section className={`relative rounded-[14px] border border-hairline bg-secondary ${className}`}>{children}</section>
+    <section className={`relative rounded-[14px] border border-hairline bg-secondary p-5 sm:p-6 ${className}`}>
+      {children}
+    </section>
   );
 }
 
@@ -35,7 +37,7 @@ function Label({ children, className = '' }) {
 function Kpi({ label, value, valueSize = 34, delta, note }) {
   return (
     <Panel className="h-[128px]">
-      <div className="px-5 pt-4">
+      <div>
         <Label>{label}</Label>
         <p
           className="mt-2 truncate pr-10 font-display leading-none text-text"
@@ -61,7 +63,7 @@ function StatusPill({ status }) {
   const [label, cls, dot] = STATUS[status] || STATUS.none;
   return (
     <span
-      className={`inline-flex h-5 w-fit items-center gap-[5px] rounded-full px-[10px] text-[8.5px] font-semibold leading-none ${cls}`}
+      className={`inline-flex h-5 w-fit items-center gap-[5px] whitespace-nowrap rounded-full px-[10px] text-[8.5px] font-semibold leading-none ${cls}`}
     >
       <span className={`h-[5px] w-[5px] rounded-full ${dot}`} />
       {label}
@@ -150,6 +152,18 @@ export default function AdminDashboard() {
     })
     .join(', ');
 
+  const checkins = recent.map((a) => {
+    const m = data.members.find((x) => x.id === a.memberId);
+    return {
+      id: a.id,
+      member: m,
+      name: m?.fullName ?? '—',
+      plan: m ? planOf(m.id) : '—',
+      time: a.time.slice(0, 5),
+      status: m ? statusOf(data.memberships, m.id) : 'none',
+    };
+  });
+
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -181,9 +195,9 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.926fr)_minmax(0,1fr)]">
-        <Panel className="h-[300px] px-6 pt-[18px]">
+        <Panel className="xl:h-[300px]">
           <Label>Check-in minggu ini</Label>
-          <div className="mt-[6px] flex items-baseline gap-[11px]">
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="font-display text-[30px] leading-[30px] text-text">
               {weekTotal.toLocaleString('en-US')}
             </p>
@@ -192,51 +206,41 @@ export default function AdminDashboard() {
             </p>
           </div>
 
-          <div className="absolute inset-x-6 top-[110px]">
-            <div className="relative h-[140px]">
-              <span className="absolute inset-x-0 top-0 h-px bg-dim/[0.06]" />
-              <span className="absolute inset-x-0 top-[35px] h-px bg-dim/[0.04]" />
-              <span className="absolute inset-x-0 top-[70px] h-px bg-dim/[0.04]" />
-              <span className="absolute inset-x-0 top-[105px] h-px bg-dim/[0.04]" />
-              <span className="absolute inset-x-0 bottom-0 h-px bg-dim/[0.12]" />
-              <div className="absolute inset-0 flex items-end justify-between">
-                {week.map((d) => (
-                  <div key={d.date} className="flex h-full w-[46px] items-end">
-                    <div
-                      className={`w-[46px] rounded-md ${d.count > 0 && d.count === peak ? 'bg-lime' : 'bg-bar'}`}
-                      style={{ height: barHeight(d.count) }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-2 flex justify-between">
-              {week.map((d) => (
+          <div className="mt-6 grid grid-cols-7 gap-2 sm:gap-3">
+            {week.map((d) => (
+              <div key={d.date} className="flex flex-col items-center gap-2">
+                <div className="flex h-[120px] w-full items-end">
+                  <div
+                    className={`w-full rounded-md ${d.count > 0 && d.count === peak ? 'bg-lime' : 'bg-bar'}`}
+                    style={{ height: barHeight(d.count) }}
+                  />
+                </div>
                 <p
-                  key={d.date}
-                  className={`w-[46px] text-center text-[8.5px] leading-none tracking-[0.8px] ${
+                  className={`text-center text-[8.5px] leading-none tracking-[0.8px] ${
                     d.count > 0 && d.count === peak ? 'text-lime' : 'text-faint'
                   }`}
                 >
                   {d.label}
                 </p>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </Panel>
 
-        <Panel className="h-[300px] px-6 pt-[18px]">
+        <Panel className="xl:h-[300px]">
           <Label>Pendapatan 6 bulan</Label>
-          <div className="absolute inset-x-6 bottom-[30px] top-[52px] flex items-end gap-3">
+          <div className="mt-6 grid grid-cols-6 gap-2 sm:gap-3">
             {months.map((m) => (
-              <div key={m.key} className="flex h-full flex-1 flex-col justify-end gap-2">
-                <p className="truncate text-center text-[9px] text-muted">
+              <div key={m.key} className="flex flex-col items-center gap-2">
+                <p className="h-3 truncate text-center text-[9px] text-muted">
                   {m.value ? Math.round(m.value / 1000).toLocaleString('id-ID') + 'rb' : ''}
                 </p>
-                <div
-                  className={`rounded-t-md ${m.key === month ? 'bg-lime' : 'bg-bar'}`}
-                  style={{ height: m.value ? Math.max(4, (m.value / maxRevenue) * 180) : 0 }}
-                />
+                <div className="flex h-[150px] w-full items-end">
+                  <div
+                    className={`w-full rounded-t-md ${m.key === month ? 'bg-lime' : 'bg-bar'}`}
+                    style={{ height: m.value ? Math.max(4, (m.value / maxRevenue) * 150) : 0 }}
+                  />
+                </div>
                 <p className="text-center text-[9px] tracking-[0.8px] text-faint">{m.label}</p>
               </div>
             ))}
@@ -245,54 +249,73 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.926fr)_minmax(0,1fr)]">
-        <div className="overflow-x-auto">
-          <Panel className="h-[300px] min-w-[676px]">
-            <Label className="absolute left-6 top-[18px]">Check-in terbaru</Label>
-            <Link
-              to="/admin/attendance"
-              className="absolute right-6 top-[18px] text-[9.5px] font-semibold leading-none text-lime"
-            >
+        <Panel className="xl:h-[300px]">
+          <div className="flex items-center justify-between gap-4">
+            <Label>Check-in terbaru</Label>
+            <Link to="/admin/attendance" className="text-[9.5px] font-semibold leading-none text-lime">
               Lihat semua&nbsp;&nbsp;→
             </Link>
+          </div>
 
-            <div className="absolute inset-x-6 top-[52px] grid grid-cols-[276px_170px_120px_1fr] items-center">
-              {['Anggota', 'Paket', 'Waktu', 'Status'].map((h) => (
-                <p key={h} className="text-[8.5px] font-semibold uppercase leading-none tracking-[1px] text-faint">
-                  {h}
-                </p>
-              ))}
+          {checkins.length === 0 && <p className="mt-6 text-[10.5px] text-faint">Belum ada check-in.</p>}
+
+          <ul className="mt-4 space-y-3 md:hidden">
+            {checkins.map((c) => (
+              <li key={c.id} className="flex items-center gap-3 border-t border-hairline pt-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-chip text-[8.5px] font-semibold text-text">
+                  {initials(c.member?.fullName ?? '?')}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[10.5px] font-medium text-text">{c.name}</p>
+                  <p className="truncate text-[10px] text-muted">
+                    {c.plan} · {c.time}
+                  </p>
+                </div>
+                <StatusPill status={c.status} />
+              </li>
+            ))}
+          </ul>
+
+          {checkins.length > 0 && (
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[480px]">
+                <thead>
+                  <tr>
+                    {['Anggota', 'Paket', 'Waktu', 'Status'].map((h) => (
+                      <th
+                        key={h}
+                        className="pb-3 text-left text-[8.5px] font-semibold uppercase leading-none tracking-[1px] text-faint"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {checkins.map((c) => (
+                    <tr key={c.id} className="border-t border-hairline">
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-chip text-[8.5px] font-semibold text-text">
+                            {initials(c.member?.fullName ?? '?')}
+                          </span>
+                          <span className="truncate text-[10.5px] font-medium text-text">{c.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-[10px] text-muted">{c.plan}</td>
+                      <td className="py-3 pr-4 text-[10px] text-muted">{c.time}</td>
+                      <td className="py-3">
+                        <StatusPill status={c.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="absolute inset-x-6 top-[68px] h-px bg-dim/[0.06]" />
+          )}
+        </Panel>
 
-            <div className="absolute inset-x-6 top-[79px]">
-              {recent.length === 0 && (
-                <p className="py-6 text-[10.5px] text-faint">Belum ada check-in.</p>
-              )}
-              {recent.map((a) => {
-                const m = data.members.find((x) => x.id === a.memberId);
-                const status = m ? statusOf(data.memberships, m.id) : 'none';
-                return (
-                  <div
-                    key={a.id}
-                    className="grid h-[42px] grid-cols-[276px_170px_120px_1fr] items-center"
-                  >
-                    <div className="flex items-center gap-[10px] pr-4">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-chip text-[8.5px] font-semibold text-text">
-                        {initials(m?.fullName ?? '?')}
-                      </span>
-                      <span className="truncate text-[10.5px] font-medium text-text">{m?.fullName ?? '—'}</span>
-                    </div>
-                    <p className="truncate pr-4 text-[10px] text-muted">{m ? planOf(m.id) : '—'}</p>
-                    <p className="text-[10px] text-muted">{a.time.slice(0, 5)}</p>
-                    <StatusPill status={status} />
-                  </div>
-                );
-              })}
-            </div>
-          </Panel>
-        </div>
-
-        <Panel className="h-[300px] px-6 pt-[18px]">
+        <Panel className="xl:h-[300px]">
           <Label>Status membership</Label>
           <div className="mt-6 flex items-center gap-7">
             <div className="relative h-[120px] w-[120px] shrink-0 rounded-full" style={{ background: total ? `conic-gradient(${donut})` : 'rgb(var(--chip))' }}>

@@ -133,6 +133,7 @@ export function AdminLayout() {
   const memberCount = data.members.filter(isMemberActive).length.toLocaleString('en-US');
   const roleLabel = 'Administrator';
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -153,12 +154,31 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-base">
-      <aside className="sticky top-0 flex h-screen w-[260px] shrink-0 flex-col border-r border-hairline bg-panel">
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[260px] shrink-0 flex-col border-r border-hairline bg-panel transition-transform lg:sticky lg:top-0 lg:translate-x-0 ${
+          navOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         <div className="px-6 pt-6">
           <Brand className="h-11" />
         </div>
 
-        <nav className="mt-[42px] flex-1 overflow-y-auto px-4">
+        <div className="mt-[42px] px-4">
+          <button
+            type="button"
+            onClick={() => {
+              setNavOpen(false);
+              if (window.history.state?.idx > 0) navigate(-1);
+              else navigate('/admin');
+            }}
+            className="flex h-10 w-full items-center gap-[11px] rounded-lg pl-[13px] pr-3 text-[11.5px] font-medium text-muted transition hover:text-text"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Kembali</span>
+          </button>
+        </div>
+
+        <nav onClick={() => setNavOpen(false)} className="mt-4 flex-1 overflow-y-auto px-4">
           {groups.map((group, index) => (
             <div key={group.name} className={index === 0 ? '' : 'mt-4'}>
               <p className="px-2 text-[8px] font-semibold uppercase leading-none tracking-[1.4px] text-faint">
@@ -197,11 +217,25 @@ export function AdminLayout() {
         </div>
       </aside>
 
+      {navOpen && (
+        <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" />
+      )}
+
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-[72px] shrink-0 items-center gap-4 border-b border-hairline px-4 sm:px-8">
+          <button
+            type="button"
+            onClick={() => setNavOpen(true)}
+            aria-label="Buka menu"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-secondary text-muted transition hover:text-text lg:hidden"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
           <div className="min-w-0">
             <h1 className="truncate font-condensed text-[24px] font-bold leading-[29px] text-text">{title}</h1>
-            <p className="text-[9.5px] leading-[11px] text-faint">{clock}</p>
+            <p className="truncate text-[9.5px] leading-[11px] text-faint">{clock}</p>
           </div>
 
           <div className="ml-auto flex items-center gap-4">
