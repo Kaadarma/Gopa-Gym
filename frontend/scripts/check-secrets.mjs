@@ -9,8 +9,8 @@ const root = run(['rev-parse', '--show-toplevel']).trim();
 const files = run(['ls-files'], root).trim().split('\n').filter(Boolean);
 const trackedEnv = files.filter((f) => /(^|\/)\.env/.test(f) && !/\.example$/.test(f));
 
-const assignRe = /(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|smtp[_-]?pass|private[_-]?key)[a-z0-9_]*\s*[:=]\s*(?:['"`]([^'"`]{4,})['"`]|([^\s,;)}\]"'`]{4,}))/i;
-const placeholderRe = /^(?:change[-_ ]?me|your[-_ ]?|x{3,}|placeholder|demo|example|test|dummy|none|null|undefined|todo|local[-_ ]?dev|not[-_ ]?a[-_ ]?secret|\$\{|\{\{|<|process\.env|env\.|import\.meta|await\b|[\w$]+(?:\.[\w$]+)+|[-_a-z0-9]+-(?:key|token)$)/i;
+const assignRe = /((password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|smtp[_-]?pass|private[_-]?key)[a-z0-9_]*)\s*[:=]\s*(?:['"`]([^'"`]{4,})['"`]|([^\s,;)}\]"'`]{4,}))/i;
+const placeholderRe = /^(?:change[-_ ]?me|your[-_ ]?|x{3,}|placeholder|demo|example|test|dummy|none|null|undefined|todo|local[-_ ]?dev|not[-_ ]?a[-_ ]?secret|\$\{|\{\{|<|process\.env|env\.|import\.meta|await\b|[\w$]+(?:\.[\w$]+)+|[-_a-z0-9]+-(?:key|token)$|[A-Z][A-Z0-9]*_[A-Z0-9_]*$)/;
 const skipRe = /(\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|pdf|zip|gz|map)$|^frontend\/scripts\/check-secrets\.mjs$|^\.githooks\/pre-commit$)/i;
 
 const hits = [];
@@ -28,9 +28,10 @@ for (const file of files) {
     if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
     const m = assignRe.exec(line);
     if (!m) return;
-    const value = m[2] || m[3];
+    const value = m[3] || m[4];
     if (/\s/.test(value)) return;
     if (/^[\w$.]+\(/.test(value)) return;
+    if (m[1] && value.toLowerCase() === m[1].toLowerCase()) return;
     if (placeholderRe.test(value)) return;
     hits.push(`${file}:${i + 1}: ${line.trim()}`);
   });
