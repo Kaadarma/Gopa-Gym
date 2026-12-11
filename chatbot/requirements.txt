@@ -1,4 +1,7 @@
 transformers>=4.45
 torch>=2.2
-google-genai>=1.0
+google-genai==3.3.0
 python-dotenv>=1.0
+huggingface-hub>=0.23
+fastapi>=0.115
+uvicorn[standard]>=0.30
