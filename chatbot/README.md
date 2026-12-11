@@ -1,14 +1,15 @@
-# Chatbot Gopa Gym (CLI)
+# Chatbot Gopa Gym (CLI + API)
 
 Layanan chat asisten virtual Gopa Gym. Jalur: teks user → klasifikasi intent (IndoBERT) →
 routing → jawaban dari template / Gemini + knowledge base. Satu pesan = satu intent.
 
-## Menjalankan
+## Menjalankan (CLI)
+
+Jalankan di conda env `ml-dl` (Python 3.11), dari folder `chatbot/`:
 
 ```bash
 pip install -r requirements.txt
-
-# Buat .env (lihat .env.example / tabel di bawah)
+# isi .env dulu (tabel di bawah)
 python chatbot.py
 ```
 
@@ -17,12 +18,15 @@ interactive loop: ketik pesan, jawab, ketik `exit` untuk keluar.
 
 ## Konfigurasi
 
-File `.env` di folder ini:
+File `.env` di folder ini (tidak ikut commit):
 
-| Variabel          | Wajib | Keterangan                                    |
-|-------------------|-------|-----------------------------------------------|
+| Variabel          | Wajib | Keterangan                                      |
+|-------------------|-------|-------------------------------------------------|
 | `GEMINI_API_KEY`  | ya    | API key Google AI Studio untuk generasi jawaban |
-| `GEMINI_MODEL_ID` | tidak | Default `gemini-3.5-flash-lite` saat ini       |
+| `GEMINI_MODEL_ID` | tidak | Default `gemini-3.5-flash-lite`                 |
+
+Tanpa `GEMINI_API_KEY`, intent knowledge base tetap diklasifikasi tapi jawabannya
+diganti pesan "konfigurasi belum tersedia", bukan error.
 
 ## Model intent
 
@@ -33,14 +37,16 @@ Satu-satunya model inferensi: **IndoBERT fine-tuned** (base `indobenchmark/indob
 models/Transformers/indobert_intent/
 ```
 
-Dihasilkan dengan menjalankan notebook `intent.ipynb` dari awal sampai akhir. Notebook
-menyimpan model + tokenizer ke folder di atas pakai `trainer.save_model()` / `tokenizer.save_pretrained()`.
+Dihasilkan dengan menjalankan `intent.ipynb` dari atas ke bawah. Notebook menyimpan
+model + tokenizer pakai `trainer.save_model()` / `tokenizer.save_pretrained()`.
+Folder `models/` (~3,3 GB) tidak ikut commit; kalau kosong, hasilkan ulang lewat notebook.
 
-Data latih: `data/intent/` (5 file `.xlsx` + 1 `.csv`). Notebook menggabungkan 5 file
-(bukan 6 — `Dataset Intent Gopa Gym (14 Intent - Variasi & Typo).xlsx` tidak ikut),
-membuang 496 baris duplikat → 10.205 baris, split 80/20 stratified (`random_state=42`).
+Data latih: `data/intent/` (5 file `.xlsx` + 1 `.csv`). Notebook menggabungkan **5 file**
+— 4 `.xlsx` + `gopa_gym_intent_dataset_batch7_2100.csv`; `Dataset Intent Gopa Gym
+(14 Intent - Variasi & Typo).xlsx` tidak ikut. Duplikat `teks` dibuang (496 baris),
+split 80/20 stratified (`random_state=42`), lalu 10% data latih disisihkan untuk validasi.
 
-Hasil evaluasi holdout (2.041 baris test):
+Hasil evaluasi test (2.041 baris):
 
 | Model                  | Accuracy | Macro F1 |
 |------------------------|----------|----------|
@@ -51,31 +57,32 @@ Hasil evaluasi holdout (2.041 baris test):
 | TF-IDF + LogisticReg   | 0.9402   | 0.9405   |
 
 IndoBERT dipilih meski LinearSVC setara: IndoBERT memakai teks mentah, jadi ejaan,
-typo, dan kapitalisasi tetap utuh. Data hasil merge masih banyak duplikat antar file,
-angka di atas bukan jaminan di trafik nyata. Arsitektur final cuma IndoBERT — SVC hanya
-baseline di notebook, tidak dipakai `chatbot.py`.
+typo, dan kapitalisasi tetap utuh. Baseline TF-IDF tidak dipakai `chatbot.py`; artefaknya
+`models/intent_model_svc.joblib` hanya hasil notebook.
 
-IndoBERT fine-tune config (`intent.ipynb`): lr `2e-5`, batch `16`, 5 epoch,
+Fine-tune config (`intent.ipynb`): lr `2e-5`, batch `16`, 5 epoch,
 `metric_for_best_model=eval_f1_macro`, `load_best_model_at_end=True`, seed 42.
 
 ## Knowledge base
 
 `gopa_gym_knowledge_base.md`. Tiap section diawali header `# Intent: <nama_intent>`
 dan berisi jawaban/fakta untuk intent tersebut. 14 section sesuai label model.
-`chatbot.py` mem-parsenya jadi mapping `intent → konteks`.
+`chatbot.py` mem-parsenya jadi mapping `intent → konteks` (backslash di nama header dibuang).
 
 ## Alur jawaban (`route_chat`)
 
-1. Jika sesi rekomendasi aktif → isi slot (lihat bawah).
-2. Prediksi intent + confidence dari IndoBERT.
-3. `confidence < 0.5` → jawaban default berisi pilihan topik.
-4. Intent `sapaan` / `di_luar_topik` / `keluhan` → template statis.
-5. Intent `minta_rekomendasi` → mulai slot filling.
-6. Intent knowledge base (11 intent: `cek_membership`, `daftar_member`,
+1. Sesi rekomendasi aktif → isi slot (lihat bawah).
+2. Guardrail medis (`jantung`, `pasca operasi`, `kanker`, dst.) → template anjuran
+   konsultasi dokter, Gemini tidak dipanggil.
+3. Prediksi intent + confidence dari IndoBERT.
+4. `confidence < 0.5` → jawaban default berisi pilihan topik.
+5. Intent `sapaan` / `di_luar_topik` / `keluhan` → template statis.
+6. Intent `minta_rekomendasi` → mulai slot filling.
+7. Intent knowledge base (10 intent: `cek_membership`, `daftar_member`,
    `info_fasilitas`, `info_harga_paket`, `info_lokasi_jam_buka`, `info_member_wanita`,
    `info_suplemen`, `jam_ramai`, `perpanjang_member`, `tanya_diet_kesehatan`) →
-   konteks section KB dikirim ke Gemini, jawab hanya dari konteks.
-7. Intent lain → jawaban default.
+   konteks section KB dikirim ke Gemini; jawab hanya dari konteks.
+8. Intent lain → jawaban default.
 
 Slot filling `minta_rekomendasi` — 6 slot berurutan: `tinggi_cm` (100–250),
 `berat_kg` (30–300), `usia` (10–100), `frekuensi_minggu` (1–7), `tujuan` (bebas),
@@ -83,33 +90,58 @@ Slot filling `minta_rekomendasi` — 6 slot berurutan: `tinggi_cm` (100–250),
 lengkap, BMI dihitung di kode, data + konteks KB `minta_rekomendasi` dikirim ke
 Gemini untuk menyusun program latihan.
 
-## Roadmap API (untuk frontend)
+## API (FastAPI)
 
-Frontend saat ini (`frontend/src/lib/chatbot.js`) masih keyword matcher statis.
-Saat chatbot ini dijadikan service, rencananya satu endpoint, mis. `POST /chat/message`:
+Butuh dependensi tambahan yang belum ada di `requirements.txt`:
 
-1. Terima `message` (+ `session_id` untuk slot filling).
-2. Validasi: kosong / terlalu panjang → balasan standar.
-3. Guardrail: kata terlarang medis/diet ekstrem → template aman, arah ke pelatih.
-4. Prediksi intent (logika `route_chat`) → `intent` + `confidence`.
-5. `confidence < 0.5` → fallback menu tombol.
-6. Route per intent (sama dengan alur CLI di atas).
-7. Gemini hanya menulis ulang data dari KB; fallback template kalau kena limit.
-8. Log tiap pesan: intent, confidence, jalur (bahan retraining).
+```bash
+pip install fastapi uvicorn
+uvicorn chatbot_api:app --host 0.0.0.0 --port 8000 --reload
+```
 
-Belum diputus: payload endpoint, auth, penyimpanan session, deployment.
+Endpoint:
+
+```
+GET  /health   -> {"status": "ok"}
+POST /chat     -> {"session_id", "intent", "confidence", "jawaban"}
+# docs interaktif: http://127.0.0.1:8000/docs
+```
+
+Payload: `{"message": "harga paket?", "session_id": "opsional"}`. `session_id`
+dipakai untuk alur slot filling rekomendasi (disimpan di memori proses, TTL 30
+menit); kirim yang sama di setiap turn. Batas pesan 500 karakter; kosong/kepanjangan
+dibalas template, bukan error 4xx. CORS default semua origin, batasi lewat
+`CHATBOT_CORS_ORIGINS` (dipisah koma).
+
+## Integrasi frontend
+
+Frontend masih pakai keyword matcher statis di `frontend/src/lib/chatbot.js`.
+Saat disambungkan ke service ini: kirim `message` + `session_id` ke `POST /chat`,
+tampilkan `jawaban`, simpan `session_id` per percakapan. Auth, penyimpanan session
+multi-worker, dan deployment belum diputuskan.
+
+## Pitfall data
+
+- Dataset intent punya **duplikat antar file**; notebook membuang 496 baris `teks`
+  duplikat sebelum split. Angka akurasi di atas belum tentu tercermin di trafik nyata.
+- Beberapa cell **me-reload file** (`data/Preprocess/*.csv`) alih-alih memakai variabel
+  di memori, jadi urutan eksekusi berpengaruh. Kalau hasil export terlihat janggal,
+  jalankan notebook dari cell pertama, bukan per cell.
+- `intent.ipynb` disimpan beserta output; rerun penuh mengubah ratusan baris
+  (`execution_count` + progress bar). Commit hanya kalau ada perubahan source.
 
 ## Struktur folder
 
 ```
-chatbot.py                          # CLI + router (satu-satunya kode production)
+chatbot.py                          # CLI + router
+chatbot_api.py                      # HTTP API (FastAPI), import `chatbot`
 intent.ipynb                        # Training IndoBERT + baseline TF-IDF
-rekomendasi_model.ipynb             # Training model rekomendasi (eksperimen, chatbot.py pakai Gemini)
+rekomendasi_model.ipynb             # Training model rekomendasi (eksperimen; chatbot.py pakai Gemini)
+gopa_gym_knowledge_base.md          # Knowledge base 14 intent
+requirements.txt
 data/intent/                        # Dataset intent (5 xlsx + 1 csv)
 data/Preprocess/                    # Hasil antara notebook (EDA + clean)
 data/rekomendasi/                   # Dataset rekomendasi (notebook)
-gopa_gym_knowledge_base.md          # Knowledge base 14 intent
-requirements.txt
-.env                                # Tidak ikut commit (lihat .gitignore)
-models/                             # Artefak model, tidak ikut commit
+.env                                # Tidak ikut commit
+models/                             # Artefak model (~3,3 GB), tidak ikut commit
 ```
