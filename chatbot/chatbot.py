@@ -17,7 +17,30 @@ KB_PATH = Path("gopa_gym_knowledge_base.md")
 
 
 # Muat model fine-tuned dan tokenizer dari folder hasil training.
-MODEL_DIR = Path("models/Transformers/indobert_intent")
+# Folder lokal models/Transformers/indobert_intent, atau repo HF saat deploy
+# (Railway build men-download model lewat snapshot_download -> local_dir ini).
+MODEL_DIR = Path(os.getenv("MODEL_DIR", "models/Transformers/indobert_intent"))
+
+# Model bisa ada di lokal, atau di repo HF: HF_MODEL_REPO. Kalau kedua path
+# kosong, fallback ke repo HF. Pakai HF_TOKEN kalau repo private.
+HF_MODEL_REPO = os.getenv("HF_MODEL_REPO", "")
+HF_TOKEN = os.getenv("HF_TOKEN", "")
+
+if not MODEL_DIR.exists() and HF_MODEL_REPO:
+    from huggingface_hub import snapshot_download
+
+    MODEL_DIR = Path(
+        snapshot_download(
+            HF_MODEL_REPO,
+            local_dir=MODEL_DIR,
+            token=HF_TOKEN or None,
+        )
+    )
+
+if not MODEL_DIR.exists():
+    raise SystemExit(
+        f"Model tidak ditemukan di {MODEL_DIR}. Set MODEL_DIR atau HF_MODEL_REPO."
+    )
 
 indobert_tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
 indobert_model = AutoModelForSequenceClassification.from_pretrained(MODEL_DIR)
