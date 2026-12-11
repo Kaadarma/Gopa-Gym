@@ -6,3 +6,6 @@ dist/
 .DS_Store
 
 .vite/
+
+chatbot/data/rekomendasi
+chatbot/rekomendasi_model.ipynb
