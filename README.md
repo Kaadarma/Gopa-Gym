@@ -10,7 +10,7 @@ backend/    REST API (Express + Prisma)
 .github/    pipeline CI
 ```
 
-Kontrak API antara frontend dan backend ada di [backend/docs/api-contract.md](backend/docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md).
+Kontrak API antara frontend dan backend ada di [docs/api-contract.md](docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md).
 
 ## Prasyarat
 
