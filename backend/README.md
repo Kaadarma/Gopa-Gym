@@ -53,7 +53,7 @@ The server runs at `http://localhost:3000`. Verify it by calling `GET /api/v1/he
 
 ## Database
 
-The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml`.
+The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.dbml`.
 
 | Task | Command |
 |---|---|
@@ -62,7 +62,7 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `docs/erd.dbml
 | Fill the database with dummy data (safe to run again) | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
 
-The seed adds an `admin` account, the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, the daily visit and water prices, and the gym's five supplements with their real prices (the water price is still a sample). It never contains real member data. Prices the owner has already changed are kept.
+The seed adds an `admin` account, the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). The same prices also go into the old manual recap tables until those are dropped. It never contains real member data. Prices an admin has already changed are kept.
 
 The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
 
@@ -80,17 +80,22 @@ src/
 ├── db.js                     # The shared Prisma Client
 ├── errors.js                 # ClientError (400) and NotFoundError (404)
 ├── middlewares/
-│   ├── auth.js               # Role check (owner, staff); login itself comes later
+│   ├── auth.js               # Role check (admin, member); login itself comes later
 │   ├── errorHandler.js       # Turns every error into a JSON response
 │   └── validate.js           # Joi body validation with Indonesian messages
 ├── routes/
 │   ├── index.js              # Routes under /api/v1
+│   ├── checkins.routes.js
+│   ├── members.routes.js
+│   ├── memberships.routes.js
 │   ├── packages.routes.js
 │   ├── pengaturanTarif.routes.js
 │   ├── produkSuplemen.routes.js
 │   └── rekapShift.routes.js
+├── services/
+│   └── membership.js         # Active, expired or none: one rule shared with check-in
 └── utils/
-    └── date.js               # Today's date in WITA
+    └── date.js               # Dates in WITA
 ```
 
 New folders (such as `controllers/`) are added only when a feature needs them.
@@ -115,7 +120,7 @@ All endpoints are prefixed with `/api/v1` and return JSON in one of three shapes
 
 ## API Endpoints
 
-The full contract with the frontend, including planned endpoints, is in [docs/api-contract.md](docs/api-contract.md).
+The full contract with the frontend, including planned endpoints, is in [docs/api-contract.md](../docs/api-contract.md).
 
 | Method | Path | Description |
 |---|---|---|
@@ -125,8 +130,21 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
 | PUT | `/api/v1/packages/:id` | Update a package, same body as POST plus optional `isActive` |
 | DELETE | `/api/v1/packages/:id` | Deactivate a package (kept for membership history) |
+| GET | `/api/v1/members` | List members. `?search=` for name, code or phone, `?active=true` for active ones |
+| GET | `/api/v1/members/:id` | Get one member with their membership status |
+| POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, `photoUrl` |
+| PUT | `/api/v1/members/:id` | Edit a member, plus optional `isActive` |
+| DELETE | `/api/v1/members/:id` | Deactivate a member (kept for payment and check-in history) |
+| POST | `/api/v1/memberships` | Activate or renew a membership, saved with its payment |
+| GET | `/api/v1/members/:id/memberships` | Membership history of a member, newest first |
+| GET | `/api/v1/members/:id/membership-status` | `active`, `expired` or `none`, used before check-in |
+| POST | `/api/v1/checkins/lookup` | Find a member by `qrValue` or `memberId` and say whether they can check in. Saves nothing |
+| POST | `/api/v1/checkins` | Save a check-in, at most once a day per member |
+| GET | `/api/v1/checkins` | Check-ins of one day, `?date=YYYY-MM-DD`, default today |
+| GET | `/api/v1/members/:id/checkins` | Check-in history of a member, newest first |
+| DELETE | `/api/v1/checkins/:id` | Remove a check-in saved by mistake |
 
-The package endpoints are not protected yet. Admin and owner access will be added together with authentication.
+The package endpoints are not protected yet. Admin access will be added together with authentication.
 
 ### Shift recap
 

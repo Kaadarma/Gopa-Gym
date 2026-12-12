@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, downloadCsv, fmtDate, fmtRp, isMemberActive, today } from '../../lib/utils';
-import { Button, Card, Field, Select, TD, TH, inputCls } from '../../components/ui';
+import { isApiConfigured } from '../../lib/api';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, downloadCsv, fmtDate, fmtRp, today } from '../../lib/utils';
+import { Button, Card, Field, Notice, Select, TD, TH, inputCls } from '../../components/ui';
 
-const EMPTY = { memberId: '', amount: '', method: 'cash', date: today(), note: '' };
+const EMPTY = { amount: '', method: 'cash', date: today(), note: '' };
 
 export default function Transactions() {
   const { data, addTransaction } = useStore();
@@ -13,7 +14,7 @@ export default function Transactions() {
 
   const validate = () => {
     const e = {};
-    if (!form.memberId) e.memberId = 'Pilih anggota.';
+    if (!form.note.trim()) e.note = 'Keterangan wajib diisi.';
     if (form.amount === '') e.amount = 'Nominal wajib diisi.';
     else if (!Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0)
       e.amount = 'Nominal harus lebih dari 0.';
@@ -28,7 +29,7 @@ export default function Transactions() {
     setSaved(false);
     if (Object.keys(e).length) return;
     addTransaction({
-      memberId: Number(form.memberId),
+      memberId: null,
       amount: Number(form.amount),
       method: form.method,
       paidAt: form.date,
@@ -38,7 +39,7 @@ export default function Transactions() {
     setSaved(true);
   };
 
-  const memberName = (id) => data.members.find((m) => m.id === id)?.fullName ?? '-';
+  const memberName = (id) => (id == null ? 'Umum' : data.members.find((m) => m.id === id)?.fullName ?? '-');
   const rows = [...data.transactions].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const total = rows.reduce((s, x) => s + x.amount, 0);
 
@@ -52,17 +53,17 @@ export default function Transactions() {
     <>
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
-          <p className="micro">Transaksi baru</p>
+          <p className="micro">Pemasukan lain</p>
+          <p className="mt-2 text-xs text-muted">
+            Pembayaran membership sudah dicatat otomatis dari halaman Members. Form ini hanya untuk pemasukan di luar membership.
+          </p>
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
-            <Field label="Anggota" error={errors.memberId}>
-              <Select
-                value={form.memberId}
-                onChange={(v) => setForm({ ...form, memberId: v })}
-                searchable
-                options={[
-                  { value: '', label: 'Pilih anggota' },
-                  ...data.members.filter(isMemberActive).map((m) => ({ value: String(m.id), label: `${m.fullName} (${m.memberCode})` })),
-                ]}
+            <Field label="Keterangan" error={errors.note}>
+              <input
+                className={inputCls}
+                placeholder="Contoh: minuman, pass harian"
+                value={form.note}
+                onChange={(e) => setForm({ ...form, note: e.target.value })}
               />
             </Field>
             <Field label="Nominal (Rp)" error={errors.amount}>
@@ -80,12 +81,12 @@ export default function Transactions() {
                 <input type="date" className={inputCls} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </Field>
             </div>
-            <Field label="Catatan (opsional)">
-              <input className={inputCls} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </Field>
-            {saved && <p className="text-sm text-lime">Transaksi berhasil disimpan.</p>}
+            {isApiConfigured() && (
+              <Notice ok={false}>Mode server belum menyimpan pemasukan lain. Data hanya tersimpan di browser ini.</Notice>
+            )}
+            {saved && <p className="text-sm text-lime">Pemasukan berhasil dicatat.</p>}
             <Button type="submit" className="w-full">
-              Simpan transaksi
+              Simpan pemasukan
             </Button>
           </form>
         </Card>

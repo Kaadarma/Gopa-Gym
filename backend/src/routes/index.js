@@ -1,6 +1,6 @@
 const express = require('express')
 
-// Semua endpoint, udah otomatis pakai /api/v1
+// Endpoint di sini otomatis pakai /api/v1
 const router = express.Router()
 
 router.get('/health', (req, res) => {
@@ -8,5 +8,8 @@ router.get('/health', (req, res) => {
 })
 
 router.use('/packages', require('./packages.routes'))
+router.use('/members', require('./members.routes'))
+router.use(require('./memberships.routes'))
+router.use(require('./checkins.routes'))
 
 module.exports = router

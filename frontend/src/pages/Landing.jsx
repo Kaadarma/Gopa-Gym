@@ -31,6 +31,7 @@ const NAV = [
   ['About us', '#commitment'],
   ['Membership', '#membership'],
   ['Facilities', '#facilities'],
+  ['Location', '#location'],
   ['Contact us', '#footer'],
 ];
 
@@ -391,6 +392,35 @@ export default function Landing() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section id="location" className="mx-auto max-w-7xl px-6 py-24">
+        <Eyebrow>Location</Eyebrow>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <h2 data-reveal className="font-display text-[40px] uppercase sm:text-section-lg">
+            Find us in Manggis
+          </h2>
+          <p data-reveal className="max-w-sm text-muted">
+            {config.gym.address}
+          </p>
+        </div>
+        <div data-reveal className="mt-12 overflow-hidden rounded-2xl border border-border">
+          <iframe
+            title="Lokasi Gopa Gym"
+            src={`https://www.google.com/maps?q=${config.gym.lat},${config.gym.lng}&z=17&output=embed`}
+            className="h-96 w-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
+        <a
+          href={`https://www.google.com/maps?q=${config.gym.lat},${config.gym.lng}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-6 inline-block text-sm font-semibold uppercase tracking-wider text-lime"
+        >
+          Open in Google Maps →
+        </a>
       </section>
 
       <footer id="footer" className="border-t border-border bg-base px-6 py-10">

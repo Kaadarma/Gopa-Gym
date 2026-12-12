@@ -1,28 +1,11 @@
 import { useStore } from '../../lib/store';
-import { addDays, fmtRp, isMemberActive, today } from '../../lib/utils';
+import { fmtRp, isMemberActive, today } from '../../lib/utils';
 import { Card, Stat } from '../../components/ui';
 
 export default function Analytics() {
   const { data } = useStore();
   const t = today();
   const members = data.members.filter(isMemberActive);
-
-  const base = new Date();
-  base.setDate(1);
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(base.getFullYear(), base.getMonth() - (5 - i), 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const value = data.transactions.filter((x) => x.paidAt.startsWith(key)).reduce((s, x) => s + x.amount, 0);
-    return { key, label: d.toLocaleDateString('id-ID', { month: 'short' }), value };
-  });
-  const maxRevenue = Math.max(1, ...months.map((m) => m.value));
-
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(t, i - 6);
-    const label = new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short' });
-    return { date, label, value: data.attendance.filter((a) => a.date === date).length };
-  });
-  const maxCheckin = Math.max(1, ...days.map((d) => d.value));
 
   const statusCount = { active: 0, expired: 0, none: 0 };
   members.forEach((m) => {
@@ -53,60 +36,7 @@ export default function Analytics() {
         <Stat label="Membership aktif" value={statusCount.active} hint={`${Math.round((statusCount.active / totalMembers) * 100)}% dari anggota`} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card>
-          <p className="micro">Pendapatan 6 bulan terakhir</p>
-          <div className="mt-6 flex h-56 items-end gap-3">
-            {months.map((m) => (
-              <div key={m.key} className="flex h-full flex-1 flex-col justify-end gap-2">
-                <p className="truncate text-center text-[10px] text-muted">{m.value ? fmtRp(m.value).replace('Rp ', '') : ''}</p>
-                <div
-                  className="rounded-t-md bg-lime/80"
-                  style={{ height: `${(m.value / maxRevenue) * 100}%`, minHeight: m.value ? 4 : 0 }}
-                />
-                <p className="text-center text-xs text-muted">{m.label}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card>
-          <p className="micro">Check-in 7 hari terakhir</p>
-          <div className="mt-6 flex h-56 items-end gap-3">
-            {days.map((d) => (
-              <div key={d.date} className="flex h-full flex-1 flex-col justify-end gap-2">
-                <p className="text-center text-[11px] text-muted">{d.value}</p>
-                <div
-                  className={`rounded-t-md ${d.date === t ? 'bg-lime' : 'bg-dim/15'}`}
-                  style={{ height: `${(d.value / maxCheckin) * 100}%`, minHeight: d.value ? 4 : 0 }}
-                />
-                <p className="text-center text-xs text-muted">{d.label}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card>
-          <p className="micro">Komposisi status</p>
-          <div className="mt-5 space-y-4">
-            {[
-              ['Aktif', statusCount.active, 'bg-lime'],
-              ['Kedaluwarsa', statusCount.expired, 'bg-muted/60'],
-              ['Belum ada membership', statusCount.none, 'bg-dim/20'],
-            ].map(([label, n, color]) => (
-              <div key={label}>
-                <div className="flex justify-between text-sm">
-                  <span>{label}</span>
-                  <span className="text-muted">{n}</span>
-                </div>
-                <div className="mt-2 h-2 rounded-full bg-dim/5">
-                  <div className={`h-full rounded-full ${color}`} style={{ width: `${(n / totalMembers) * 100}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
+      <div className="mt-4">
         <Card>
           <p className="micro">Paket terlaris</p>
           <ul className="mt-5 divide-y divide-border">

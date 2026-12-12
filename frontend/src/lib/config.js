@@ -3,13 +3,17 @@ const env = import.meta.env;
 export const config = {
   appName: env.VITE_APP_NAME || 'Gopa Gym',
   gym: {
-    address: env.VITE_GYM_ADDRESS || 'Jl. Bypass Ngurah Rai No.88, Karangasem',
+    address: env.VITE_GYM_ADDRESS || 'Jl. Raya Buitan (Jalan Raya Manggis), Desa Manggis, Kec. Manggis, Kabupaten Karangasem, Bali 80871',
+    lat: -8.4976668,
+    lng: 115.5326976,
     email: env.VITE_GYM_EMAIL || 'hello@gopagym.id',
     phone: env.VITE_GYM_PHONE || '+62 812 3456 7890',
     hours: env.VITE_GYM_HOURS || '06.00 - 22.00 WIB',
   },
   // Alamat backend tanpa garis miring di akhir. Kosong = pakai data lokal (localStorage).
   apiUrl: (env.VITE_API_URL || '').trim().replace(/\/+$/, ''),
+  // Sementara sampai login backend ada. Dibutuhkan sebagai staffId saat aktivasi dan check-in.
+  staffId: (env.VITE_STAFF_ID || '').trim(),
   maxPhotoKb: Number(env.VITE_MAX_PHOTO_KB) || 500,
   showDemoAccounts: env.VITE_SHOW_DEMO_ACCOUNTS !== 'false',
 };

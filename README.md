@@ -11,7 +11,7 @@ chatbot/    layanan chat asisten virtual (Python, IndoBERT + Gemini)
 .github/    pipeline CI
 ```
 
-Kontrak API antara frontend dan backend ada di [backend/docs/api-contract.md](backend/docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md), sedangkan detail chatbot ada di [chatbot/README.md](chatbot/README.md).
+Kontrak API antara frontend dan backend ada di [docs/api-contract.md](docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md), sedangkan detail chatbot ada di [chatbot/README.md](chatbot/README.md).
 
 ## Prasyarat
 

@@ -5,4 +5,9 @@ const todayWita = () => new Date(new Date().toLocaleDateString('en-CA', { timeZo
 
 const addDays = (date, n) => new Date(date.getTime() + n * DAY)
 
-module.exports = { todayWita, addDays }
+const daysBetween = (from, to) => Math.round((to.getTime() - from.getTime()) / DAY)
+
+// Kolom DATE dikirim ke frontend sebagai YYYY-MM-DD, bukan timestamp
+const toDateOnly = (date) => date.toISOString().slice(0, 10)
+
+module.exports = { todayWita, addDays, daysBetween, toDateOnly }

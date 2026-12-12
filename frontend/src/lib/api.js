@@ -98,4 +98,28 @@ export const api = {
     // Backend menonaktifkan paket (tidak menghapus). Untuk mengaktifkan lagi pakai update({ isActive: true }).
     deactivate: (id) => request(`/packages/${id}`, { method: 'DELETE' }),
   },
+
+  members: {
+    list: async ({ search, active, signal } = {}) =>
+      (await request('/members', { query: { search, active: active ? 'true' : undefined }, signal })).members,
+    get: async (id) => (await request(`/members/${id}`)).member,
+    create: async (body) => (await request('/members', { method: 'POST', body })).member,
+    update: async (id, body) => (await request(`/members/${id}`, { method: 'PUT', body })).member,
+    // Backend menonaktifkan member (tidak menghapus). Untuk mengaktifkan lagi pakai update({ ..., isActive: true }).
+    deactivate: (id) => request(`/members/${id}`, { method: 'DELETE' }),
+    memberships: async (id) => (await request(`/members/${id}/memberships`)).memberships,
+    membershipStatus: (id) => request(`/members/${id}/membership-status`),
+  },
+
+  memberships: {
+    activate: async (body) => (await request('/memberships', { method: 'POST', body })).membership,
+  },
+
+  checkins: {
+    lookup: (body) => request('/checkins/lookup', { method: 'POST', body }),
+    create: async (body) => (await request('/checkins', { method: 'POST', body })).checkin,
+    // Tanpa date, backend memakai hari ini (WITA).
+    listByDate: async (date) => (await request('/checkins', { query: { date } })).checkins,
+    remove: (id) => request(`/checkins/${id}`, { method: 'DELETE' }),
+  },
 };

@@ -15,6 +15,8 @@ const messages = {
   'array.base': '{#label} harus berupa daftar',
   'array.unique': '{#label} tidak boleh berisi produk yang sama dua kali',
   'object.base': '{#label} harus berupa objek',
+  'string.guid': '{#label} tidak valid',
+  'string.pattern.base': '{#label} harus berformat YYYY-MM-DD',
 }
 
 // Field yang gak ada di schema dibuang, biar gak bisa nyelipin kolom lain

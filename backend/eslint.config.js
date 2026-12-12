@@ -1,4 +1,4 @@
-// Style guide: JavaScript Standard Style (via neostandard).
+// Style guide-nya JavaScript Standard Style lewat neostandard
 const neostandard = require('neostandard')
 
 module.exports = neostandard({
