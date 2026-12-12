@@ -1,22 +1,25 @@
 # Gopa Gym
 
-Aplikasi membership Gopa Gym: frontend (React 18 + Vite 5 + Tailwind CSS 3) dan backend (Express 5 + Prisma + PostgreSQL di Supabase).
+Aplikasi membership Gopa Gym: frontend (React 18 + Vite 5 + Tailwind CSS 3), backend (Express 5 + Prisma + PostgreSQL di Supabase), dan chatbot (Python + IndoBERT + Gemini) sebagai layanan terpisah.
 
 ## Struktur folder
 
 ```
 frontend/   aplikasi web (React + Vite)
 backend/    REST API (Express + Prisma)
+chatbot/    layanan chat asisten virtual (Python, IndoBERT + Gemini)
 .github/    pipeline CI
 ```
 
-Kontrak API antara frontend dan backend ada di [backend/docs/api-contract.md](backend/docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md).
+Kontrak API antara frontend dan backend ada di [backend/docs/api-contract.md](backend/docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md), sedangkan detail chatbot ada di [chatbot/README.md](chatbot/README.md).
 
 ## Prasyarat
 
 - Node.js 22 untuk backend, Node.js 20 untuk frontend (sesuai CI)
 - npm
+- Python 3.11 untuk chatbot (conda env `ml-dl`), hanya jika mengerjakan bagian chatbot
 - Akun Supabase, hanya jika ingin menjalankan backend dengan database
+- API key Google AI Studio (`GEMINI_API_KEY`) dan token Hugging Face, hanya untuk chatbot
 
 ## Frontend
 
@@ -67,6 +70,29 @@ Semua perintah dijalankan di folder `backend/`.
 
 Jika `/api/v1/packages` mengembalikan error 500 dengan pesan `client password must be a string`, berarti `.env` belum diisi atau `DATABASE_URL` kosong.
 
+## Chatbot
+
+Layanan chat asisten virtual yang berdiri sendiri (bukan bagian dari backend Express), dipakai frontend lewat HTTP. Alurnya: teks user → klasifikasi intent dengan IndoBERT → guardrail medis → jawaban dari template statis, knowledge base (lewat Gemini), atau slot filling rekomendasi program latihan.
+
+```bash
+cd chatbot
+pip install -r requirements.txt      # Python 3.11
+uvicorn chatbot_api:app --port 8000  # API, butuh GEMINI_API_KEY + akses model
+python chatbot.py                    # CLI untuk coba-coba lokal
+```
+
+Endpoint utama:
+
+```
+GET  /health   -> {"status": "ok"}
+POST /chat     -> {"session_id", "intent", "confidence", "jawaban"}
+# payload: {"message": "harga paket?", "session_id": "opsional"}
+```
+
+Model IndoBERT tidak ikut repo (`.gitignore`): di lokal diambil dari `models/Transformers/indobert_intent/`, di deploy dari Hugging Face (`CHATBOT_MODEL_NAME`, repo private perlu `HF_TOKEN`). Deploy produksi memakai Railway lewat `chatbot/Procfile` (Nixpacks), bukan Docker.
+
+Detail teknis (routing, 14 intent, slot filling, konfigurasi env, deploy, troubleshooting) ada di [chatbot/README.md](chatbot/README.md).
+
 ## CI/CD
 
 Pipeline ada di `.github/workflows/ci.yml` dan berjalan di GitHub Actions. Ada dua job: `verify` untuk frontend dan `verify-backend` untuk backend.
@@ -98,6 +124,7 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
 - Tidak ada tahap deploy. Hasil build hanya tersedia sebagai artifact di GitHub Actions.
 - Tidak ada test otomatis. Belum ada script `test` di `frontend/package.json` maupun `backend/package.json`.
 - Migrasi dan seed database tidak dijalankan di CI, karena butuh database Supabase.
+- Chatbot tidak punya job CI (tidak ada lint/test Python); verifikasi masih manual dengan menjalankan `/health` dan `/chat`.
 
 ### Job `verify-backend` (ubuntu-latest, timeout 10 menit)
 
