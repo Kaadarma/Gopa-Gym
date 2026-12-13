@@ -56,7 +56,7 @@ const main = async () => {
   const admin = await prisma.user.upsert({
     where: { username: 'admin' },
     update: { passwordHash },
-    create: { name: 'Admin Gopa Gym', username: 'admin', role: 'admin', passwordHash },
+    create: { name: 'Admin Gopa Gym', username: 'admin', email: 'admin@example.com', role: 'admin', passwordHash },
   })
 
   for (const pkg of packages) {

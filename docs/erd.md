@@ -31,3 +31,5 @@ The recaps per day, month and year have no table of their own. They are calculat
 ## Being Removed
 
 `rekap_shift`, `rekap_shift_suplemen`, `pengaturan_tarif` and `produk_suplemen` come from the manual end-of-shift form. They are still in the database and are dropped once the cashier endpoints replace them.
+
+`users.username` is no longer used, since login uses `email`. It is dropped in a later cleanup.

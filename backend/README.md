@@ -8,6 +8,7 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
 - Node.js (>= 22)
 - Express 5
 - helmet (security headers) and cors
+- bcryptjs and jsonwebtoken for login
 - PostgreSQL on Supabase, accessed through Prisma ORM 7
 
 ## Environment Setup
@@ -27,9 +28,10 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
    | `CORS_ORIGIN` | Frontend origins allowed to call the API, comma-separated. Leave empty in development to allow all origins | empty |
    | `DATABASE_URL` | Supabase pooled connection (port 6543), used by the app | required |
    | `DIRECT_URL` | Supabase direct connection (port 5432), used by migrations | required |
-   | `SEED_ADMIN_PASSWORD` | Password for the dummy `admin` account created by the seed | required for seeding |
+   | `SEED_ADMIN_PASSWORD` | Password for the dummy admin account (`admin@example.com`) created by the seed | required for seeding |
+   | `JWT_SECRET` | Secret key that signs login tokens. Use a long random text | required |
 
-   Both database URLs are in the Supabase dashboard under **Connect → ORMs → Prisma**.
+   Both database URLs are in the Supabase dashboard under **Connect → ORMs → Prisma**. To make a `JWT_SECRET`, run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 3. Apply the database migrations:
 
@@ -62,7 +64,7 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.d
 | Fill the database with dummy data (safe to run again) | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
 
-The seed adds an `admin` account, the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). The same prices also go into the old manual recap tables until those are dropped. It never contains real member data. Prices an admin has already changed are kept.
+The seed adds an admin account (`admin@example.com`), the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). The same prices also go into the old manual recap tables until those are dropped. It never contains real member data. Prices an admin has already changed are kept.
 
 The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
 
@@ -80,11 +82,12 @@ src/
 ├── db.js                     # The shared Prisma Client
 ├── errors.js                 # ClientError (400) and NotFoundError (404)
 ├── middlewares/
-│   ├── auth.js               # Role check (admin, member); login itself comes later
+│   ├── auth.js               # Role check (admin, member); reading the login token comes later
 │   ├── errorHandler.js       # Turns every error into a JSON response
 │   └── validate.js           # Joi body validation with Indonesian messages
 ├── routes/
 │   ├── index.js              # Routes under /api/v1
+│   ├── auth.routes.js
 │   ├── checkins.routes.js
 │   ├── members.routes.js
 │   ├── memberships.routes.js
@@ -128,6 +131,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/v1/health` | Check that the server is running |
+| POST | `/api/v1/auth/login` | Log in with `email` and `password`. Returns an access token valid for one day and the user |
 | GET | `/api/v1/packages` | List all packages. Add `?active=true` to list only packages on sale |
 | GET | `/api/v1/packages/:id` | Get one package |
 | POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
@@ -156,7 +160,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/sales/:id/void` | Void a sale with a `reason`. The sale is kept and marked as voided |
 | GET | `/api/v1/transactions` | Membership payments and sales of one day, newest first. `?date=YYYY-MM-DD`, default today |
 
-The `/api/v1` endpoints are not protected yet. Admin access will be added together with authentication.
+The other `/api/v1` endpoints are not protected yet: login works, but no endpoint requires its token yet.
 
 ### Shift recap
 
@@ -171,7 +175,7 @@ These follow the shift recap specification, so their paths have no `/v1` and the
 | PUT | `/api/produk-suplemen/:id` | Owner only. Update a supplement, plus optional `is_active` |
 | POST | `/api/rekap-shift` | Save an end-of-shift recap. Prices come from the database and are copied into the recap |
 
-Owner-only endpoints return `401` until login is built, because the role is read from the logged-in user.
+Owner-only endpoints always return `401` for now, since no endpoint reads the login token yet.
 
 ## Testing with Postman
 
