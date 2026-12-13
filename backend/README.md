@@ -90,8 +90,11 @@ src/
 │   ├── memberships.routes.js
 │   ├── packages.routes.js
 │   ├── pengaturanTarif.routes.js
+│   ├── products.routes.js
 │   ├── produkSuplemen.routes.js
-│   └── rekapShift.routes.js
+│   ├── rekapShift.routes.js
+│   ├── sales.routes.js
+│   └── transactions.routes.js
 ├── services/
 │   └── membership.js         # Active, expired or none: one rule shared with check-in
 └── utils/
@@ -143,8 +146,16 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/checkins` | Check-ins of one day, `?date=YYYY-MM-DD`, default today |
 | GET | `/api/v1/members/:id/checkins` | Check-in history of a member, newest first |
 | DELETE | `/api/v1/checkins/:id` | Remove a check-in saved by mistake |
+| GET | `/api/v1/products` | List all products. Add `?active=true` to list only products on sale |
+| GET | `/api/v1/products/:id` | Get one product |
+| POST | `/api/v1/products` | Create a product: `name`, `kind` (`visit` or `goods`), `price`, optional `unit` |
+| PUT | `/api/v1/products/:id` | Update a product, same body as POST plus optional `isActive` |
+| DELETE | `/api/v1/products/:id` | Deactivate a product (kept for sales history) |
+| POST | `/api/v1/sales` | Record a cashier sale: `items` (`productId`, `quantity`), `method`, optional `note`. Prices are copied from the products |
+| POST | `/api/v1/sales/:id/void` | Void a sale with a `reason`. The sale is kept and marked as voided |
+| GET | `/api/v1/transactions` | Membership payments and sales of one day, newest first. `?date=YYYY-MM-DD`, default today |
 
-The package endpoints are not protected yet. Admin access will be added together with authentication.
+The package, product, sale and transaction endpoints are not protected yet. Admin access will be added together with authentication.
 
 ### Shift recap
 
