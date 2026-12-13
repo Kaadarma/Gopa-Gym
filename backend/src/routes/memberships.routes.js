@@ -81,6 +81,9 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
   const isRenewal = latest && latest.endDate >= today
   const startDate = isRenewal ? addDays(latest.endDate, 1) : requestedStart
 
+  // Data lama dari buku: tanggal bayarnya dikira dari tanggal mulai, dan gak ikut rekap
+  const isBackfill = startDate < today
+
   // Payment dibuat sekalian biar selalu kesimpan bareng membership-nya
   const membership = await prisma.membership.create({
     data: {
@@ -97,6 +100,8 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
           method: payment.method,
           note: payment.note || null,
           receivedBy: staffId,
+          isBackfill,
+          paidAt: isBackfill ? startDate : new Date(),
         },
       },
     },

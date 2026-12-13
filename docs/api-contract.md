@@ -140,6 +140,7 @@ Rules:
 
 - The server decides the type. If the member is still active, it is a `renewal` and starts the day after the current `endDate`. Otherwise it is an `activation` that starts on `startDate` (default: today).
 - `startDate` is optional and only used for activation. It may be in the past (old members from the paper log) but not after today.
+- An activation that starts before today is old data from the paper log. Its payment's `paidAt` becomes the start date, and the recaps skip it.
 - `staffId` is the admin who records it. **Temporary:** it will be replaced by the logged-in user once login exists.
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
@@ -430,7 +431,6 @@ The CSV download is built by the frontend from these rows with its existing `dow
 ### Changes to memberships (planned)
 
 - The recorder of an activation or renewal also comes from the login token.
-- An activation with a `startDate` before today is old data from the paper log. Its payment gets `isBackfill: true` and `paidAt` becomes the start date, so the recaps skip it.
 
 ## Other Endpoints (planned, owners to confirm)
 
