@@ -191,6 +191,39 @@ Rules:
 - One check-in per member per day (WITA). There is no check-out.
 - `staffId` is temporary, like in memberships, until login is built.
 
+## Products (built)
+
+**Product object**
+
+```json
+{
+  "id": "uuid",
+  "name": "Tamu Harian",
+  "kind": "visit",
+  "unit": "orang",
+  "price": 10000,
+  "isActive": true,
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp"
+}
+```
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/products` | | `200` `data.products[]`. Add `?active=true` for products on sale only |
+| GET | `/products/:id` | | `200` `data.product` |
+| POST | `/products` | `name`, `kind`, `price`, `unit?` | `201` `data.product` |
+| PUT | `/products/:id` | same as POST, plus `isActive?` | `200` `data.product` |
+| DELETE | `/products/:id` | | `200`, sets `isActive: false` |
+
+Rules:
+
+- `name` up to 100 characters, `price` at least 1.
+- `kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water).
+- `unit` is up to 20 characters. An empty or missing `unit` is saved as `null`, meaning it is not known yet. PUT replaces the whole product, so a PUT without `unit` clears it.
+- The list shows active products first, then `visit` before `goods`, then by name.
+- Unknown or malformed `id` gives `404`. DELETE never removes the row, because old sales still point to it.
+
 ## Cashier and Recap (planned)
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
@@ -207,28 +240,13 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 | 1 | POST | `/sales/:id/void` | Void a sale |
 | 1 | POST | `/memberships/:id/void` | Void the member's latest activation or renewal |
 | 1 | GET | `/transactions?date=2026-12-08` | Every payment of one day, one row each |
-| 1 | GET | `/products` | Product list. Add `?active=true` for products on sale |
-| 1 | POST, PUT, DELETE | `/products` | Same as packages: add, edit or deactivate |
 | 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
 | 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
 | 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
 | 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
 | 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
 
-**Product object**
-
-```json
-{
-  "id": "uuid",
-  "name": "Tamu harian",
-  "kind": "visit",
-  "unit": "orang",
-  "price": 10000,
-  "isActive": true
-}
-```
-
-`kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water). `unit` is `null` when it is not known yet.
+Products for the cashier are in [Products](#products-built).
 
 ### Record a sale: `POST /sales`
 

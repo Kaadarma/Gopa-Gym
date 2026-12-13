@@ -90,6 +90,7 @@ src/
 │   ├── memberships.routes.js
 │   ├── packages.routes.js
 │   ├── pengaturanTarif.routes.js
+│   ├── products.routes.js
 │   ├── produkSuplemen.routes.js
 │   └── rekapShift.routes.js
 ├── services/
@@ -143,8 +144,13 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/checkins` | Check-ins of one day, `?date=YYYY-MM-DD`, default today |
 | GET | `/api/v1/members/:id/checkins` | Check-in history of a member, newest first |
 | DELETE | `/api/v1/checkins/:id` | Remove a check-in saved by mistake |
+| GET | `/api/v1/products` | List all products. Add `?active=true` to list only products on sale |
+| GET | `/api/v1/products/:id` | Get one product |
+| POST | `/api/v1/products` | Create a product: `name`, `kind` (`visit` or `goods`), `price`, optional `unit` |
+| PUT | `/api/v1/products/:id` | Update a product, same body as POST plus optional `isActive` |
+| DELETE | `/api/v1/products/:id` | Deactivate a product (kept for sales history) |
 
-The package endpoints are not protected yet. Admin access will be added together with authentication.
+The package and product endpoints are not protected yet. Admin access will be added together with authentication.
 
 ### Shift recap
 
