@@ -99,7 +99,7 @@ Rules:
 - `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`. `birthDate` and `joinedAt` are `YYYY-MM-DD`, `joinedAt` defaults to today.
 - `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`.
 - `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
-- `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period.
+- `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
 - `email` and `password` for the member's login account are ignored for now. They come with the login feature.
 
@@ -117,9 +117,14 @@ Rules:
   "price": 100000,
   "package": { "id": "uuid", "name": "Bulanan", "durationDays": 30 },
   "payment": { "id": "uuid", "amount": 100000, "method": "cash", "paidAt": "timestamp", "note": null },
-  "createdAt": "timestamp"
+  "createdAt": "timestamp",
+  "voidedAt": null,
+  "voidedBy": null,
+  "voidReason": null
 }
 ```
+
+`voidedAt`, `voidedBy` and `voidReason` are filled when the period is voided.
 
 ### Activate or renew: `POST /memberships`
 
@@ -135,15 +140,28 @@ Rules:
 
 - The server decides the type. If the member is still active, it is a `renewal` and starts the day after the current `endDate`. Otherwise it is an `activation` that starts on `startDate` (default: today).
 - `startDate` is optional and only used for activation. It may be in the past (old members from the paper log) but not after today.
+- An activation that starts before today is old data from the paper log. Its payment's `paidAt` becomes the start date, and the recaps skip it.
 - `staffId` is the admin who records it. **Temporary:** it will be replaced by the logged-in user once login exists.
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
 - `404` for an unknown member or package. `400` for invalid input, an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
 
+### Void a membership: `POST /memberships/:id/void`
+
+```json
+{ "reason": "Salah pilih member", "staffId": "uuid" }
+```
+
+- `reason` is required, up to 500 characters. Any admin can void any period.
+- Only the member's latest period that is not voided yet can be voided. Its payment is voided with it.
+- A voided period is never deleted. It stays in the history and in `GET /transactions`, but it no longer counts for status, check-in or the next renewal, and no recap counts it.
+- `200`, message `Membership berhasil dibatalkan`, `data.membership` with the void fields filled in.
+- `404` for an unknown membership. `400` for invalid input, an unknown staff member, a period that is not the latest (`Hanya periode terakhir yang bisa dibatalkan`), or one that is already voided (`Membership sudah dibatalkan`).
+
 ### History: `GET /members/:id/memberships`
 
-`200` `data.memberships[]`, newest first.
+`200` `data.memberships[]`, newest first. Voided periods are included, with `voidedAt` filled.
 
 ### Status: `GET /members/:id/membership-status`
 
@@ -151,7 +169,7 @@ Rules:
 { "status": "active", "daysLeft": 19, "membership": {} }
 ```
 
-`status` is `active`, `expired` or `none`. `membership` is the current period, or the last one when expired, or `null`. `daysLeft` counts to the last renewed period (`0` means today is the last day). Check-in uses the same rule on the server (`src/services/membership.js`).
+`status` is `active`, `expired` or `none`. Voided periods are skipped. `membership` is the current period, or the last one when expired, or `null`. `daysLeft` counts to the last renewed period (`0` means today is the last day). Check-in uses the same rule on the server (`src/services/membership.js`).
 
 Both member endpoints return `404` for an unknown or deleted member.
 
@@ -345,21 +363,13 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 
 | Phase | Method | Path | Use |
 |---|---|---|---|
-| 1 | POST | `/memberships/:id/void` | Void the member's latest activation or renewal |
 | 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
 | 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
 | 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
 | 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
 | 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
 
-Already built: [Products](#products-built), [Sales](#sales-built) and [Transactions](#transactions-built).
-
-### Void a membership: `POST /memberships/:id/void`
-
-Same body and rules as [voiding a sale](#void-a-sale-post-salesidvoid), plus:
-
-- Only the member's latest period can be voided, and its payment goes with it. A voided period no longer counts for status, check-in or the next renewal.
-- `400` when the membership is not the latest period.
+Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built) and [voiding a membership](#void-a-membership-post-membershipsidvoid).
 
 ### Recaps: `GET /reports/daily`, `/reports/monthly`, `/reports/yearly`
 
@@ -421,7 +431,6 @@ The CSV download is built by the frontend from these rows with its existing `dow
 ### Changes to memberships (planned)
 
 - The recorder of an activation or renewal also comes from the login token.
-- An activation with a `startDate` before today is old data from the paper log. Its payment gets `isBackfill: true` and `paidAt` becomes the start date, so the recaps skip it.
 
 ## Other Endpoints (planned, owners to confirm)
 

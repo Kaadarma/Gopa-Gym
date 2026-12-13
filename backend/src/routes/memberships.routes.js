@@ -21,6 +21,11 @@ const membershipSchema = Joi.object({
   }).required().label('Pembayaran'),
 })
 
+const voidSchema = Joi.object({
+  reason: Joi.string().trim().max(500).required().label('Alasan'),
+  staffId: Joi.string().uuid().required().label('Staf'),
+})
+
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
 
 const findMemberOrThrow = async (id) => {
@@ -69,9 +74,15 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
   }
 
   // Masih aktif berarti perpanjangan, mulai sehari setelah habis biar sisa harinya gak hangus
-  const latest = await prisma.membership.findFirst({ where: { memberId }, orderBy: { endDate: 'desc' } })
+  const latest = await prisma.membership.findFirst({
+    where: { memberId, voidedAt: null },
+    orderBy: { endDate: 'desc' },
+  })
   const isRenewal = latest && latest.endDate >= today
   const startDate = isRenewal ? addDays(latest.endDate, 1) : requestedStart
+
+  // Data lama dari buku: tanggal bayarnya dikira dari tanggal mulai, dan gak ikut rekap
+  const isBackfill = startDate < today
 
   // Payment dibuat sekalian biar selalu kesimpan bareng membership-nya
   const membership = await prisma.membership.create({
@@ -89,6 +100,8 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
           method: payment.method,
           note: payment.note || null,
           receivedBy: staffId,
+          isBackfill,
+          paidAt: isBackfill ? startDate : new Date(),
         },
       },
     },
@@ -99,6 +112,48 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
     status: 'success',
     message: membership.type === 'renewal' ? 'Membership berhasil diperpanjang' : 'Membership berhasil diaktifkan',
     data: { membership: formatMembership(membership) },
+  })
+})
+
+router.post('/memberships/:id/void', validateBody(voidSchema), async (req, res) => {
+  const { id } = req.params
+  const { reason, staffId } = req.body
+
+  const membership = isUuid(id) ? await prisma.membership.findUnique({ where: { id } }) : null
+  if (!membership) {
+    throw new NotFoundError('Membership tidak ditemukan')
+  }
+  if (membership.voidedAt) {
+    throw new ClientError('Membership sudah dibatalkan')
+  }
+
+  // Cuma periode terakhir, karena tanggal mulai perpanjangan dihitung dari periode sebelumnya
+  const latest = await prisma.membership.findFirst({
+    where: { memberId: membership.memberId, voidedAt: null },
+    orderBy: { endDate: 'desc' },
+  })
+  if (latest.id !== membership.id) {
+    throw new ClientError('Hanya periode terakhir yang bisa dibatalkan')
+  }
+
+  const staff = await prisma.user.findFirst({
+    where: { id: staffId, role: 'admin', isActive: true },
+  })
+  if (!staff) {
+    throw new ClientError('Staf tidak ditemukan')
+  }
+
+  // Pembayarannya gak diubah, ikut batal lewat periodenya
+  const voidedMembership = await prisma.membership.update({
+    where: { id },
+    data: { voidedAt: new Date(), voidedBy: staffId, voidReason: reason },
+    include: withDetails,
+  })
+
+  res.json({
+    status: 'success',
+    message: 'Membership berhasil dibatalkan',
+    data: { membership: formatMembership(voidedMembership) },
   })
 })
 

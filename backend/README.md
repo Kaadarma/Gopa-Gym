@@ -138,7 +138,8 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, `photoUrl` |
 | PUT | `/api/v1/members/:id` | Edit a member, plus optional `isActive` |
 | DELETE | `/api/v1/members/:id` | Deactivate a member (kept for payment and check-in history) |
-| POST | `/api/v1/memberships` | Activate or renew a membership, saved with its payment |
+| POST | `/api/v1/memberships` | Activate or renew a membership, saved with its payment. A start date before today marks old data from the paper log |
+| POST | `/api/v1/memberships/:id/void` | Void the member's latest period with a `reason`. The period is kept and marked as voided |
 | GET | `/api/v1/members/:id/memberships` | Membership history of a member, newest first |
 | GET | `/api/v1/members/:id/membership-status` | `active`, `expired` or `none`, used before check-in |
 | POST | `/api/v1/checkins/lookup` | Find a member by `qrValue` or `memberId` and say whether they can check in. Saves nothing |
@@ -155,7 +156,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/sales/:id/void` | Void a sale with a `reason`. The sale is kept and marked as voided |
 | GET | `/api/v1/transactions` | Membership payments and sales of one day, newest first. `?date=YYYY-MM-DD`, default today |
 
-The package, product, sale and transaction endpoints are not protected yet. Admin access will be added together with authentication.
+The `/api/v1` endpoints are not protected yet. Admin access will be added together with authentication.
 
 ### Shift recap
 
