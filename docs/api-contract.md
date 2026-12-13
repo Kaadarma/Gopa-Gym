@@ -281,9 +281,57 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 
 - `reason` is required, up to 500 characters.
 - Any admin can void any sale. The server saves who voided it and when.
-- A voided sale is never deleted. It stays in the history and in `GET /transactions` (planned), but no recap counts it.
+- A voided sale is never deleted. It stays in the history and in `GET /transactions`, but no recap counts it.
 - `200`, message `Penjualan berhasil dibatalkan`, `data.sale` with the void fields filled in.
 - `404` for an unknown sale. `400` for invalid input, an unknown staff member, or a sale that is already voided (`Penjualan sudah dibatalkan`).
+
+## Transactions (built)
+
+`GET /transactions?date=2026-12-08` lists all money received on one day: membership payments and cashier sales, newest first. `date` is a WITA date and defaults to today.
+
+```json
+{
+  "date": "2026-12-08",
+  "transactions": [
+    {
+      "type": "sale",
+      "id": "uuid",
+      "time": "timestamp",
+      "amount": 26000,
+      "method": "cash",
+      "note": null,
+      "recordedBy": { "id": "uuid", "name": "Admin" },
+      "voided": null,
+      "items": [
+        { "name": "Tamu Harian", "quantity": 2, "unitPrice": 10000, "subtotal": 20000 },
+        { "name": "Amino", "quantity": 1, "unitPrice": 6000, "subtotal": 6000 }
+      ]
+    },
+    {
+      "type": "membership",
+      "id": "uuid",
+      "time": "timestamp",
+      "amount": 100000,
+      "method": "transfer",
+      "note": null,
+      "recordedBy": { "id": "uuid", "name": "Admin" },
+      "voided": null,
+      "membership": {
+        "type": "renewal",
+        "startDate": "2026-12-08",
+        "endDate": "2027-01-06",
+        "member": { "id": "uuid", "memberCode": "GPA-0001", "fullName": "Nama Member" },
+        "package": { "id": "uuid", "name": "Bulanan" }
+      }
+    }
+  ]
+}
+```
+
+- `id` is the sale id or the membership id, the one the void endpoints take.
+- `amount` is the sale total or the membership payment.
+- `voided` is `null`, or `{ at, by: { id, name }, reason }`. Voided rows stay in the list so the history is complete.
+- `400` `Tanggal harus berformat YYYY-MM-DD` for a bad `date`.
 
 ## Cashier and Recap (planned)
 
@@ -298,14 +346,13 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 | Phase | Method | Path | Use |
 |---|---|---|---|
 | 1 | POST | `/memberships/:id/void` | Void the member's latest activation or renewal |
-| 1 | GET | `/transactions?date=2026-12-08` | Every payment of one day, one row each |
 | 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
 | 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
 | 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
 | 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
 | 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
 
-Products for the cashier are in [Products](#products-built), and recording or voiding a sale is in [Sales](#sales-built).
+Already built: [Products](#products-built), [Sales](#sales-built) and [Transactions](#transactions-built).
 
 ### Void a membership: `POST /memberships/:id/void`
 
@@ -313,10 +360,6 @@ Same body and rules as [voiding a sale](#void-a-sale-post-salesidvoid), plus:
 
 - Only the member's latest period can be voided, and its payment goes with it. A voided period no longer counts for status, check-in or the next renewal.
 - `400` when the membership is not the latest period.
-
-### Transactions: `GET /transactions?date=2026-12-08`
-
-Membership payments and sales of one day, newest first. Each row has `type` (`membership` or `sale`), `time`, the sold items or the membership, `amount`, `method`, `recordedBy { id, name }` and `voided` (`null`, or `{ at, by, reason }`).
 
 ### Recaps: `GET /reports/daily`, `/reports/monthly`, `/reports/yearly`
 
