@@ -45,8 +45,9 @@ Enum stock_movement_type {
 Table users {
   id uuid [pk, default: `gen_random_uuid()`]
   name varchar(100) [not null]
-  username varchar(50) [not null, unique]
-  password_hash varchar(255) [not null, note: 'Hilang jika tim memakai Supabase Auth']
+  username varchar(50) [not null, unique, note: 'Gak dipakai login lagi, dihapus pas beres-beres']
+  email varchar(255) [not null, unique]
+  password_hash varchar(255) [not null]
   role user_role [not null]
   is_active boolean [not null, default: true]
   created_at timestamptz [not null, default: `now()`]

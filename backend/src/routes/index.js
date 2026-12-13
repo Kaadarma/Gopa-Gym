@@ -7,6 +7,7 @@ router.get('/health', (req, res) => {
   res.json({ status: 'success', message: 'Gopa Gym API berjalan' })
 })
 
+router.use('/auth', require('./auth.routes'))
 router.use('/packages', require('./packages.routes'))
 router.use('/members', require('./members.routes'))
 router.use(require('./memberships.routes'))
