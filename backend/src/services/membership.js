@@ -16,13 +16,16 @@ const formatMembership = (m) => ({
   package: m.package,
   payment: m.payment,
   createdAt: m.createdAt,
+  voidedAt: m.voidedAt,
+  voidedBy: m.voidedBy,
+  voidReason: m.voidReason,
 })
 
 // Dipakai juga sama check-in, jadi aturan aktif/habis cukup ada di sini
 const getMembershipStatus = async (memberId) => {
   const today = todayWita()
   const memberships = await prisma.membership.findMany({
-    where: { memberId },
+    where: { memberId, voidedAt: null },
     orderBy: { endDate: 'desc' },
     include: withDetails,
   })

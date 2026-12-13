@@ -24,7 +24,14 @@ const memberSchema = Joi.object({
 
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
 
-const withLatestMembership = { memberships: { orderBy: { endDate: 'desc' }, take: 1, select: { endDate: true } } }
+const withLatestMembership = {
+  memberships: {
+    where: { voidedAt: null },
+    orderBy: { endDate: 'desc' },
+    take: 1,
+    select: { endDate: true },
+  },
+}
 
 // Status dihitung dari periode paling akhir, jadi gak perlu disimpan
 const formatMember = (m) => {
