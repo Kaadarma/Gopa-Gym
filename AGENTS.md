@@ -5,7 +5,7 @@ Folder ini monorepo berisi **tiga paket terpisah** tanpa workspace npm:
 | Paket | Tumpukan | Node/Python | Bacaan |
 |---|---|---|---|
 | `frontend/` | React 18 + Vite 5 + Tailwind 3 | Node 20 (CI) | root `README.md` |
-| `backend/` | Express 5 + Prisma 7 + PostgreSQL (Supabase) | Node >= 22 | `backend/README.md`, `backend/docs/api-contract.md` |
+| `backend/` | Express 5 + Prisma 7 + PostgreSQL (Supabase) | Node >= 22 | `backend/README.md`, `docs/api-contract.md` |
 | `chatbot/` | Python (IndoBERT + Gemini) | conda env `ml-dl`, Python 3.11 | `chatbot/README.md` |
 
 Perintah selalu dijalankan **di dalam folder paket**, tidak di root. Ada `package-lock.json` di root tanpa `package.json` — jangan sekali-kali `npm install` di root.
@@ -35,7 +35,7 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 - Dua connection string Supabase **tidak boleh ditukar**: `DATABASE_URL` (port 6543, pooler, dipakai app lewat `@prisma/adapter-pg`) dan `DIRECT_URL` (port 5432, dipakai migrasi). Ambil dari Supabase: **Connect → ORM → Prisma**.
 - `src/db.js` mengekspor **satu instance `PrismaClient`**. Jangan bikin instance baru — komentar di file itu sendiri bilang koneksinya bisa habis.
 - Hapus paket = soft delete (`isActive: false`), karena data dipakai riwayat membership.
-- Response envelope `{ status, message?, data? }`, `message` dalam Bahasa Indonesia dan aman ditampilkan ke staff. ID selalu UUID, uang integer rupiah, tanggal WITA (`src/utils/date.js`), timestamp UTC. Kontrak lengkap di `backend/docs/api-contract.md`.
+- Response envelope `{ status, message?, data? }`, `message` dalam Bahasa Indonesia dan aman ditampilkan ke staff. ID selalu UUID, uang integer rupiah, tanggal WITA (`src/utils/date.js`), timestamp UTC. Kontrak lengkap di `docs/api-contract.md`.
 - `requireRole` (`src/middlewares/auth.js`) masa ini selalu 401 karena belum ada login flow — `req.user` enggak pernah diisi.
 - Validasi body lewat Joi + `validateBody` (lihat `packages.routes.js` untuk pola).
 - Schema: `npx prisma migrate dev --name <perubahan>` lalu `npx prisma generate`. `npm install` otomatis `prisma generate` (postinstall, enggak butuh DB). Seed butuh `SEED_ADMIN_PASSWORD` dan jalankan via `npx prisma db seed` (config seed ada di `prisma.config.js`).
@@ -59,4 +59,4 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 ## Jangan diintervensi
 
 - `.harness/` adalah konfigurasi OpenCode harness (pipeline build), bukan konfigurasi aplikasi.
-- `backend/docs/erd.dbml` + `docs/shift-recap-design.md` adalah dokumen spesifikasi yang melandasi API dan schema. `docs/api-contract.md` statusnya draft v0.3, masih "waiting for review by the frontend".
+- `docs/erd.dbml` + `docs/shift-recap-design.md` adalah dokumen spesifikasi yang melandasi API dan schema. `docs/api-contract.md` statusnya draft v0.3, masih "waiting for review by the frontend".
