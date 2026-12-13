@@ -92,7 +92,8 @@ src/
 │   ├── pengaturanTarif.routes.js
 │   ├── products.routes.js
 │   ├── produkSuplemen.routes.js
-│   └── rekapShift.routes.js
+│   ├── rekapShift.routes.js
+│   └── sales.routes.js
 ├── services/
 │   └── membership.js         # Active, expired or none: one rule shared with check-in
 └── utils/
@@ -149,8 +150,10 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/products` | Create a product: `name`, `kind` (`visit` or `goods`), `price`, optional `unit` |
 | PUT | `/api/v1/products/:id` | Update a product, same body as POST plus optional `isActive` |
 | DELETE | `/api/v1/products/:id` | Deactivate a product (kept for sales history) |
+| POST | `/api/v1/sales` | Record a cashier sale: `items` (`productId`, `quantity`), `method`, optional `note`. Prices are copied from the products |
+| POST | `/api/v1/sales/:id/void` | Void a sale with a `reason`. The sale is kept and marked as voided |
 
-The package and product endpoints are not protected yet. Admin access will be added together with authentication.
+The package, product and sale endpoints are not protected yet. Admin access will be added together with authentication.
 
 ### Shift recap
 

@@ -12,5 +12,6 @@ router.use('/members', require('./members.routes'))
 router.use(require('./memberships.routes'))
 router.use(require('./checkins.routes'))
 router.use('/products', require('./products.routes'))
+router.use('/sales', require('./sales.routes'))
 
 module.exports = router

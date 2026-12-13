@@ -13,6 +13,7 @@ const messages = {
   'boolean.base': '{#label} harus true atau false',
   'any.only': '{#label} harus salah satu dari {#valids}',
   'array.base': '{#label} harus berupa daftar',
+  'array.min': '{#label} minimal {#limit} item',
   'array.unique': '{#label} tidak boleh berisi produk yang sama dua kali',
   'object.base': '{#label} harus berupa objek',
   'string.guid': '{#label} tidak valid',

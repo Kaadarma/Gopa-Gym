@@ -24,7 +24,7 @@ The recaps per day, month and year have no table of their own. They are calculat
 
 ## Not Built Yet
 
-- The cashier endpoints: sales, voiding, the transaction list and the recaps. The tables and columns are in the database, but nothing writes to them yet.
+- The rest of the cashier endpoints: voiding a membership, the transaction list and the recaps. Sales can already be recorded and voided.
 - `stock_movements`, in phase 2.
 - `chat_logs` (chatbot history) waits for the API contract with the Gen-AI side.
 

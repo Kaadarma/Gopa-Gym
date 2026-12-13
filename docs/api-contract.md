@@ -224,29 +224,31 @@ Rules:
 - The list shows active products first, then `visit` before `goods`, then by name.
 - Unknown or malformed `id` gives `404`. DELETE never removes the row, because old sales still point to it.
 
-## Cashier and Recap (planned)
+## Sales (built)
 
-Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
+One sale is one cashier transaction: daily visitors, water or supplements, one or more items.
 
-> The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
+**Sale object**
 
-- Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
-- The recorder comes from the login token (Auth, Putu Eka). Until login exists, `POST /sales` and both void endpoints take a temporary `staffId` in the body.
-- Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
+```json
+{
+  "id": "uuid",
+  "total": 26000,
+  "method": "cash",
+  "soldAt": "timestamp",
+  "recordedBy": "uuid",
+  "note": null,
+  "voidedAt": null,
+  "voidedBy": null,
+  "voidReason": null,
+  "items": [
+    { "id": "uuid", "saleId": "uuid", "productId": "uuid", "quantity": 2, "unitPrice": 10000, "subtotal": 20000 },
+    { "id": "uuid", "saleId": "uuid", "productId": "uuid", "quantity": 1, "unitPrice": 6000, "subtotal": 6000 }
+  ]
+}
+```
 
-| Phase | Method | Path | Use |
-|---|---|---|---|
-| 1 | POST | `/sales` | Record a cashier sale: daily visitors, water or supplements, one or more items |
-| 1 | POST | `/sales/:id/void` | Void a sale |
-| 1 | POST | `/memberships/:id/void` | Void the member's latest activation or renewal |
-| 1 | GET | `/transactions?date=2026-12-08` | Every payment of one day, one row each |
-| 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
-| 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
-| 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
-| 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
-| 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
-
-Products for the cashier are in [Products](#products-built).
+`voidedAt`, `voidedBy` and `voidReason` are filled when the sale is voided.
 
 ### Record a sale: `POST /sales`
 
@@ -257,24 +259,60 @@ Products for the cashier are in [Products](#products-built).
     { "productId": "uuid", "quantity": 1 }
   ],
   "method": "cash",
-  "note": ""
+  "note": "",
+  "staffId": "uuid"
 }
 ```
 
 - `quantity` is a whole number, at least 1. A product may appear once.
 - Every product must be active. The server copies its price into the item and calculates `subtotal` and `total`.
 - The server sets the time. There is no date or amount field.
-- The sale and its items are saved in one transaction.
-- `201` with `data.sale`. `400` for invalid input, an unknown product or an inactive product.
+- The sale and its items are saved together.
+- `method` is `cash`, `transfer` or `qris`. `note` is optional, up to 500 characters. An empty note is saved as `null`.
+- `staffId` is temporary, like in memberships, until login is built.
+- `201`, message `Penjualan berhasil dicatat`, `data.sale`.
+- `400` for invalid input, an unknown staff member, an unknown product (`Produk tidak ditemukan`) or an inactive product (`Produk Amino sudah tidak dijual`).
 
-### Void: `POST /sales/:id/void`, `POST /memberships/:id/void`
+### Void a sale: `POST /sales/:id/void`
 
-Body `{ "reason": "Salah pilih produk" }`. `reason` is required.
+```json
+{ "reason": "Salah input jumlah", "staffId": "uuid" }
+```
 
-- Any admin can void any row. The server saves who voided it and when.
-- For memberships, only the member's latest period can be voided, and its payment goes with it. A voided period no longer counts for status, check-in or the next renewal.
-- Voided rows stay in the history and in `GET /transactions` with `voided` filled in, but no recap counts them.
-- `200` with the voided row. `400` when the row is already voided or the membership is not the latest period.
+- `reason` is required, up to 500 characters.
+- Any admin can void any sale. The server saves who voided it and when.
+- A voided sale is never deleted. It stays in the history and in `GET /transactions` (planned), but no recap counts it.
+- `200`, message `Penjualan berhasil dibatalkan`, `data.sale` with the void fields filled in.
+- `404` for an unknown sale. `400` for invalid input, an unknown staff member, or a sale that is already voided (`Penjualan sudah dibatalkan`).
+
+## Cashier and Recap (planned)
+
+Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
+
+> The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
+
+- Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
+- The recorder comes from the login token (Auth, Putu Eka). Until login exists, both void endpoints take a temporary `staffId` in the body.
+- Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
+
+| Phase | Method | Path | Use |
+|---|---|---|---|
+| 1 | POST | `/memberships/:id/void` | Void the member's latest activation or renewal |
+| 1 | GET | `/transactions?date=2026-12-08` | Every payment of one day, one row each |
+| 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
+| 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
+| 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
+| 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
+| 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
+
+Products for the cashier are in [Products](#products-built), and recording or voiding a sale is in [Sales](#sales-built).
+
+### Void a membership: `POST /memberships/:id/void`
+
+Same body and rules as [voiding a sale](#void-a-sale-post-salesidvoid), plus:
+
+- Only the member's latest period can be voided, and its payment goes with it. A voided period no longer counts for status, check-in or the next renewal.
+- `400` when the membership is not the latest period.
 
 ### Transactions: `GET /transactions?date=2026-12-08`
 
