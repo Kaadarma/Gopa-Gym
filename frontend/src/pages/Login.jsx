@@ -25,7 +25,7 @@ export default function Login() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="flex flex-col justify-between p-10 lg:p-16">
+      <section className="hidden flex-col justify-between p-10 lg:flex lg:p-16">
         <div className="flex items-center justify-between">
           <Brand className="h-14" />
           <div className="flex items-center gap-3">
@@ -53,11 +53,11 @@ export default function Login() {
       </section>
 
       <section className="flex items-center justify-center p-6">
-        <Card className="w-full max-w-md p-8">
-          <p className="micro">Masuk</p>
-          <h2 className="mt-2 font-display text-4xl uppercase text-text">Selamat datang</h2>
+        <Card className="w-full max-w-md p-6 sm:p-8">
+          <p className="micro hidden lg:block">Masuk</p>
+          <h2 className="hidden font-display text-4xl uppercase text-text lg:mt-2 lg:block">Selamat datang</h2>
 
-          <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+          <form onSubmit={submit} className="space-y-4 lg:mt-6" noValidate>
             <Field label="Email">
               <input
                 type="email"
@@ -83,7 +83,7 @@ export default function Login() {
           </form>
 
           {config.showDemoAccounts && (
-            <div className="mt-8 border-t border-border pt-5">
+            <div className="mt-8 hidden border-t border-border pt-5 lg:block">
               <p className="micro mb-3">Akun demo</p>
               <ul className="space-y-2 text-xs text-muted">
                 {demoAccounts.map(({ label, email, password }) => (
