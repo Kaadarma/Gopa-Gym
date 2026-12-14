@@ -220,7 +220,7 @@ Catatan build:
 
 ## Integrasi frontend
 
-Frontend masih memakai keyword matcher statis di `frontend/src/lib/chatbot.js`.
+Frontend memanggil API ini lewat `frontend/src/lib/chatbotApi.js` (alamat dari `VITE_CHATBOT_URL`). Kalau variabel itu kosong, frontend memakai keyword matcher statis di `frontend/src/lib/chatbot.js` sebagai fallback.
 Saat disambungkan ke service ini: kirim `message` + `session_id` ke `POST /chat`,
 tampilkan `jawaban`, simpan `session_id` per percakapan. Auth, penyimpanan session
 multi-worker (Redis), dan pemisahan kuota Gemini belum dikerjakan.

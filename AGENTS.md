@@ -25,7 +25,7 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 
 - Data defaultnya dari **localStorage** (`src/lib/localData.js`). Kalau `VITE_API_URL` kosong, frontend berjalan tanpa backend. Saat ini hanya endpoint `/packages` yang benar-benar manggil backend — anggota, membership, transaksi, check-in masih lokal.
 - `src/lib/api.js` sengaja tetap ada walau tak terpakai tanpa `VITE_API_URL` — jangan dihapus, itu bagian dari rancangan fallback.
-- Chatbot di `src/lib/chatbot.js` adalah **keyword matcher statis**. Tidak ada hubungannya dengan `chatbot/` (service Python). Jangan disamakan.
+- Chatbot di `src/lib/chatbot.js` adalah **keyword matcher statis**, dan tetap jadi fallback. Panggilan ke `chatbot/` (service Python) ada di `src/lib/chatbotApi.js`, lewat `VITE_CHATBOT_URL`. Jangan campur keduanya dalam satu file.
 - Khusus frontend, isi `.env` dengan variabel awalan `VITE_` saja (`VITE_API_URL`, `VITE_DEMO_MEMBER_EMAIL`, dst). Pakai `.env.local` supaya tidak ter-commit.
 
 ## Backend

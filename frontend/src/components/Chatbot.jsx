@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { QUICK_REPLIES, ask, reply } from '../lib/chatbot';
+import { QUICK_REPLIES, reply } from '../lib/chatbot';
+import { ask } from '../lib/chatbotApi';
 
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
