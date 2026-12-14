@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { StoreProvider } from './lib/store.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
+import { ToastProvider } from './components/ui.jsx';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -11,7 +12,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <BrowserRouter>
         <StoreProvider>
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </StoreProvider>
       </BrowserRouter>
     </ThemeProvider>

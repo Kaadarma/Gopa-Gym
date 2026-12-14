@@ -11,29 +11,84 @@ import { Brand } from '../components/Layout';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const TIER_FEATURES = [
-  ['Gym floor access', 'Locker room', 'Fitness assessment', '1 guest pass'],
-  ['All group classes', 'Sauna & shower', '2 guest passes', 'Monthly PT session'],
-  ['24/7 access', 'All classes + sauna', '4 PT sessions', 'Recovery zone'],
+const FACILITY_IMAGES = [
+  '/images/facility-strength.jpg',
+  '/images/facility-cardio.jpg',
+  '/images/facility-weights.jpg',
+  '/images/facility-recovery.jpg',
 ];
 
-const FACILITIES = [
-  { img: '/images/facility-strength.jpg', label: 'Strength zone' },
-  { img: '/images/facility-cardio.jpg', label: 'Cardio & conditioning' },
-  { img: '/images/facility-weights.jpg', label: 'Free weights' },
-  { img: '/images/facility-recovery.jpg', label: 'Recovery' },
-];
-
-const MARQUEE = ['Fitness tips', 'Workout accessories', 'Nutrition guidance', 'Strength programs'];
-
-const NAV = [
-  ['Home', '#top'],
-  ['About us', '#commitment'],
-  ['Membership', '#membership'],
-  ['Facilities', '#facilities'],
-  ['Location', '#location'],
-  ['Contact us', '#footer'],
-];
+const t = {
+  nav: [
+    ['Beranda', '#top'],
+    ['Tentang kami', '#commitment'],
+    ['Membership', '#membership'],
+    ['Fasilitas', '#facilities'],
+    ['Lokasi', '#location'],
+    ['Kontak', '#footer'],
+  ],
+  login: 'Masuk',
+  getStarted: 'Mulai',
+  heroEyebrow: 'Gopa Gym — Klub Fitness Premium',
+  heroWords: ['Mulai', 'Fitness', 'Bersama', 'Kami'],
+  heroAlt: 'Atlet di Gopa Gym',
+  joinNow: 'Daftar sekarang',
+  learnMore: 'Pelajari lebih lanjut',
+  heroDesc: 'Kelas, pelatih, dan alat terbaik untuk membangun kebiasaan sehat Anda setiap hari.',
+  heroNote: 'Tanpa biaya pendaftaran · Batalkan kapan saja',
+  heroStats: [
+    ['200', '+', 'Pelatih ahli'],
+    ['24/7', '', 'Kelas tiap minggu'],
+    ['118', '+', 'Peralatan'],
+  ],
+  activeMembers: 'Member aktif',
+  marquee: ['Tips fitness', 'Aksesoris latihan', 'Panduan nutrisi', 'Program kekuatan'],
+  commitmentEyebrow: 'Komitmen kami · 02',
+  commitmentTitle: 'Komitmen kami untuk kebugaran Anda',
+  commitmentDesc:
+    'Bergabunglah dengan komunitas gym kami dan mulai perjalanan menuju kebugaran, kesehatan, dan kesejahteraan. Dibimbing pelatih ahli dan fasilitas modern.',
+  pillars: [
+    ['Pengalaman Gopa Gym di kota Anda', 'Satu membership, satu standar. Pelatih ahli dan peralatan yang benar-benar dirawat.'],
+    ['Didedikasikan untuk keberhasilan fitness Anda', 'Rencana yang jelas, pemantauan progres yang jujur, dan tim lantai yang mengenal Anda.'],
+  ],
+  pillarBrand: 'Peralatan gym terbaik di kota Anda',
+  pillarMeta: '42 stasiun · beban bebas · kardio',
+  zoneFunctional: 'Zona fungsional',
+  zoneStrength: 'Lantai kekuatan',
+  numbersEyebrow: 'Dalam angka · 03',
+  numbers: [
+    ['Sesi latihan', 'Per bulan'],
+    ['Pelatih profesional', 'Di lantai latihan'],
+    ['Pelatih bersertifikat', 'Di seluruh jaringan'],
+  ],
+  membershipEyebrow: 'Membership · 04',
+  membershipTitle: 'Nikmati manfaat eksklusif',
+  membershipDesc: 'Tiga pilihan paket yang jelas. Setiap membership sudah termasuk asesmen fitness dan bimbingan di lantai.',
+  membershipName: (name) => `Membership ${name}`,
+  perDays: (days) => `/ ${days} hari`,
+  tiers: [
+    ['Akses penuh alat latihan', 'Fasilitas loker', 'Bayar per kunjungan'],
+    ['Akses penuh alat latihan', 'Fasilitas loker', 'Bar minuman & suplemen'],
+  ],
+  facilitiesEyebrow: 'Fasilitas · 05',
+  facilitiesTitle: 'Peralatan modern untuk setiap latihan',
+  facilitiesDesc:
+    'Empat zona, satu alur. Kekuatan, kardio, latihan fungsional, dan pemulihan sudah direncanakan agar Anda tidak perlu menunggu alat.',
+  facilities: ['Zona kekuatan', 'Kardio & kondisioning', 'Beban bebas', 'Pemulihan'],
+  ctaEyebrow: 'Siap kapan pun Anda siap',
+  ctaTitle: 'Gabung komunitas fitness kami',
+  ctaDesc: 'Mulai dengan asesmen gratis, temui pelatih, dan berlatih dengan program yang disesuaikan dengan jadwal Anda.',
+  ctaStats: [
+    ['260', '+', 'Kelas kelompok'],
+    ['2.8', 'K', 'Member bahagia'],
+    ['20', 'K+', 'Komunitas'],
+  ],
+  locationEyebrow: 'Lokasi',
+  locationTitle: 'Temukan kami di Manggis',
+  mapTitle: 'Lokasi Gopa Gym',
+  openMaps: 'Buka di Google Maps →',
+  copyright: '© 2026 Gopa Gym. Hak cipta dilindungi.',
+};
 
 function Eyebrow({ children }) {
   return <p data-reveal className="micro !text-lime">{children}</p>;
@@ -112,11 +167,11 @@ export default function Landing() {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener('load', refresh);
     document.fonts?.ready.then(refresh);
-    const t = setTimeout(refresh, 800);
+    const timer = setTimeout(refresh, 800);
 
     return () => {
       window.removeEventListener('load', refresh);
-      clearTimeout(t);
+      clearTimeout(timer);
       mm.revert();
     };
   }, []);
@@ -127,8 +182,8 @@ export default function Landing() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-4">
           <Brand className="h-12" />
           <nav className="hidden items-center gap-7 lg:flex">
-            {NAV.map(([label, href]) => (
-              <a key={label} href={href} className="font-sans text-[11px] font-semibold uppercase tracking-[1.2px] text-text transition hover:!text-lime">
+            {t.nav.map(([label, href]) => (
+              <a key={href} href={href} className="font-sans text-[11px] font-semibold uppercase tracking-[1.2px] text-text transition hover:!text-lime">
                 {label}
               </a>
             ))}
@@ -136,13 +191,13 @@ export default function Landing() {
           <div className="flex items-center gap-3">
             <ThemeToggle />
             <Link to="/login" className="hidden font-sans text-[11px] font-semibold uppercase tracking-[1.2px] text-text transition hover:!text-lime sm:block">
-              Login
+              {t.login}
             </Link>
             <Link
               to="/login"
               className="inline-flex h-10 items-center rounded-full bg-lime px-6 font-condensed text-[13px] font-bold uppercase tracking-[1.2px] text-ink transition hover:-translate-y-0.5 hover:bg-limeBright"
             >
-              Get started
+              {t.getStarted}
             </Link>
           </div>
         </div>
@@ -152,13 +207,13 @@ export default function Landing() {
         <div>
           <p data-hero-eyebrow className="micro flex items-center gap-3 !text-lime">
             <span className="h-px w-10 bg-lime" />
-            Gopa Gym — Premium Fitness Club
+            {t.heroEyebrow}
           </p>
           <h1 className="mt-6 font-display text-[64px] uppercase leading-[0.86] md:text-[88px] xl:text-[112px]">
-            {['Speak', 'Fitness', 'With your', 'Work'].map((word) => (
+            {t.heroWords.map((word, i) => (
               <span key={word} className="block overflow-hidden">
                 <span data-hero-word className="inline-block">
-                  {word === 'Fitness' ? <span className="text-outline">{word}</span> : word}
+                  {i === 1 ? <span className="text-outline">{word}</span> : word}
                 </span>
               </span>
             ))}
@@ -168,28 +223,24 @@ export default function Landing() {
               href="#membership"
               className="inline-flex h-12 items-center rounded-full bg-lime px-7 font-condensed text-[15px] font-bold uppercase tracking-[0.09em] text-ink transition hover:-translate-y-0.5 hover:bg-limeBright"
             >
-              Join now
+              {t.joinNow}
             </a>
             <a
               href="#commitment"
               className="inline-flex h-12 items-center rounded-full border border-border bg-secondary px-7 font-condensed text-[15px] font-bold uppercase tracking-[0.09em] text-text transition hover:-translate-y-0.5 hover:border-lime/40"
             >
-              Learn more
+              {t.learnMore}
             </a>
           </div>
           <p data-hero-fade className="mt-6 max-w-md text-base leading-relaxed text-muted">
-            Kelas, pelatih, dan alat terbaik untuk membangun kebiasaan sehat Anda setiap hari.
+            {t.heroDesc}
           </p>
           <p data-hero-fade className="mt-4 text-sm text-muted">
-            No joining fee · Cancel anytime
+            {t.heroNote}
           </p>
 
           <div data-hero-fade className="mt-14 grid grid-cols-3 gap-6 border-t border-border pt-8">
-            {[
-              ['200', '+', 'Expert trainers'],
-              ['24/7', '', 'Classes weekly'],
-              ['118', '+', 'Equipment'],
-            ].map(([value, suffix, label]) => (
+            {t.heroStats.map(([value, suffix, label]) => (
               <div key={label}>
                 <p className="font-display text-[56px] leading-none text-lime" data-count={/^\d+$/.test(value) ? value : undefined} data-suffix={suffix}>
                   {value}
@@ -208,7 +259,7 @@ export default function Landing() {
             </span>
             <div>
               <p className="font-display text-3xl leading-none text-text">4.9K+</p>
-              <p className="micro mt-1 text-[10px]">Active members</p>
+              <p className="micro mt-1 text-[10px]">{t.activeMembers}</p>
             </div>
           </div>
           <div className="absolute inset-0 translate-x-4 translate-y-4 rounded-3xl bg-lime" />
@@ -216,7 +267,7 @@ export default function Landing() {
             <img
               data-parallax
               src="/images/hero.jpg"
-              alt="Athlete di Gopa Gym"
+              alt={t.heroAlt}
               className="aspect-[4/5] w-full scale-110 object-cover"
             />
           </div>
@@ -225,7 +276,7 @@ export default function Landing() {
 
       <div className="overflow-hidden bg-lime py-4">
         <div data-marquee className="flex w-max whitespace-nowrap font-serif text-xl italic text-ink">
-          {[...MARQUEE, ...MARQUEE, ...MARQUEE, ...MARQUEE].map((item, i) => (
+          {[...t.marquee, ...t.marquee, ...t.marquee, ...t.marquee].map((item, i) => (
             <span key={i} className="px-8">
               {item} ✦
             </span>
@@ -234,40 +285,33 @@ export default function Landing() {
       </div>
 
       <section id="commitment" className="mx-auto max-w-7xl px-6 py-24">
-        <Eyebrow>Our commitment · 02</Eyebrow>
+        <Eyebrow>{t.commitmentEyebrow}</Eyebrow>
         <h2 data-reveal className="mt-4 font-display text-[44px] uppercase sm:text-section-xl">
-          Our commitment to your fitness
+          {t.commitmentTitle}
         </h2>
         <p data-reveal className="mt-6 max-w-2xl text-muted">
-          Join our gym community and embark on a journey of unmatched fitness, health, and well-being. Guided by
-          expert trainers and state-of-the-art facilities.
+          {t.commitmentDesc}
         </p>
 
         <div data-reveal-group className="mt-12 grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-card p-8 transition duration-300 hover:-translate-y-1 hover:border-lime/40">
-            <p className="font-condensed text-pillar-title font-bold uppercase">The gym Gopa experience in your city</p>
-            <p className="mt-4 text-sm text-muted">
-              One membership, one standard. Expert coaching and equipment that is actually maintained.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-8 transition duration-300 hover:-translate-y-1 hover:border-lime/40">
-            <p className="font-condensed text-pillar-title font-bold uppercase">Dedicated to your fitness success</p>
-            <p className="mt-4 text-sm text-muted">
-              Clear plans, honest progress tracking and a floor team that knows your name.
-            </p>
-          </div>
+          {t.pillars.map(([title, desc]) => (
+            <div key={title} className="rounded-2xl border border-border bg-card p-8 transition duration-300 hover:-translate-y-1 hover:border-lime/40">
+              <p className="font-condensed text-pillar-title font-bold uppercase">{title}</p>
+              <p className="mt-4 text-sm text-muted">{desc}</p>
+            </div>
+          ))}
           <div className="flex flex-col justify-between rounded-2xl bg-lime p-8 text-ink transition duration-300 hover:-translate-y-1">
-            <p className="font-condensed text-[28px] font-bold uppercase leading-[30px]">The best gym equipment in your city</p>
-            <p className="mt-8 text-xs font-semibold uppercase tracking-wider">42 stations · free weights · cardio</p>
+            <p className="font-condensed text-[28px] font-bold uppercase leading-[30px]">{t.pillarBrand}</p>
+            <p className="mt-8 text-xs font-semibold uppercase tracking-wider">{t.pillarMeta}</p>
           </div>
         </div>
 
         <div data-reveal-group className="mt-4 grid gap-4 md:grid-cols-2">
           {[
-            ['/images/functional.jpg', 'Functional zone'],
-            ['/images/strength.jpg', 'Strength floor'],
+            ['/images/functional.jpg', t.zoneFunctional],
+            ['/images/strength.jpg', t.zoneStrength],
           ].map(([src, label]) => (
-            <div key={label} className="group relative overflow-hidden rounded-2xl">
+            <div key={src} className="group relative overflow-hidden rounded-2xl">
               <img src={src} alt={label} className="h-72 w-full object-cover transition duration-700 group-hover:scale-105 md:h-96" />
               <span className="absolute bottom-4 left-4 rounded-full bg-base/90 px-4 py-2 text-xs font-semibold uppercase tracking-wider">
                 {label}
@@ -278,12 +322,12 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 pb-24">
-        <Eyebrow>By the numbers · 03</Eyebrow>
+        <Eyebrow>{t.numbersEyebrow}</Eyebrow>
         <div data-reveal-group className="mt-8 grid gap-4 md:grid-cols-3">
           {[
-            ['520', '+', 'Workout sessions', 'Per month', 'bg-lime text-ink'],
-            ['850', '+', 'Professional trainers', 'On the floor', 'bg-card text-text border border-border'],
-            ['800', '+', 'Certified trainers', 'Across the network', 'bg-lime text-ink'],
+            ['520', '+', ...t.numbers[0], 'bg-lime text-ink'],
+            ['850', '+', ...t.numbers[1], 'bg-card text-text border border-border'],
+            ['800', '+', ...t.numbers[2], 'bg-lime text-ink'],
           ].map(([value, suffix, label, sub, cls]) => (
             <div key={label} className={`rounded-2xl p-8 transition duration-300 hover:-translate-y-1 ${cls}`}>
               <p className="font-display text-stat-lg" data-count={value} data-suffix={suffix}>
@@ -297,15 +341,15 @@ export default function Landing() {
       </section>
 
       <section id="membership" className="mx-auto max-w-7xl px-6 pb-24">
-        <Eyebrow>Membership · 04</Eyebrow>
+        <Eyebrow>{t.membershipEyebrow}</Eyebrow>
         <h2 data-reveal className="mt-4 font-display text-[40px] uppercase sm:text-section-lg">
-          Enjoy exclusive benefits
+          {t.membershipTitle}
         </h2>
         <p data-reveal className="mt-4 text-muted">
-          Three clear tiers. Every membership includes a fitness assessment and floor coaching.
+          {t.membershipDesc}
         </p>
 
-        <div data-reveal-group className="mt-12 grid gap-4 md:grid-cols-3">
+        <div data-reveal-group className={`mt-12 grid gap-4 ${packages.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
           {packages.map((p, i) => {
             const featured = i === 1;
             return (
@@ -315,13 +359,13 @@ export default function Landing() {
                   featured ? 'border-lime bg-lime text-ink' : 'border-border bg-card hover:border-lime/40'
                 }`}
               >
-                <p className="font-condensed text-pkg-title font-bold uppercase">{p.name} membership</p>
+                <p className="font-condensed text-pkg-title font-bold uppercase">{t.membershipName(p.name)}</p>
                 <p className={`mt-6 font-display text-price ${featured ? 'text-ink' : 'text-lime'}`}>{fmtRp(p.price)}</p>
                 <p className={`mt-4 text-xs uppercase tracking-wider ${featured ? 'text-ink/70' : 'text-muted'}`}>
-                  / {p.durationDays} hari
+                  {t.perDays(p.durationDays)}
                 </p>
                 <ul className="mt-8 flex-1 space-y-3 text-sm">
-                  {(TIER_FEATURES[i] || TIER_FEATURES[0]).map((f) => (
+                  {(t.tiers[i] || t.tiers[0]).map((f) => (
                     <li key={f} className="flex items-center gap-2">
                       <span className={featured ? 'text-ink' : 'text-lime'}>✓</span>
                       {f}
@@ -334,7 +378,7 @@ export default function Landing() {
                     featured ? 'bg-ink text-[#A5E900]' : 'bg-lime text-ink hover:bg-limeBright'
                   }`}
                 >
-                  Join now →
+                  {t.joinNow} →
                 </Link>
               </div>
             );
@@ -343,22 +387,21 @@ export default function Landing() {
       </section>
 
       <section id="facilities" className="mx-auto max-w-7xl px-6 pb-24">
-        <Eyebrow>Facilities · 05</Eyebrow>
+        <Eyebrow>{t.facilitiesEyebrow}</Eyebrow>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <h2 data-reveal className="font-display text-[40px] uppercase sm:text-section-lg">
-            Modern equipment for every workout
+            {t.facilitiesTitle}
           </h2>
           <p data-reveal className="max-w-sm text-muted">
-            Four zones, one flow. Strength, cardio, functional training and recovery are planned so you never wait for
-            a machine.
+            {t.facilitiesDesc}
           </p>
         </div>
         <div data-reveal-group className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FACILITIES.map((f) => (
-            <div key={f.label} className="group relative overflow-hidden rounded-2xl">
-              <img src={f.img} alt={f.label} className="h-72 w-full object-cover transition duration-500 group-hover:scale-110" />
+          {t.facilities.map((label, i) => (
+            <div key={label} className="group relative overflow-hidden rounded-2xl">
+              <img src={FACILITY_IMAGES[i]} alt={label} className="h-72 w-full object-cover transition duration-500 group-hover:scale-110" />
               <span className="absolute bottom-3 left-3 rounded-full bg-base/90 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider">
-                {f.label}
+                {label}
               </span>
             </div>
           ))}
@@ -370,17 +413,11 @@ export default function Landing() {
         <div className="absolute inset-0 bg-base/70" />
         <div className="relative mx-auto max-w-7xl px-6 py-24">
           <div data-reveal className="max-w-xl rounded-2xl bg-lime p-10 text-ink">
-            <p className="micro !text-ink/60">Ready when you are</p>
-            <h2 className="mt-3 font-display text-[40px] uppercase leading-[42px] sm:text-cta-title">Join our fitness community</h2>
-            <p className="mt-4 text-sm">
-              Start with a free assessment, meet the coaches and train on a plan built around your week.
-            </p>
+            <p className="micro !text-ink/60">{t.ctaEyebrow}</p>
+            <h2 className="mt-3 font-display text-[40px] uppercase leading-[42px] sm:text-cta-title">{t.ctaTitle}</h2>
+            <p className="mt-4 text-sm">{t.ctaDesc}</p>
             <div data-reveal-group className="mt-8 grid grid-cols-3 gap-4 border-t border-ink/15 pt-6">
-              {[
-                ['260', '+', 'Group classes'],
-                ['2.8', 'K', 'Happy members'],
-                ['20', 'K+', 'Community'],
-              ].map(([value, suffix, label]) => (
+              {t.ctaStats.map(([value, suffix, label]) => (
                 <div key={label}>
                   <p className="font-display text-stat-md">
                     {value}
@@ -395,10 +432,10 @@ export default function Landing() {
       </section>
 
       <section id="location" className="mx-auto max-w-7xl px-6 py-24">
-        <Eyebrow>Location</Eyebrow>
+        <Eyebrow>{t.locationEyebrow}</Eyebrow>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <h2 data-reveal className="font-display text-[40px] uppercase sm:text-section-lg">
-            Find us in Manggis
+            {t.locationTitle}
           </h2>
           <p data-reveal className="max-w-sm text-muted">
             {config.gym.address}
@@ -406,7 +443,7 @@ export default function Landing() {
         </div>
         <div data-reveal className="mt-12 overflow-hidden rounded-2xl border border-border">
           <iframe
-            title="Lokasi Gopa Gym"
+            title={t.mapTitle}
             src={`https://www.google.com/maps?q=${config.gym.lat},${config.gym.lng}&z=17&output=embed`}
             className="h-96 w-full border-0"
             loading="lazy"
@@ -419,7 +456,7 @@ export default function Landing() {
           rel="noreferrer"
           className="mt-6 inline-block text-sm font-semibold uppercase tracking-wider text-lime"
         >
-          Open in Google Maps →
+          {t.openMaps}
         </a>
       </section>
 
@@ -429,7 +466,7 @@ export default function Landing() {
           <p className="text-sm text-muted">
             {config.gym.address} · {config.gym.email} · {config.gym.phone}
           </p>
-          <p className="text-xs text-muted">© 2026 Gopa Gym. All rights reserved.</p>
+          <p className="text-xs text-muted">{t.copyright}</p>
         </div>
       </footer>
 

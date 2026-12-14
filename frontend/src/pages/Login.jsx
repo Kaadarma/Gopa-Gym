@@ -44,20 +44,25 @@ export default function Login() {
             <br />
             with your <span className="text-lime">work</span>
           </h1>
-          <p className="mt-6 max-w-md text-muted">
-            Sistem manajemen membership Gopa Gym: data anggota, paket, check-in QR/barcode, transaksi, dan
-            analisis untuk Admin.
-          </p>
         </div>
         <p className="micro mt-12">Gopa Gym 2026</p>
       </section>
 
       <section className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md p-6 sm:p-8">
-          <p className="micro hidden lg:block">Masuk</p>
-          <h2 className="hidden font-display text-4xl uppercase text-text lg:mt-2 lg:block">Selamat datang</h2>
+          <Link
+            to="/"
+            aria-label="Kembali ke beranda"
+            className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-secondary text-muted transition hover:border-lime/40 hover:text-lime lg:hidden"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </Link>
+          <p className="micro">Masuk</p>
+          <h2 className="mt-2 font-display text-4xl uppercase text-text">Selamat datang</h2>
 
-          <form onSubmit={submit} className="space-y-4 lg:mt-6" noValidate>
+          <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
             <Field label="Email">
               <input
                 type="email"
@@ -83,7 +88,7 @@ export default function Login() {
           </form>
 
           {config.showDemoAccounts && (
-            <div className="mt-8 hidden border-t border-border pt-5 lg:block">
+            <div className="mt-8 border-t border-border pt-5">
               <p className="micro mb-3">Akun demo</p>
               <ul className="space-y-2 text-xs text-muted">
                 {demoAccounts.map(({ label, email, password }) => (

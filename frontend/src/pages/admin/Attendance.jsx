@@ -40,7 +40,24 @@ export default function Attendance() {
       </div>
 
       <Card className="overflow-hidden p-0">
-        <div className="overflow-x-auto">
+        {rows.length === 0 && <p className="px-6 py-5 text-sm text-muted">Tidak ada data kehadiran.</p>}
+        <ul className="divide-y divide-border md:hidden">
+          {rows.map((a) => {
+            const m = memberOf(a.memberId);
+            return (
+              <li key={a.id} className="flex items-center gap-3 px-5 py-3.5">
+                <Avatar name={m?.fullName ?? '?'} photo={m?.photoUrl} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-text">{m?.fullName ?? '-'}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {m?.memberCode ?? '-'} · {fmtDate(a.date)}, {a.time.slice(0, 5)}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full">
             <thead>
               <tr>

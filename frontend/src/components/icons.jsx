@@ -15,6 +15,15 @@ function Ico({ size = 16, className = '', viewBox = '0 0 16 16', children, ...re
   );
 }
 
+export function IconSidebar(props) {
+  return (
+    <Ico {...props}>
+      <rect x="1" y="2" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M6 2V14" stroke="currentColor" strokeWidth="1.3" />
+    </Ico>
+  );
+}
+
 export function IconDashboard(props) {
   return (
     <Ico {...props}>

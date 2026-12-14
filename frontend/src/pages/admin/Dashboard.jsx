@@ -262,12 +262,12 @@ export default function AdminDashboard() {
           <ul className="mt-4 space-y-3 md:hidden">
             {checkins.map((c) => (
               <li key={c.id} className="flex items-center gap-3 border-t border-hairline pt-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-chip text-[8.5px] font-semibold text-text">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-chip text-[9px] font-semibold text-text">
                   {initials(c.member?.fullName ?? '?')}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[10.5px] font-medium text-text">{c.name}</p>
-                  <p className="truncate text-[10px] text-muted">
+                  <p className="truncate text-xs font-medium text-text">{c.name}</p>
+                  <p className="truncate text-[11px] text-muted">
                     {c.plan} · {c.time}
                   </p>
                 </div>
@@ -317,19 +317,19 @@ export default function AdminDashboard() {
 
         <Panel className="xl:h-[300px]">
           <Label>Status membership</Label>
-          <div className="mt-6 flex items-center gap-7">
+          <div className="mt-6 flex flex-col items-center gap-5 sm:flex-row sm:gap-7">
             <div className="relative h-[120px] w-[120px] shrink-0 rounded-full" style={{ background: total ? `conic-gradient(${donut})` : 'rgb(var(--chip))' }}>
               <div className="absolute inset-[22px] flex flex-col items-center justify-center rounded-full bg-secondary">
                 <p className="font-display text-[22px] leading-none text-text">{total.toLocaleString('en-US')}</p>
                 <p className="mt-1 text-[8.5px] uppercase tracking-[1px] text-faint">anggota</p>
               </div>
             </div>
-            <div className="min-w-0 flex-1 space-y-[14px]">
+            <div className="w-full min-w-0 flex-1 space-y-3 sm:space-y-[14px]">
               {statusSegments.map((s) => (
                 <div key={s.label} className="flex items-center gap-2">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
-                  <p className="truncate text-[11px] text-text">{s.label}</p>
-                  <p className="ml-auto font-display text-[15px] leading-[15px] text-text">{s.count}</p>
+                  <p className="min-w-0 truncate text-xs text-text sm:text-[11px]">{s.label}</p>
+                  <p className="ml-auto shrink-0 font-display text-[15px] leading-[15px] text-text">{s.count}</p>
                 </div>
               ))}
             </div>

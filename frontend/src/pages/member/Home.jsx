@@ -10,7 +10,7 @@ import {
   statusOf,
   today,
 } from '../../lib/utils';
-import { Avatar, Badge, Button, Card, PageHeader, TD, TH } from '../../components/ui';
+import { Avatar, Badge, Button, Card, PageHeader } from '../../components/ui';
 
 export default function MemberHome() {
   const { data, session } = useStore();
@@ -100,43 +100,26 @@ export default function MemberHome() {
             Ekspor CSV
           </Button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr>
-                <th className={TH}>Jenis</th>
-                <th className={TH}>Paket</th>
-                <th className={TH}>Mulai</th>
-                <th className={TH}>Berakhir</th>
-                <th className={TH}>Pembayaran</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.length === 0 && (
-                <tr>
-                  <td className={`${TD} text-muted`} colSpan={5}>
-                    Belum ada riwayat membership.
-                  </td>
-                </tr>
-              )}
-              {history.map((h) => {
-                const p = data.packages.find((x) => x.id === h.packageId);
-                const pay = data.transactions.find(
-                  (x) => x.memberId === member.id && x.paidAt === h.startDate,
-                );
-                return (
-                  <tr key={h.id} className="border-t border-border">
-                    <td className={TD}>{MEMBERSHIP_TYPE_LABEL[h.type]}</td>
-                    <td className={TD}>{p?.name ?? '-'}</td>
-                    <td className={TD}>{fmtDate(h.startDate)}</td>
-                    <td className={TD}>{fmtDate(h.endDate)}</td>
-                    <td className={`${TD} text-muted`}>{pay ? fmtRp(pay.amount) : '-'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {history.length === 0 && <p className="px-6 py-5 text-sm text-muted">Belum ada riwayat membership.</p>}
+        <ul className="divide-y divide-border">
+          {history.map((h) => {
+            const p = data.packages.find((x) => x.id === h.packageId);
+            const pay = paymentOf(h);
+            return (
+              <li key={h.id} className="flex items-center justify-between gap-4 px-6 py-4">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-text">
+                    {p?.name ?? '-'} <span className="text-muted">· {MEMBERSHIP_TYPE_LABEL[h.type]}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {fmtDate(h.startDate)} – {fmtDate(h.endDate)}
+                  </p>
+                </div>
+                <p className="shrink-0 text-sm text-text">{pay ? fmtRp(pay.amount) : '-'}</p>
+              </li>
+            );
+          })}
+        </ul>
       </Card>
     </>
   );
