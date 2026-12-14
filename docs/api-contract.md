@@ -343,6 +343,7 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
       "note": null,
       "recordedBy": { "id": "uuid", "name": "Admin" },
       "voided": null,
+      "isBackfill": false,
       "items": [
         { "name": "Tamu Harian", "quantity": 2, "unitPrice": 10000, "subtotal": 20000 },
         { "name": "Amino", "quantity": 1, "unitPrice": 6000, "subtotal": 6000 }
@@ -357,6 +358,7 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
       "note": null,
       "recordedBy": { "id": "uuid", "name": "Admin" },
       "voided": null,
+      "isBackfill": false,
       "membership": {
         "type": "renewal",
         "startDate": "2026-12-08",
@@ -372,31 +374,12 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 - `id` is the sale id or the membership id, the one the void endpoints take.
 - `amount` is the sale total or the membership payment.
 - `voided` is `null`, or `{ at, by: { id, name }, reason }`. Voided rows stay in the list so the history is complete.
+- `isBackfill` is `true` for the payment of old data from the paper log, which the recaps skip. Sales are always `false`.
 - `400` `Tanggal harus berformat YYYY-MM-DD` for a bad `date`.
 
-## Cashier and Recap (planned)
+## Daily Recap (built)
 
-Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
-
-> The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
-
-- Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
-- The recorder will come from the login token. Until the endpoints require login, both void endpoints take a temporary `staffId` in the body.
-- Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
-
-| Phase | Method | Path | Use |
-|---|---|---|---|
-| 1 | GET | `/reports/daily?date=2026-12-08` | Recap of one day |
-| 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
-| 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
-| 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
-| 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
-
-Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built) and [voiding a membership](#void-a-membership-post-membershipsidvoid).
-
-### Recaps: `GET /reports/daily`, `/reports/monthly`, `/reports/yearly`
-
-`GET /reports/daily?date=2026-12-08`. The numbers are only an example.
+`GET /reports/daily?date=2026-12-08` sums the money received on one day. `date` is a WITA date and defaults to today. The numbers are only an example.
 
 ```json
 {
@@ -424,10 +407,34 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 ```
 
 - `total` equals `visitTotal + membershipTotal + productTotal`, and also `cash + transfer + qris`.
-- `byStaff` is the money each admin recorded. `products` lists every product sold.
-- Voided rows and backfilled payments are not counted. `voidedCount` and `voidedTotal` are only there for checking.
+- `visitors` and `visitTotal` come from `visit` products. `products` lists only `goods`, and `productTotal` is their sum.
+- `byStaff` is the money each admin recorded, and how much of it was cash.
+- Voided rows and payments of old data from the paper log are not counted. `voidedCount` and `voidedTotal` are only there for checking.
+- `400` `Tanggal harus berformat YYYY-MM-DD` for a bad `date`.
+- There is no CSV endpoint. The frontend builds the day's CSV from the rows of [`GET /transactions`](#transactions-built) with its existing `downloadCsv`.
 
-`GET /reports/monthly?month=2026-12` returns `summary` in the same shape for the whole month, plus `days`: one row per date from the 1st to the end of the month, or to today for the current month. Days without transactions are included with zeros. A row has the numbers of `summary` without `products` and `byStaff`:
+## Cashier and Recap (planned)
+
+Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
+
+> The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
+
+- Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
+- The recorder will come from the login token. Until the endpoints require login, both void endpoints take a temporary `staffId` in the body.
+- Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
+
+| Phase | Method | Path | Use |
+|---|---|---|---|
+| 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
+| 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
+| 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
+| 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
+
+Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built), [voiding a membership](#void-a-membership-post-membershipsidvoid) and the [daily recap](#daily-recap-built).
+
+### Monthly and yearly recaps: `GET /reports/monthly`, `/reports/yearly`
+
+`GET /reports/monthly?month=2026-12` returns `summary` in the same shape as the [daily recap](#daily-recap-built) for the whole month, plus `days`: one row per date from the 1st to the end of the month, or to today for the current month. Days without transactions are included with zeros. A row has the numbers of `summary` without `products` and `byStaff`:
 
 ```json
 {
@@ -447,9 +454,9 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 }
 ```
 
-`GET /reports/yearly?year=2026` is the same with `months` instead of `days`, and `month` (`2026-01`) instead of `date`. Without `date`, `month` or `year`, the server uses the current day, month or year.
+`GET /reports/yearly?year=2026` is the same with `months` instead of `days`, and `month` (`2026-01`) instead of `date`. Without `month` or `year`, the server uses the current month or year.
 
-The CSV download is built by the frontend from these rows with its existing `downloadCsv`, so there is no CSV endpoint. The daily download uses the rows of `GET /transactions`.
+The frontend builds these CSV downloads from the rows with its existing `downloadCsv`, so there is no CSV endpoint.
 
 ### Changes to memberships (planned)
 
