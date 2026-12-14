@@ -134,9 +134,9 @@ export default function CheckIn() {
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="space-y-6 lg:col-span-2">
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="micro">Scan kamera</p>
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex flex-wrap gap-2 sm:justify-end">
                 {cameraOn && (
                   <Button
                     variant="secondary"
@@ -232,7 +232,7 @@ export default function CheckIn() {
               <thead>
                 <tr>
                   <th className={TH}>Anggota</th>
-                  <th className={TH}>Kode</th>
+                  <th className={`${TH} hidden sm:table-cell`}>Kode</th>
                   <th className={TH}>Waktu</th>
                   <th className={TH}>Aksi</th>
                 </tr>
@@ -255,7 +255,7 @@ export default function CheckIn() {
                           {m?.fullName ?? '-'}
                         </div>
                       </td>
-                      <td className={`${TD} text-muted`}>{m?.memberCode ?? '-'}</td>
+                      <td className={`${TD} hidden text-muted sm:table-cell`}>{m?.memberCode ?? '-'}</td>
                       <td className={TD}>{a.time.slice(0, 5)}</td>
                       <td className={TD}>
                         <button
@@ -306,7 +306,7 @@ function Verification({ found, onConfirm, onReject, onCancel }) {
 
         <div className="flex-1 space-y-4">
           <div>
-            <p className="font-display text-4xl uppercase leading-none text-text">{member.fullName}</p>
+            <p className="font-display text-3xl uppercase leading-none text-text sm:text-4xl">{member.fullName}</p>
             <p className="mt-2 text-sm text-muted">
               {member.memberCode} · {member.phone}
             </p>
