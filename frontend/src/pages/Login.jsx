@@ -54,6 +54,15 @@ export default function Login() {
 
       <section className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md p-6 sm:p-8">
+          <Link
+            to="/"
+            aria-label="Kembali ke beranda"
+            className="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-secondary text-muted transition hover:border-lime/40 hover:text-lime lg:hidden"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </Link>
           <p className="micro">Masuk</p>
           <h2 className="mt-2 font-display text-4xl uppercase text-text">Selamat datang</h2>
 
