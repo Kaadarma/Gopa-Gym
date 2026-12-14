@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { QUICK_REPLIES, reply } from '../lib/chatbot';
+import { QUICK_REPLIES, ask, reply } from '../lib/chatbot';
 
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
   const [messages, setMessages] = useState([
     { from: 'bot', text: 'Halo! Saya Gopa Assistant. Tanyakan tentang membership, kelas, atau check-in Anda.' },
   ]);
@@ -13,11 +15,24 @@ export default function Chatbot() {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages, open]);
 
-  const send = (question) => {
+  const send = async (question) => {
     const q = question.trim();
-    if (!q) return;
-    setMessages((m) => [...m, { from: 'user', text: q }, { from: 'bot', text: reply(q) }]);
+    if (!q || busy) return;
+    setMessages((m) => [...m, { from: 'user', text: q }]);
     setText('');
+    setBusy(true);
+    let answer = null;
+    try {
+      const result = await ask(q, sessionId);
+      if (result) {
+        setSessionId(result.sessionId);
+        answer = result.jawaban;
+      }
+    } catch {
+      answer = null;
+    }
+    setMessages((m) => [...m, { from: 'bot', text: answer ?? reply(q) }]);
+    setBusy(false);
   };
 
   return (

@@ -12,6 +12,8 @@ export const config = {
   },
   // Alamat backend tanpa garis miring di akhir. Kosong = pakai data lokal (localStorage).
   apiUrl: (env.VITE_API_URL || '').trim().replace(/\/+$/, ''),
+  // Alamat chatbot service (chatbot/chatbot_api.py). Kosong = pakai keyword matcher lokal.
+  chatbotUrl: (env.VITE_CHATBOT_URL || '').trim().replace(/\/+$/, ''),
   // Sementara sampai login backend ada. Dibutuhkan sebagai staffId saat aktivasi dan check-in.
   staffId: (env.VITE_STAFF_ID || '').trim(),
   maxPhotoKb: Number(env.VITE_MAX_PHOTO_KB) || 500,

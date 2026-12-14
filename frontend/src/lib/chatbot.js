@@ -40,6 +40,20 @@ export const QUICK_REPLIES = ['Jam buka?', 'Paket membership', 'Fasilitas apa sa
 export const FALLBACK =
   'Maaf, saya hanya bisa menjawab seputar layanan dan fasilitas Gopa Gym. Silakan hubungi staff untuk bantuan lain.';
 
+// Mengirim pertanyaan ke chatbot service. Mengembalikan null kalau VITE_CHATBOT_URL belum diisi.
+export async function ask(text, sessionId, { signal } = {}) {
+  if (!config.chatbotUrl) return null;
+  const res = await fetch(`${config.chatbotUrl}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ message: text, session_id: sessionId || undefined }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`Chatbot gagal (${res.status}).`);
+  const data = await res.json();
+  return { sessionId: data.session_id, jawaban: data.jawaban };
+}
+
 export function reply(text) {
   const t = text.toLowerCase();
   let best = null;
