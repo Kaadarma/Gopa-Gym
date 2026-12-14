@@ -277,7 +277,6 @@ Tidak ada data asli yang hilang, karena tabel rekap masih kosong. `api-contract.
 - Penjualan ada di `sales` dan `sale_items`, pembayaran member ada di `payments`. Setiap baris punya waktu (`sold_at`, `paid_at`) dan pencatatnya.
 - Saring baris yang dibatalkan: `sales.voided_at`, dan untuk pembayaran member, `memberships.voided_at`. Pembayaran `is_backfill` memakai tanggal mulai sebagai perkiraan tanggal bayar.
 - Jam ramai bisa dilihat dari `checkins.checked_in_at` untuk member dan `sales.sold_at` untuk tamu harian. Ini salah satu alasan gym dulu merekap per shift.
-- `rekap_shift`, `rekap_shift_suplemen`, `pengaturan_tarif`, dan `produk_suplemen` akan dihapus, jadi data dummy jangan memakai tabel itu.
 
 ## Perlu Diputuskan
 
