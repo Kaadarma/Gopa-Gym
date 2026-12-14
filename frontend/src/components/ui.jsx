@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export const inputCls =
   'w-full h-11 rounded-xl bg-secondary border border-border px-4 text-sm text-text placeholder:text-muted focus:outline-none focus:border-lime';
@@ -177,20 +177,92 @@ export function Button({ variant = 'primary', className = '', ...props }) {
   return <button className={`${base} ${variants[variant]} ${className}`} {...props} />;
 }
 
+const ToastContext = createContext(null);
+const MIN_SAVING_MS = 600;
+
+export function ToastProvider({ children }) {
+  const [toast, setToast] = useState(null);
+  const timer = useRef(null);
+
+  const show = useCallback((next, hideAfter) => {
+    clearTimeout(timer.current);
+    setToast(next);
+    if (hideAfter) timer.current = setTimeout(() => setToast(null), hideAfter);
+  }, []);
+
+  const hide = useCallback(() => {
+    clearTimeout(timer.current);
+    setToast(null);
+  }, []);
+
+  const value = useMemo(() => ({ show, hide }), [show, hide]);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      {toast && (
+        <div
+          key={toast.state}
+          role="status"
+          aria-live="polite"
+          className="anim-save-pop pointer-events-none fixed right-4 top-4 z-[60] flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-2xl shadow-black/30 sm:right-6 sm:top-6"
+        >
+          {toast.state === 'saving' ? (
+            <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-lime border-r-transparent" />
+          ) : (
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
+              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
+                <path
+                  d="M3 8.5l3.2 3L13 4.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="anim-save-draw"
+                />
+              </svg>
+            </span>
+          )}
+          <p className="text-sm font-medium text-text">{toast.text}</p>
+        </div>
+      )}
+    </ToastContext.Provider>
+  );
+}
+
 export function useSaveState() {
+  const toast = useContext(ToastContext);
   const [state, setState] = useState('idle');
   const timer = useRef(null);
+  const startedAt = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const begin = () => setState('saving');
-  const abort = () => setState('idle');
+
+  const begin = () => {
+    clearTimeout(timer.current);
+    startedAt.current = Date.now();
+    setState('saving');
+    toast?.show({ state: 'saving', text: 'Menyimpan…' });
+  };
+
+  const abort = () => {
+    clearTimeout(timer.current);
+    setState('idle');
+    toast?.hide();
+  };
+
   const succeed = (then) => {
-    setState('saved');
+    const wait = Math.max(0, MIN_SAVING_MS - (Date.now() - startedAt.current));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      setState('idle');
-      then?.();
-    }, 900);
+      setState('saved');
+      toast?.show({ state: 'saved', text: 'Tersimpan' }, 1600);
+      timer.current = setTimeout(() => {
+        setState('idle');
+        then?.();
+      }, 900);
+    }, wait);
   };
+
   return { state, begin, abort, succeed };
 }
 
