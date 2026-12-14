@@ -446,6 +446,39 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 - `400` `Bulan harus berformat YYYY-MM` for a bad `month`.
 - The frontend builds the CSV download from `days` with its existing `downloadCsv`.
 
+## Yearly Recap (built)
+
+`GET /reports/yearly?year=2026` returns `summary` in the same shape as the [daily recap](#daily-recap-built) for the whole year, plus `months`: one row per month from January to December, or to the current month for the current year. `year` is a WITA year and defaults to the current one. The numbers are only an example.
+
+```json
+{
+  "year": "2026",
+  "summary": {},
+  "months": [
+    {
+      "month": "2026-01",
+      "visitors": 150,
+      "visitTotal": 1500000,
+      "newMembers": 4,
+      "renewals": 16,
+      "membershipTotal": 2000000,
+      "productTotal": 480000,
+      "cash": 2780000,
+      "transfer": 600000,
+      "qris": 600000,
+      "voidedCount": 1,
+      "voidedTotal": 10000,
+      "total": 3980000
+    }
+  ]
+}
+```
+
+- A row is like a row of the [monthly recap](#monthly-recap-built), with `month` instead of `date`. Months without transactions are included with zeros.
+- A year after the current one has no rows.
+- `400` `Tahun harus berformat YYYY` for a bad `year`.
+- The frontend builds the CSV download from `months` with its existing `downloadCsv`.
+
 ## Cashier and Recap (planned)
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
@@ -458,17 +491,10 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 
 | Phase | Method | Path | Use |
 |---|---|---|---|
-| 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
 | 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
 | 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
 
-Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built), [voiding a membership](#void-a-membership-post-membershipsidvoid), the [daily recap](#daily-recap-built) and the [monthly recap](#monthly-recap-built).
-
-### Yearly recap: `GET /reports/yearly`
-
-`GET /reports/yearly?year=2026` is the same as the [monthly recap](#monthly-recap-built), with `months` instead of `days` and `month` (`2026-01`) instead of `date`. Without `year`, the server uses the current year.
-
-The frontend builds the CSV download from `months` with its existing `downloadCsv`, so there is no CSV endpoint.
+Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built), [voiding a membership](#void-a-membership-post-membershipsidvoid), the [daily recap](#daily-recap-built), the [monthly recap](#monthly-recap-built) and the [yearly recap](#yearly-recap-built).
 
 ### Changes to memberships (planned)
 

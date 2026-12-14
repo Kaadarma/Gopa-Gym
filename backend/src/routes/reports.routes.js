@@ -115,6 +115,17 @@ const buildSummary = (payments, sales) => {
   return summary
 }
 
+// Baris per hari atau per bulan cukup angkanya, daftar produk dan admin udah ada di summary
+const buildRow = (payments, sales, start, end) => {
+  const rowPayments = payments.filter((payment) => payment.paidAt >= start && payment.paidAt < end)
+  const rowSales = sales.filter((sale) => sale.soldAt >= start && sale.soldAt < end)
+
+  const row = buildSummary(rowPayments, rowSales)
+  delete row.products
+  delete row.byStaff
+  return row
+}
+
 router.get('/daily', async (req, res) => {
   const { date } = req.query
   const day = date ? new Date(date) : todayWita()
@@ -155,17 +166,41 @@ router.get('/monthly', async (req, res) => {
   for (let day = monthStart; day <= lastDay; day = addDays(day, 1)) {
     const dayStart = witaStart(day)
     const dayEnd = addDays(dayStart, 1)
-    const dayPayments = payments.filter((payment) => payment.paidAt >= dayStart && payment.paidAt < dayEnd)
-    const daySales = sales.filter((sale) => sale.soldAt >= dayStart && sale.soldAt < dayEnd)
-
-    const row = buildSummary(dayPayments, daySales)
-    // Baris per hari cukup angkanya, daftar produk dan admin udah ada di summary
-    delete row.products
-    delete row.byStaff
+    const row = buildRow(payments, sales, dayStart, dayEnd)
     days.push({ date: toDateOnly(day), ...row })
   }
 
   res.json({ status: 'success', data: { month, summary, days } })
+})
+
+router.get('/yearly', async (req, res) => {
+  const today = todayWita()
+  const year = req.query.year || toDateOnly(today).slice(0, 4)
+  if (!/^\d{4}$/.test(year)) {
+    throw new ClientError('Tahun harus berformat YYYY')
+  }
+  const yearNumber = Number(year)
+  const yearStart = new Date(Date.UTC(yearNumber, 0, 1))
+  const nextYearStart = new Date(Date.UTC(yearNumber + 1, 0, 1))
+
+  const start = witaStart(yearStart)
+  const end = witaStart(nextYearStart)
+  const { payments, sales } = await findPaymentsAndSales(start, end)
+  const summary = buildSummary(payments, sales)
+
+  const months = []
+  for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
+    const monthStart = new Date(Date.UTC(yearNumber, monthIndex, 1))
+    const nextMonthStart = new Date(Date.UTC(yearNumber, monthIndex + 1, 1))
+
+    // Tahun berjalan cuma sampai bulan ini, bulan yang belum dateng gak dikasih baris
+    if (monthStart <= today) {
+      const row = buildRow(payments, sales, witaStart(monthStart), witaStart(nextMonthStart))
+      months.push({ month: toDateOnly(monthStart).slice(0, 7), ...row })
+    }
+  }
+
+  res.json({ status: 'success', data: { year, summary, months } })
 })
 
 module.exports = router
