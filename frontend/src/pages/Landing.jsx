@@ -67,9 +67,8 @@ const t = {
   membershipName: (name) => `Membership ${name}`,
   perDays: (days) => `/ ${days} hari`,
   tiers: [
-    ['Akses lantai gym', 'Ruang loker', 'Asesmen fitness', '1 tamu'],
-    ['Semua kelas kelompok', 'Sauna & shower', '2 tamu', '1 sesi PT per bulan'],
-    ['Akses 24/7', 'Semua kelas + sauna', '4 sesi PT', 'Zona pemulihan'],
+    ['Akses penuh alat latihan', 'Fasilitas loker', 'Bayar per kunjungan'],
+    ['Akses penuh alat latihan', 'Fasilitas loker', 'Bar minuman & suplemen'],
   ],
   facilitiesEyebrow: 'Fasilitas · 05',
   facilitiesTitle: 'Peralatan modern untuk setiap latihan',
@@ -350,7 +349,7 @@ export default function Landing() {
           {t.membershipDesc}
         </p>
 
-        <div data-reveal-group className="mt-12 grid gap-4 md:grid-cols-3">
+        <div data-reveal-group className={`mt-12 grid gap-4 ${packages.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
           {packages.map((p, i) => {
             const featured = i === 1;
             return (

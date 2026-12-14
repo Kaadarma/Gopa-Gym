@@ -25,16 +25,15 @@ export const newQrToken = () =>
 export function seed() {
   const t = today();
   const packages = [
-    { id: 1, name: 'Basic', price: 150000, durationDays: 30, isActive: true },
-    { id: 2, name: 'Standard', price: 300000, durationDays: 90, isActive: true },
-    { id: 3, name: 'Premium', price: 550000, durationDays: 180, isActive: true },
+    { id: 1, name: 'Harian', price: 10000, durationDays: 1, isActive: true },
+    { id: 2, name: 'Bulanan', price: 100000, durationDays: 30, isActive: true },
   ];
   const rows = [
-    ['GPA-0001', 'Arif Rahman', '0812-1000-0001', 'Karangasem', -10, 1],
+    ['GPA-0001', 'Arif Rahman', '0812-1000-0001', 'Karangasem', -10, 2],
     ['GPA-0002', 'Sinta Dewi', '0812-1000-0002', 'Amlapura', -30, 2],
-    ['GPA-0003', 'Bagas Wirawan', '0812-1000-0003', 'Culik', -100, 3],
-    ['GPA-0004', 'Citra Dewi', '0812-1000-0004', 'Karangasem', -45, 1],
-    ['GPA-0005', 'Dimas Saputra', '0812-1000-0005', 'Abang', -5, 2],
+    ['GPA-0003', 'Bagas Wirawan', '0812-1000-0003', 'Culik', -100, 2],
+    ['GPA-0004', 'Citra Dewi', '0812-1000-0004', 'Karangasem', -45, 2],
+    ['GPA-0005', 'Dimas Saputra', '0812-1000-0005', 'Abang', -5, 1],
   ];
   const members = rows.map(([memberCode, fullName, phone, address, offset], i) => ({
     id: i + 1,
