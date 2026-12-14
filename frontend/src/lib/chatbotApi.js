@@ -3,6 +3,17 @@
 // dan komponen memakai keyword matcher statis di src/lib/chatbot.js.
 import { config } from './config';
 
+// Jaga-jaga kalau jawaban masih memuat markdown, karena chat hanya menampilkan teks polos.
+function toPlainText(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/^\s*[*-]\s+/gm, '- ')
+    .replace(/^#+\s*/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export async function ask(text, sessionId, { signal } = {}) {
   if (!config.chatbotUrl) return null;
   const res = await fetch(`${config.chatbotUrl}/chat`, {
@@ -13,5 +24,5 @@ export async function ask(text, sessionId, { signal } = {}) {
   });
   if (!res.ok) throw new Error(`Chatbot gagal (${res.status}).`);
   const data = await res.json();
-  return { sessionId: data.session_id, jawaban: data.jawaban };
+  return { sessionId: data.session_id, jawaban: toPlainText(data.jawaban) };
 }

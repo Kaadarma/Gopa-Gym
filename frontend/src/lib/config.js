@@ -8,7 +8,7 @@ export const config = {
     lng: 115.5326976,
     email: env.VITE_GYM_EMAIL || 'hello@gopagym.id',
     phone: env.VITE_GYM_PHONE || '+62 812 3456 7890',
-    hours: env.VITE_GYM_HOURS || '06.00 - 22.00 WIB',
+    hours: env.VITE_GYM_HOURS || '08.00 - 21.00 WITA',
   },
   // Alamat backend tanpa garis miring di akhir. Kosong = pakai data lokal (localStorage).
   apiUrl: (env.VITE_API_URL || '').trim().replace(/\/+$/, ''),

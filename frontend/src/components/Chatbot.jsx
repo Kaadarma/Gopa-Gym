@@ -73,7 +73,7 @@ export default function Chatbot() {
             m.from === 'bot' ? (
               <div
                 key={i}
-                className="max-w-[280px] rounded-xl bg-card px-4 py-3 text-sm leading-[1.5] text-text"
+                className="max-w-[280px] whitespace-pre-line rounded-xl bg-card px-4 py-3 text-sm leading-[1.5] text-text"
               >
                 {m.text}
               </div>
