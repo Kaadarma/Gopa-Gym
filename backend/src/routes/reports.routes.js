@@ -5,6 +5,32 @@ const { todayWita, addDays, toDateOnly } = require('../utils/date')
 
 const router = express.Router()
 
+// Waktu di database UTC, jadi harinya dihitung dari jam 00.00 WITA
+const witaStart = (date) => new Date(`${toDateOnly(date)}T00:00:00+08:00`)
+
+const findPaymentsAndSales = async (start, end) => {
+  const payments = await prisma.payment.findMany({
+    // Data lama dari buku udah dibayar sebelum aplikasi dipakai
+    where: { paidAt: { gte: start, lt: end }, isBackfill: false },
+    include: {
+      receiver: { select: { id: true, name: true } },
+      membership: { select: { type: true, voidedAt: true } },
+    },
+    orderBy: { paidAt: 'asc' },
+  })
+
+  const sales = await prisma.sale.findMany({
+    where: { soldAt: { gte: start, lt: end } },
+    include: {
+      recorder: { select: { id: true, name: true } },
+      items: { include: { product: { select: { name: true, kind: true } } } },
+    },
+    orderBy: { soldAt: 'asc' },
+  })
+
+  return { payments, sales }
+}
+
 const addMoney = (summary, staff, method, amount) => {
   if (method === 'cash') {
     summary.cash += amount
@@ -26,36 +52,7 @@ const addMoney = (summary, staff, method, amount) => {
   }
 }
 
-router.get('/daily', async (req, res) => {
-  const { date } = req.query
-  const day = date ? new Date(date) : todayWita()
-  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime()))) {
-    throw new ClientError('Tanggal harus berformat YYYY-MM-DD')
-  }
-
-  // Waktu di database UTC, jadi harinya dihitung dari jam 00.00 WITA
-  const start = new Date(`${toDateOnly(day)}T00:00:00+08:00`)
-  const end = addDays(start, 1)
-
-  const payments = await prisma.payment.findMany({
-    // Data lama dari buku udah dibayar sebelum aplikasi dipakai
-    where: { paidAt: { gte: start, lt: end }, isBackfill: false },
-    include: {
-      receiver: { select: { id: true, name: true } },
-      membership: { select: { type: true, voidedAt: true } },
-    },
-    orderBy: { paidAt: 'asc' },
-  })
-
-  const sales = await prisma.sale.findMany({
-    where: { soldAt: { gte: start, lt: end } },
-    include: {
-      recorder: { select: { id: true, name: true } },
-      items: { include: { product: { select: { name: true, kind: true } } } },
-    },
-    orderBy: { soldAt: 'asc' },
-  })
-
+const buildSummary = (payments, sales) => {
   const summary = {
     visitors: 0,
     visitTotal: 0,
@@ -115,8 +112,60 @@ router.get('/daily', async (req, res) => {
   }
 
   summary.total = summary.visitTotal + summary.membershipTotal + summary.productTotal
+  return summary
+}
+
+router.get('/daily', async (req, res) => {
+  const { date } = req.query
+  const day = date ? new Date(date) : todayWita()
+  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime()))) {
+    throw new ClientError('Tanggal harus berformat YYYY-MM-DD')
+  }
+
+  const start = witaStart(day)
+  const end = addDays(start, 1)
+  const { payments, sales } = await findPaymentsAndSales(start, end)
+  const summary = buildSummary(payments, sales)
 
   res.json({ status: 'success', data: { date: toDateOnly(day), summary } })
+})
+
+router.get('/monthly', async (req, res) => {
+  const today = todayWita()
+  const month = req.query.month || toDateOnly(today).slice(0, 7)
+  const monthStart = new Date(`${month}-01`)
+  if (!/^\d{4}-\d{2}$/.test(month) || Number.isNaN(monthStart.getTime())) {
+    throw new ClientError('Bulan harus berformat YYYY-MM')
+  }
+  const year = monthStart.getUTCFullYear()
+  const monthIndex = monthStart.getUTCMonth()
+  // Bulan 12 + 1 otomatis jadi Januari tahun depan
+  const nextMonthStart = new Date(Date.UTC(year, monthIndex + 1, 1))
+
+  const start = witaStart(monthStart)
+  const end = witaStart(nextMonthStart)
+  const { payments, sales } = await findPaymentsAndSales(start, end)
+  const summary = buildSummary(payments, sales)
+
+  // Bulan berjalan cuma sampai hari ini, hari yang belum lewat gak dikasih baris
+  const monthEnd = addDays(nextMonthStart, -1)
+  const lastDay = monthEnd < today ? monthEnd : today
+
+  const days = []
+  for (let day = monthStart; day <= lastDay; day = addDays(day, 1)) {
+    const dayStart = witaStart(day)
+    const dayEnd = addDays(dayStart, 1)
+    const dayPayments = payments.filter((payment) => payment.paidAt >= dayStart && payment.paidAt < dayEnd)
+    const daySales = sales.filter((sale) => sale.soldAt >= dayStart && sale.soldAt < dayEnd)
+
+    const row = buildSummary(dayPayments, daySales)
+    // Baris per hari cukup angkanya, daftar produk dan admin udah ada di summary
+    delete row.products
+    delete row.byStaff
+    days.push({ date: toDateOnly(day), ...row })
+  }
+
+  res.json({ status: 'success', data: { month, summary, days } })
 })
 
 module.exports = router

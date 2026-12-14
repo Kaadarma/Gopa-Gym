@@ -413,6 +413,39 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 - `400` `Tanggal harus berformat YYYY-MM-DD` for a bad `date`.
 - There is no CSV endpoint. The frontend builds the day's CSV from the rows of [`GET /transactions`](#transactions-built) with its existing `downloadCsv`.
 
+## Monthly Recap (built)
+
+`GET /reports/monthly?month=2026-12` returns `summary` in the same shape as the [daily recap](#daily-recap-built) for the whole month, plus `days`: one row per date from the 1st to the end of the month, or to today for the current month. `month` is a WITA month and defaults to the current one. The numbers are only an example.
+
+```json
+{
+  "month": "2026-12",
+  "summary": {},
+  "days": [
+    {
+      "date": "2026-12-01",
+      "visitors": 5,
+      "visitTotal": 50000,
+      "newMembers": 0,
+      "renewals": 1,
+      "membershipTotal": 100000,
+      "productTotal": 24000,
+      "cash": 124000,
+      "transfer": 0,
+      "qris": 50000,
+      "voidedCount": 0,
+      "voidedTotal": 0,
+      "total": 174000
+    }
+  ]
+}
+```
+
+- A row has the numbers of `summary` without `products` and `byStaff`. Days without transactions are included with zeros.
+- A month after the current one has no rows.
+- `400` `Bulan harus berformat YYYY-MM` for a bad `month`.
+- The frontend builds the CSV download from `days` with its existing `downloadCsv`.
+
 ## Cashier and Recap (planned)
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
@@ -425,38 +458,17 @@ Replaces the manual end-of-shift form. Every payment is saved when it happens, t
 
 | Phase | Method | Path | Use |
 |---|---|---|---|
-| 1 | GET | `/reports/monthly?month=2026-12` | Recap of one month, one row per day |
 | 1 | GET | `/reports/yearly?year=2026` | Recap of one year, one row per month |
 | 2 | POST | `/stock-movements` | Record stock that arrived (`in`) or a shelf count (`count`) |
 | 2 | GET | `/reports/stock` | Current stock and the difference found at the last count, per product |
 
-Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built), [voiding a membership](#void-a-membership-post-membershipsidvoid) and the [daily recap](#daily-recap-built).
+Already built: [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built), [voiding a membership](#void-a-membership-post-membershipsidvoid), the [daily recap](#daily-recap-built) and the [monthly recap](#monthly-recap-built).
 
-### Monthly and yearly recaps: `GET /reports/monthly`, `/reports/yearly`
+### Yearly recap: `GET /reports/yearly`
 
-`GET /reports/monthly?month=2026-12` returns `summary` in the same shape as the [daily recap](#daily-recap-built) for the whole month, plus `days`: one row per date from the 1st to the end of the month, or to today for the current month. Days without transactions are included with zeros. A row has the numbers of `summary` without `products` and `byStaff`:
+`GET /reports/yearly?year=2026` is the same as the [monthly recap](#monthly-recap-built), with `months` instead of `days` and `month` (`2026-01`) instead of `date`. Without `year`, the server uses the current year.
 
-```json
-{
-  "date": "2026-12-01",
-  "visitors": 5,
-  "visitTotal": 50000,
-  "newMembers": 0,
-  "renewals": 1,
-  "membershipTotal": 100000,
-  "productTotal": 24000,
-  "cash": 124000,
-  "transfer": 0,
-  "qris": 50000,
-  "voidedCount": 0,
-  "voidedTotal": 0,
-  "total": 174000
-}
-```
-
-`GET /reports/yearly?year=2026` is the same with `months` instead of `days`, and `month` (`2026-01`) instead of `date`. Without `month` or `year`, the server uses the current month or year.
-
-The frontend builds these CSV downloads from the rows with its existing `downloadCsv`, so there is no CSV endpoint.
+The frontend builds the CSV download from `months` with its existing `downloadCsv`, so there is no CSV endpoint.
 
 ### Changes to memberships (planned)
 

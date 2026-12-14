@@ -161,6 +161,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | POST | `/api/v1/sales/:id/void` | Void a sale with a `reason`. The sale is kept and marked as voided |
 | GET | `/api/v1/transactions` | Membership payments and sales of one day, newest first. Old data from the paper log has `isBackfill: true`. `?date=YYYY-MM-DD`, default today |
 | GET | `/api/v1/reports/daily` | Recap of one day: daily visitors, new members and renewals, goods sold, and money per payment method and per admin. Voided rows and old data from the paper log are not counted. `?date=YYYY-MM-DD`, default today |
+| GET | `/api/v1/reports/monthly` | Recap of one month in the same shape as the daily recap, plus one row per day up to today. `?month=YYYY-MM`, default this month |
 
 The other `/api/v1` endpoints are not protected yet: login works, but no endpoint requires its token yet.
 
