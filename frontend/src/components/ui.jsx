@@ -205,13 +205,13 @@ export function ToastProvider({ children }) {
           key={toast.state}
           role="status"
           aria-live="polite"
-          className="anim-save-pop pointer-events-none fixed right-4 top-4 z-[60] flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-2xl shadow-black/30 sm:right-6 sm:top-6"
+          className="anim-save-pop pointer-events-none fixed right-4 top-4 z-[60] flex min-w-[240px] items-center gap-4 rounded-2xl border-2 border-lime bg-card px-6 py-4 shadow-2xl shadow-black/40 sm:right-6 sm:top-6"
         >
           {toast.state === 'saving' ? (
-            <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-lime border-r-transparent" />
+            <span className="h-6 w-6 shrink-0 animate-spin rounded-full border-[3px] border-lime border-r-transparent" />
           ) : (
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
-              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
+              <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
                 <path
                   d="M3 8.5l3.2 3L13 4.5"
                   stroke="currentColor"
@@ -223,7 +223,7 @@ export function ToastProvider({ children }) {
               </svg>
             </span>
           )}
-          <p className="text-sm font-medium text-text">{toast.text}</p>
+          <p className="font-condensed text-lg font-bold uppercase tracking-[0.06em] text-text">{toast.text}</p>
         </div>
       )}
     </ToastContext.Provider>
