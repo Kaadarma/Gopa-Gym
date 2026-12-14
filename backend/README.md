@@ -96,6 +96,7 @@ src/
 │   ├── products.routes.js
 │   ├── produkSuplemen.routes.js
 │   ├── rekapShift.routes.js
+│   ├── reports.routes.js
 │   ├── sales.routes.js
 │   └── transactions.routes.js
 ├── services/
@@ -158,7 +159,10 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | DELETE | `/api/v1/products/:id` | Deactivate a product (kept for sales history) |
 | POST | `/api/v1/sales` | Record a cashier sale: `items` (`productId`, `quantity`), `method`, optional `note`. Prices are copied from the products |
 | POST | `/api/v1/sales/:id/void` | Void a sale with a `reason`. The sale is kept and marked as voided |
-| GET | `/api/v1/transactions` | Membership payments and sales of one day, newest first. `?date=YYYY-MM-DD`, default today |
+| GET | `/api/v1/transactions` | Membership payments and sales of one day, newest first. Old data from the paper log has `isBackfill: true`. `?date=YYYY-MM-DD`, default today |
+| GET | `/api/v1/reports/daily` | Recap of one day: daily visitors, new members and renewals, goods sold, and money per payment method and per admin. Voided rows and old data from the paper log are not counted. `?date=YYYY-MM-DD`, default today |
+| GET | `/api/v1/reports/monthly` | Recap of one month in the same shape as the daily recap, plus one row per day up to today. `?month=YYYY-MM`, default this month |
+| GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
 
 The other `/api/v1` endpoints are not protected yet: login works, but no endpoint requires its token yet.
 

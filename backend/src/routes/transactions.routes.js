@@ -59,6 +59,8 @@ router.get('/', async (req, res) => {
       note: payment.note,
       recordedBy: payment.receiver,
       voided: formatVoided(membership),
+      // Biar CSV harian bisa nandain data lama dari buku yang gak dihitung rekap
+      isBackfill: payment.isBackfill,
       membership: {
         type: membership.type,
         startDate: toDateOnly(membership.startDate),
@@ -79,6 +81,7 @@ router.get('/', async (req, res) => {
       note: sale.note,
       recordedBy: sale.recorder,
       voided: formatVoided(sale),
+      isBackfill: false,
       items: sale.items.map((item) => ({
         name: item.product.name,
         quantity: item.quantity,
