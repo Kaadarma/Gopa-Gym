@@ -17,6 +17,7 @@ import {
   IconQr,
   IconSearch,
   IconSettings,
+  IconSidebar,
   IconTransactions,
 } from './icons';
 
@@ -171,10 +172,11 @@ export function AdminLayout() {
               if (window.history.state?.idx > 0) navigate(-1);
               else navigate('/admin');
             }}
-            className="flex h-10 w-full items-center gap-[11px] rounded-lg pl-[13px] pr-3 text-[11.5px] font-medium text-muted transition hover:text-text"
+            aria-label="Kembali"
+            title="Kembali"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition hover:text-text"
           >
-            <span aria-hidden="true">←</span>
-            <span>Kembali</span>
+            <IconSidebar />
           </button>
         </div>
 
