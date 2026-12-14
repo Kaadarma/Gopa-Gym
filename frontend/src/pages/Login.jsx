@@ -44,10 +44,6 @@ export default function Login() {
             <br />
             with your <span className="text-lime">work</span>
           </h1>
-          <p className="mt-6 max-w-md text-muted">
-            Sistem manajemen membership Gopa Gym: data anggota, paket, check-in QR/barcode, transaksi, dan
-            analisis untuk Admin.
-          </p>
         </div>
         <p className="micro mt-12">Gopa Gym 2026</p>
       </section>
