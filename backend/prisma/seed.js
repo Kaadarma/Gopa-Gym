@@ -39,9 +39,9 @@ const main = async () => {
 
   const passwordHash = await bcrypt.hash(password, 10)
   const admin = await prisma.user.upsert({
-    where: { username: 'admin' },
+    where: { email: 'admin@example.com' },
     update: { passwordHash },
-    create: { name: 'Admin Gopa Gym', username: 'admin', email: 'admin@example.com', role: 'admin', passwordHash },
+    create: { name: 'Admin Gopa Gym', email: 'admin@example.com', role: 'admin', passwordHash },
   })
 
   for (const pkg of packages) {

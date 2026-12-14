@@ -27,7 +27,3 @@ The recaps per day, month and year have no table of their own. They are calculat
 - The rest of the cashier endpoints: the recaps. Sales can be recorded and voided, memberships can be voided, and `GET /transactions` lists one day.
 - `stock_movements`, in phase 2.
 - `chat_logs` (chatbot history) waits for the API contract with the Gen-AI side.
-
-## Being Removed
-
-`users.username` is no longer used, since login uses `email`. It is dropped in a later cleanup.

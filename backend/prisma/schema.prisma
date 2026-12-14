@@ -58,8 +58,6 @@ enum ProductKind {
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name         String   @db.VarChar(100)
-  // Login udah pakai email, kolom ini disisain dulu biar backend di main gak error
-  username     String   @unique @db.VarChar(50)
   email        String   @unique @db.VarChar(255)
   passwordHash String   @map("password_hash") @db.VarChar(255)
   role         UserRole
