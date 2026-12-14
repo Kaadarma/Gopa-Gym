@@ -14,7 +14,7 @@
 <path d="M820 544.0 L920 544.0" fill="none" stroke="#475569" stroke-width="2"/>
 <text x="834" y="537.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
 <text x="906" y="537.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1</text>
-<rect x="920" y="94.0" width="340" height="248" rx="6" fill="#fefefe" stroke="#94a3b8"/>
+<rect x="920" y="94.0" width="340" height="224" rx="6" fill="#fefefe" stroke="#94a3b8"/>
 <rect x="921" y="126.0" width="338" height="24" fill="#fff7d6"/>
 <text x="930" y="142.0" font-size="11" font-weight="700" fill="#b45309">PK</text>
 <text x="976" y="142.0" font-size="12.5" fill="#0f172a" font-weight="700">id</text>
@@ -27,41 +27,36 @@
 <rect x="921" y="174.0" width="338" height="24" fill="#fefefe"/>
 <line x1="921" y1="174.0" x2="1259" y2="174.0" stroke="#e2e8f0"/>
 <text x="930" y="190.0" font-size="11" font-weight="700" fill="#b45309">UK</text>
-<text x="976" y="190.0" font-size="12.5" fill="#0f172a">username</text>
+<text x="976" y="190.0" font-size="12.5" fill="#0f172a">email</text>
 <text x="1106" y="190.0" font-size="11.5" fill="#64748b">varchar</text>
 <rect x="921" y="198.0" width="338" height="24" fill="#f8fafc"/>
 <line x1="921" y1="198.0" x2="1259" y2="198.0" stroke="#e2e8f0"/>
-<text x="930" y="214.0" font-size="11" font-weight="700" fill="#b45309">UK</text>
-<text x="976" y="214.0" font-size="12.5" fill="#0f172a">email</text>
+<text x="930" y="214.0" font-size="11" font-weight="700" fill="#b45309"></text>
+<text x="976" y="214.0" font-size="12.5" fill="#0f172a">password_hash</text>
 <text x="1106" y="214.0" font-size="11.5" fill="#64748b">varchar</text>
 <rect x="921" y="222.0" width="338" height="24" fill="#fefefe"/>
 <line x1="921" y1="222.0" x2="1259" y2="222.0" stroke="#e2e8f0"/>
 <text x="930" y="238.0" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="976" y="238.0" font-size="12.5" fill="#0f172a">password_hash</text>
-<text x="1106" y="238.0" font-size="11.5" fill="#64748b">varchar</text>
+<text x="976" y="238.0" font-size="12.5" fill="#0f172a">role</text>
+<text x="1106" y="238.0" font-size="11.5" fill="#64748b">enum</text>
 <rect x="921" y="246.0" width="338" height="24" fill="#f8fafc"/>
 <line x1="921" y1="246.0" x2="1259" y2="246.0" stroke="#e2e8f0"/>
 <text x="930" y="262.0" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="976" y="262.0" font-size="12.5" fill="#0f172a">role</text>
-<text x="1106" y="262.0" font-size="11.5" fill="#64748b">enum</text>
+<text x="976" y="262.0" font-size="12.5" fill="#0f172a">is_active</text>
+<text x="1106" y="262.0" font-size="11.5" fill="#64748b">boolean</text>
 <rect x="921" y="270.0" width="338" height="24" fill="#fefefe"/>
 <line x1="921" y1="270.0" x2="1259" y2="270.0" stroke="#e2e8f0"/>
 <text x="930" y="286.0" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="976" y="286.0" font-size="12.5" fill="#0f172a">is_active</text>
-<text x="1106" y="286.0" font-size="11.5" fill="#64748b">boolean</text>
+<text x="976" y="286.0" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="1106" y="286.0" font-size="11.5" fill="#64748b">timestamptz</text>
 <rect x="921" y="294.0" width="338" height="24" fill="#f8fafc"/>
 <line x1="921" y1="294.0" x2="1259" y2="294.0" stroke="#e2e8f0"/>
 <text x="930" y="310.0" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="976" y="310.0" font-size="12.5" fill="#0f172a">created_at</text>
+<text x="976" y="310.0" font-size="12.5" fill="#0f172a">updated_at</text>
 <text x="1106" y="310.0" font-size="11.5" fill="#64748b">timestamptz</text>
-<rect x="921" y="318.0" width="338" height="24" fill="#fefefe"/>
-<line x1="921" y1="318.0" x2="1259" y2="318.0" stroke="#e2e8f0"/>
-<text x="930" y="334.0" font-size="11" font-weight="700" fill="#b45309"></text>
-<text x="976" y="334.0" font-size="12.5" fill="#0f172a">updated_at</text>
-<text x="1106" y="334.0" font-size="11.5" fill="#64748b">timestamptz</text>
 <path d="M920 126.0 V100.0 Q920 94.0 926 94.0 H1254 Q1260 94.0 1260 100.0 V126.0 Z" fill="#1f4e79"/>
 <text x="932" y="115.0" font-size="14" font-weight="700" fill="#fffffe">users</text>
-<rect x="920" y="94.0" width="340" height="248" rx="6" fill="none" stroke="#94a3b8"/>
+<rect x="920" y="94.0" width="340" height="224" rx="6" fill="none" stroke="#94a3b8"/>
 <rect x="480" y="70" width="340" height="368" rx="6" fill="#fefefe" stroke="#94a3b8"/>
 <rect x="481" y="102" width="338" height="24" fill="#fff7d6"/>
 <text x="490" y="118" font-size="11" font-weight="700" fill="#b45309">PK</text>
