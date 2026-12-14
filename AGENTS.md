@@ -37,7 +37,7 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 - Hapus paket = soft delete (`isActive: false`), karena data dipakai riwayat membership.
 - Response envelope `{ status, message?, data? }`, `message` dalam Bahasa Indonesia dan aman ditampilkan ke staff. ID selalu UUID, uang integer rupiah, tanggal WITA (`src/utils/date.js`), timestamp UTC. Kontrak lengkap di `docs/api-contract.md`.
 - Validasi body lewat Joi + `validateBody` (lihat `packages.routes.js` untuk pola).
-- Schema: `npx prisma migrate dev --name <perubahan>` lalu `npx prisma generate`. `npm install` otomatis `prisma generate` (postinstall, enggak butuh DB). Seed butuh `SEED_ADMIN_PASSWORD` dan jalankan via `npx prisma db seed` (config seed ada di `prisma.config.js`).
+- Schema: **jangan pakai `npx prisma migrate dev`**. Database Supabase dipakai bareng, dan perintah itu bisa minta reset yang menghapus semua data. Ikuti langkah di `backend/README.md` bagian *Changing the schema*. `npm install` otomatis `prisma generate` (postinstall, enggak butuh DB). Seed butuh `SEED_ADMIN_PASSWORD` dan jalankan via `npx prisma db seed` (config seed ada di `prisma.config.js`).
 
 ## Chatbot
 

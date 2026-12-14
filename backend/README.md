@@ -55,18 +55,39 @@ The server runs at `http://localhost:3000`. Verify it by calling `GET /api/v1/he
 
 ## Database
 
-The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.dbml`.
+The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.dbml`. The whole team shares one Supabase database.
 
 | Task | Command |
 |---|---|
-| Change the schema, then create and apply a migration | `npx prisma migrate dev --name <change-name>`, then `npx prisma generate` |
+| Change the schema | See [Changing the schema](#changing-the-schema) |
 | Apply existing migrations (new clone, deployment) | `npx prisma migrate deploy` |
-| Fill the database with dummy data (safe to run again) | `npx prisma db seed` |
+| Fill the database with dummy data | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
 
-The seed adds an admin account (`admin@example.com`), the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). It never contains real member data. Prices an admin has already changed are kept.
+The seed adds an admin account (`admin@example.com`), the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). It never contains real member data. Prices an admin has already changed are kept. Running it again deletes and recreates the memberships of the five sample members, and resets the admin password to `SEED_ADMIN_PASSWORD`.
 
 The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
+
+### Changing the schema
+
+Never run `npx prisma migrate dev` on the shared database. When it finds a difference between the database and the migration files, it asks to reset the database, which deletes all data. Make a migration this way instead:
+
+1. Pull `main` first, so `prisma/migrations` has every migration the database already has.
+2. Edit `prisma/schema.prisma`, then print the SQL for the change. This only reads the database:
+
+   ```bash
+   npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
+   ```
+
+3. Check that the SQL only has your change, then save it as `prisma/migrations/<YYYYMMDDHHMMSS>_<change_name>/migration.sql`, using the current UTC time.
+4. Apply it, then update the Prisma Client:
+
+   ```bash
+   npx prisma migrate deploy
+   npx prisma generate
+   ```
+
+Commit the migration folder together with the schema change, and merge it soon: until then, the database has a migration that `main` does not.
 
 ## Project Structure
 

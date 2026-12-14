@@ -1,4 +1,4 @@
-// Desainnya di docs/erd.dbml, abis diubah jalanin npx prisma migrate dev --name <nama>
+// Desainnya di docs/erd.dbml. Jangan pakai migrate dev, database-nya dipakai bareng (langkahnya di README)
 
 // Pakai versi JS biar gak perlu build TypeScript
 generator client {
@@ -85,7 +85,8 @@ model Member {
   // mis. GPA-0001
   memberCode String    @unique @map("member_code") @db.VarChar(20)
   // Isi QR jadi KODE|TOKEN, token diganti tiap check-in biar screenshot QR lama gak kepake
-  qrToken    String    @default(dbgenerated("upper(substr(md5(random()::text), 1, 8))")) @map("qr_token") @db.VarChar(8)
+  // Default-nya ditulis persis kayak yang disimpan Postgres, biar migrate diff gak nganggep berubah
+  qrToken    String    @default(dbgenerated("upper(substr(md5((random())::text), 1, 8))")) @map("qr_token") @db.VarChar(8)
   fullName   String    @map("full_name") @db.VarChar(100)
   phone      String    @db.VarChar(20)
   gender     Gender?
