@@ -17,21 +17,6 @@ const products = [
   { name: 'Air Mineral', kind: 'goods', unit: 'botol', price: 5000 },
 ]
 
-// Tarif dan suplemen di bawah buat tabel rekap manual, ikut dihapus bareng tabelnya
-const tarif = [
-  { kode_item: 'tarif_visit_harian', nama_item: 'Tiket Harian', harga_aktif: 10000 },
-  { kode_item: 'harga_air_mineral', nama_item: 'Air Mineral', harga_aktif: 5000 },
-]
-
-// Harga asli dari Gopa Gym (info Dwi, 3 Des 2026)
-const suplemen = [
-  { nama_produk: 'Susu Protein', harga_satuan: 10000 },
-  { nama_produk: 'Amino (per biji)', harga_satuan: 6000 },
-  { nama_produk: 'Oxy Burn (per tablet)', harga_satuan: 8000 },
-  { nama_produk: 'Creatine', harga_satuan: 15000 },
-  { nama_produk: 'Flimty (per sachet)', harga_satuan: 25000 },
-]
-
 // Gym cuma punya paket bulanan
 const packages = [
   { name: 'Bulanan', durationDays: 30, price: 100000 },
@@ -109,19 +94,7 @@ const main = async () => {
     }
   }
 
-  // Tarif yang udah diubah owner gak ditimpa
-  for (const item of tarif) {
-    await prisma.pengaturanTarif.upsert({ where: { kode_item: item.kode_item }, update: {}, create: item })
-  }
-
-  for (const produk of suplemen) {
-    const exists = await prisma.produkSuplemen.findFirst({ where: { nama_produk: produk.nama_produk } })
-    if (!exists) {
-      await prisma.produkSuplemen.create({ data: produk })
-    }
-  }
-
-  console.log(`Seed selesai: 1 admin, ${packages.length} paket, ${members.length} member, ${products.length} produk, ${tarif.length} tarif, ${suplemen.length} suplemen`)
+  console.log(`Seed selesai: 1 admin, ${packages.length} paket, ${members.length} member, ${products.length} produk`)
 }
 
 main()
