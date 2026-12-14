@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../../lib/store';
 import { isApiConfigured } from '../../lib/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, downloadCsv, fmtDate, fmtRp, today } from '../../lib/utils';
-import { Button, Card, Field, Notice, Select, TD, TH, inputCls } from '../../components/ui';
+import { Button, Card, Field, Notice, SaveButton, Select, TD, TH, inputCls, useSaveState } from '../../components/ui';
 
 const EMPTY = { amount: '', method: 'cash', date: today(), note: '' };
 
@@ -11,6 +11,7 @@ export default function Transactions() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
+  const save = useSaveState();
 
   const validate = () => {
     const e = {};
@@ -28,6 +29,7 @@ export default function Transactions() {
     setErrors(e);
     setSaved(false);
     if (Object.keys(e).length) return;
+    save.begin();
     addTransaction({
       memberId: null,
       amount: Number(form.amount),
@@ -37,6 +39,7 @@ export default function Transactions() {
     });
     setForm(EMPTY);
     setSaved(true);
+    save.succeed();
   };
 
   const memberName = (id) => (id == null ? 'Umum' : data.members.find((m) => m.id === id)?.fullName ?? '-');
@@ -85,9 +88,7 @@ export default function Transactions() {
               <Notice ok={false}>Mode server belum menyimpan pemasukan lain. Data hanya tersimpan di browser ini.</Notice>
             )}
             {saved && <p className="text-sm text-lime">Pemasukan berhasil dicatat.</p>}
-            <Button type="submit" className="w-full">
-              Simpan pemasukan
-            </Button>
+            <SaveButton state={save.state} label="Simpan pemasukan" className="w-full" />
           </form>
         </Card>
 

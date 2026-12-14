@@ -13,7 +13,21 @@ import {
   statusOf,
   today,
 } from '../../lib/utils';
-import { Avatar, Badge, Button, Card, Field, Modal, Notice, Select, TD, TH, inputCls } from '../../components/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Field,
+  Modal,
+  Notice,
+  SaveButton,
+  Select,
+  TD,
+  TH,
+  inputCls,
+  useSaveState,
+} from '../../components/ui';
 import Barcode from '../../components/Barcode';
 
 const EMPTY = { fullName: '', phone: '', email: '', address: '', password: '', photoUrl: null };
@@ -90,6 +104,8 @@ function ActivationFields({ packages, value, onChange, errors }) {
 
 export default function Members() {
   const { data, saveMember, activateMembership, deleteMember, deactivateMember, reactivateMember } = useStore();
+  const saveForm = useSaveState();
+  const saveRenew = useSaveState();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState(EMPTY);
@@ -190,6 +206,7 @@ export default function Members() {
     const e = validateActivation(activation);
     setErrors(e);
     if (Object.keys(e).length) return;
+    saveRenew.begin();
     const res = await activateMembership({
       memberId: target.id,
       packageId: activation.packageId,
@@ -197,10 +214,11 @@ export default function Members() {
       payment: activation.pay ? { amount: Number(activation.amount), method: activation.method } : null,
     });
     if (!res.ok) {
+      saveRenew.abort();
       setErrors({ form: res.msg });
       return;
     }
-    setModal(null);
+    saveRenew.succeed(() => setModal(null));
   };
 
   const submit = async (ev) => {
@@ -208,6 +226,7 @@ export default function Members() {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
+    saveForm.begin();
     const res = await saveMember({
       ...(editingId ? { id: editingId } : {}),
       fullName: form.fullName.trim(),
@@ -218,6 +237,7 @@ export default function Members() {
       photoUrl: form.photoUrl,
     });
     if (!res.ok) {
+      saveForm.abort();
       setErrors({ form: res.msg });
       return;
     }
@@ -229,13 +249,14 @@ export default function Members() {
         payment: activation.pay ? { amount: Number(activation.amount), method: activation.method } : null,
       });
       if (!ma.ok) {
+        saveForm.abort();
         setEditingId(res.id);
         setActivation((a) => ({ ...a, on: false }));
         setErrors({ form: `Anggota sudah disimpan, tetapi membership belum aktif: ${ma.msg}` });
         return;
       }
     }
-    setModal(null);
+    saveForm.succeed(() => setModal(null));
   };
 
   const onPhoto = (ev) => {
@@ -448,7 +469,7 @@ export default function Members() {
             <Button variant="secondary" type="button" onClick={() => setModal(null)}>
               Batal
             </Button>
-            <Button type="submit">Simpan</Button>
+            <SaveButton state={saveForm.state} />
           </div>
         </form>
       </Modal>
@@ -468,7 +489,7 @@ export default function Members() {
               <Button variant="secondary" type="button" onClick={() => setModal(null)}>
                 Batal
               </Button>
-              <Button type="submit">Simpan perpanjangan</Button>
+              <SaveButton state={saveRenew.state} label="Simpan perpanjangan" />
             </div>
           </form>
         )}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
 import { fmtRp, isPackageActive } from '../../lib/utils';
-import { Badge, Button, Card, Field, Modal, TD, TH, inputCls } from '../../components/ui';
+import { Badge, Button, Card, Field, Modal, SaveButton, TD, TH, inputCls, useSaveState } from '../../components/ui';
 
 const EMPTY = { name: '', price: '', durationDays: '' };
 
@@ -11,6 +11,7 @@ export default function Packages() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  const save = useSaveState();
 
   const openNew = () => {
     setEditingId(null);
@@ -42,13 +43,14 @@ export default function Packages() {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) return;
+    save.begin();
     savePackage({
       ...(editingId ? { id: editingId } : {}),
       name: form.name.trim(),
       price: Number(form.price),
       durationDays: Number(form.durationDays),
     });
-    setModal(false);
+    save.succeed(() => setModal(false));
   };
 
   const toggleActive = (p) => {
@@ -141,7 +143,7 @@ export default function Packages() {
             <Button variant="secondary" type="button" onClick={() => setModal(false)}>
               Batal
             </Button>
-            <Button type="submit">Simpan</Button>
+            <SaveButton state={save.state} />
           </div>
         </form>
       </Modal>

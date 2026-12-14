@@ -177,6 +177,46 @@ export function Button({ variant = 'primary', className = '', ...props }) {
   return <button className={`${base} ${variants[variant]} ${className}`} {...props} />;
 }
 
+export function useSaveState() {
+  const [state, setState] = useState('idle');
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const begin = () => setState('saving');
+  const abort = () => setState('idle');
+  const succeed = (then) => {
+    setState('saved');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setState('idle');
+      then?.();
+    }, 900);
+  };
+  return { state, begin, abort, succeed };
+}
+
+export function SaveButton({ state = 'idle', label = 'Simpan', className = '' }) {
+  const saving = state === 'saving';
+  const saved = state === 'saved';
+  return (
+    <Button type="submit" disabled={saving} className={className}>
+      {saving && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />}
+      {saved && (
+        <svg viewBox="0 0 16 16" className="anim-save-pop h-4 w-4 shrink-0" fill="none" aria-hidden="true">
+          <path
+            d="M3 8.5l3.2 3L13 4.5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="anim-save-draw"
+          />
+        </svg>
+      )}
+      <span className={saved ? 'anim-save-pop' : ''}>{saving ? 'Menyimpan' : saved ? 'Tersimpan' : label}</span>
+    </Button>
+  );
+}
+
 export function Card({ className = '', children }) {
   return <div className={`rounded-2xl bg-card border border-border p-6 ${className}`}>{children}</div>;
 }
