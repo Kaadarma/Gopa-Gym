@@ -8,10 +8,12 @@ export const config = {
     lng: 115.5326976,
     email: env.VITE_GYM_EMAIL || 'hello@gopagym.id',
     phone: env.VITE_GYM_PHONE || '+62 812 3456 7890',
-    hours: env.VITE_GYM_HOURS || '06.00 - 22.00 WIB',
+    hours: env.VITE_GYM_HOURS || '08.00 - 21.00 WITA',
   },
   // Alamat backend tanpa garis miring di akhir. Kosong = pakai data lokal (localStorage).
   apiUrl: (env.VITE_API_URL || '').trim().replace(/\/+$/, ''),
+  // Alamat chatbot service (chatbot/chatbot_api.py). Kosong = pakai keyword matcher lokal.
+  chatbotUrl: (env.VITE_CHATBOT_URL || '').trim().replace(/\/+$/, ''),
   // Sementara sampai login backend ada. Dibutuhkan sebagai staffId saat aktivasi dan check-in.
   staffId: (env.VITE_STAFF_ID || '').trim(),
   maxPhotoKb: Number(env.VITE_MAX_PHOTO_KB) || 500,

@@ -16,12 +16,12 @@ const INTENTS = [
   {
     keys: ['harga', 'paket', 'biaya', 'tarif', 'membership'],
     reply:
-      'Paket membership: Basic Rp150.000 (30 hari), Standard Rp300.000 (90 hari), Premium Rp550.000 (180 hari).',
+      'Harga paket: harian Rp10.000 per kunjungan, dan bulanan Rp100.000 per bulan. Paket pelajar/mahasiswa tidak tersedia.',
   },
   {
     keys: ['fasilitas', 'alat', 'loker', 'locker', 'kelas', 'parkir', 'shower'],
     reply:
-      'Fasilitas kami: area gym dengan alat modern, loker, kelas (Strength Foundations, HIIT, Mobility & Recovery), dan parkir.',
+      'Fasilitas kami: area latihan mandiri dengan alat modern, loker, dan bar minuman serta suplemen. Gopa Gym tidak menyediakan kelas kelompok seperti senam, yoga, atau zumba.',
   },
   {
     keys: ['perpanjang', 'kedaluwarsa', 'expired', 'habis', 'masa aktif'],
