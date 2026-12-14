@@ -17,7 +17,6 @@ import {
   IconQr,
   IconSearch,
   IconSettings,
-  IconSidebar,
   IconTransactions,
 } from './icons';
 
@@ -160,24 +159,11 @@ export function AdminLayout() {
           navOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between gap-4 px-6 pt-6">
+        <div className="px-6 pt-6">
           <Brand className="h-11" />
-          <button
-            type="button"
-            onClick={() => {
-              setNavOpen(false);
-              if (window.history.state?.idx > 0) navigate(-1);
-              else navigate('/admin');
-            }}
-            aria-label="Kembali"
-            title="Kembali"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:text-text"
-          >
-            <IconSidebar />
-          </button>
         </div>
 
-        <nav onClick={() => setNavOpen(false)} className="mt-[42px] flex-1 overflow-y-auto px-4">
+        <nav onClick={() => setNavOpen(false)} className="mt-10 flex-1 overflow-y-auto px-4">
           {groups.map((group, index) => (
             <div key={group.name} className={index === 0 ? '' : 'mt-4'}>
               <p className="px-2 text-[8px] font-semibold uppercase leading-none tracking-[1.4px] text-faint">
