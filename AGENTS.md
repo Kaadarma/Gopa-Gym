@@ -30,13 +30,12 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 
 ## Backend
 
-- **Prefix `/api/v1` hanya untuk route di `routes/index.js`** (health, packages). Tiga route lainnya sengaja dipasang **tanpa** `/v1` (`_app.js`): `/api/pengaturan-tarif`, `/api/produk-suplemen`, `/api/rekap-shift`. Sesuai dokumen spesifikasi rekap shift — jangan "rapihin" dengan memindahkan.
+- **Semua route dipasang di `routes/index.js`**, jadi semuanya pakai prefix `/api/v1`.
 - Env diload manual: `--env-file-if-exists=.env` di `dev`/`start`, dan `prisma.config.js` pakai `process.loadEnvFile('.env')` karena Prisma CLI tidak baca `.env` sendiri.
 - Dua connection string Supabase **tidak boleh ditukar**: `DATABASE_URL` (port 6543, pooler, dipakai app lewat `@prisma/adapter-pg`) dan `DIRECT_URL` (port 5432, dipakai migrasi). Ambil dari Supabase: **Connect → ORM → Prisma**.
 - `src/db.js` mengekspor **satu instance `PrismaClient`**. Jangan bikin instance baru — komentar di file itu sendiri bilang koneksinya bisa habis.
 - Hapus paket = soft delete (`isActive: false`), karena data dipakai riwayat membership.
 - Response envelope `{ status, message?, data? }`, `message` dalam Bahasa Indonesia dan aman ditampilkan ke staff. ID selalu UUID, uang integer rupiah, tanggal WITA (`src/utils/date.js`), timestamp UTC. Kontrak lengkap di `docs/api-contract.md`.
-- `requireRole` (`src/middlewares/auth.js`) masa ini selalu 401 karena belum ada login flow — `req.user` enggak pernah diisi.
 - Validasi body lewat Joi + `validateBody` (lihat `packages.routes.js` untuk pola).
 - Schema: `npx prisma migrate dev --name <perubahan>` lalu `npx prisma generate`. `npm install` otomatis `prisma generate` (postinstall, enggak butuh DB). Seed butuh `SEED_ADMIN_PASSWORD` dan jalankan via `npx prisma db seed` (config seed ada di `prisma.config.js`).
 

@@ -483,8 +483,6 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
 
-> The manual form endpoints (`/api/rekap-shift`, `/api/pengaturan-tarif`, `/api/produk-suplemen`) still run until these endpoints are built. Do not build pages on them.
-
 - Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
 - The recorder will come from the login token. Until the endpoints require login, both void endpoints take a temporary `staffId` in the body.
 - Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
