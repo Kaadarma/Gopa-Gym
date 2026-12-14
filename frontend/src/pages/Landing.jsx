@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -11,8 +11,6 @@ import { Brand } from '../components/Layout';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const LANG_KEY = 'gopa-gym-landing-lang';
-
 const FACILITY_IMAGES = [
   '/images/facility-strength.jpg',
   '/images/facility-cardio.jpg',
@@ -20,201 +18,87 @@ const FACILITY_IMAGES = [
   '/images/facility-recovery.jpg',
 ];
 
-const COPY = {
-  id: {
-    nav: [
-      ['Beranda', '#top'],
-      ['Tentang kami', '#commitment'],
-      ['Membership', '#membership'],
-      ['Fasilitas', '#facilities'],
-      ['Lokasi', '#location'],
-      ['Kontak', '#footer'],
-    ],
-    login: 'Masuk',
-    getStarted: 'Mulai',
-    heroEyebrow: 'Gopa Gym — Klub Fitness Premium',
-    heroWords: ['Mulai', 'Fitness', 'Bersama', 'Kami'],
-    heroAlt: 'Atlet di Gopa Gym',
-    joinNow: 'Daftar sekarang',
-    learnMore: 'Pelajari lebih lanjut',
-    heroDesc: 'Kelas, pelatih, dan alat terbaik untuk membangun kebiasaan sehat Anda setiap hari.',
-    heroNote: 'Tanpa biaya pendaftaran · Batalkan kapan saja',
-    heroStats: [
-      ['200', '+', 'Pelatih ahli'],
-      ['24/7', '', 'Kelas tiap minggu'],
-      ['118', '+', 'Peralatan'],
-    ],
-    activeMembers: 'Member aktif',
-    marquee: ['Tips fitness', 'Aksesoris latihan', 'Panduan nutrisi', 'Program kekuatan'],
-    commitmentEyebrow: 'Komitmen kami · 02',
-    commitmentTitle: 'Komitmen kami untuk kebugaran Anda',
-    commitmentDesc:
-      'Bergabunglah dengan komunitas gym kami dan mulai perjalanan menuju kebugaran, kesehatan, dan kesejahteraan. Dibimbing pelatih ahli dan fasilitas modern.',
-    pillars: [
-      [
-        'Pengalaman Gopa Gym di kota Anda',
-        'Satu membership, satu standar. Pelatih ahli dan peralatan yang benar-benar dirawat.',
-      ],
-      [
-        'Didedikasikan untuk keberhasilan fitness Anda',
-        'Rencana yang jelas, pemantauan progres yang jujur, dan tim lantai yang mengenal Anda.',
-      ],
-    ],
-    pillarBrand: 'Peralatan gym terbaik di kota Anda',
-    pillarMeta: '42 stasiun · beban bebas · kardio',
-    zoneFunctional: 'Zona fungsional',
-    zoneStrength: 'Lantai kekuatan',
-    numbersEyebrow: 'Dalam angka · 03',
-    numbers: [
-      ['Sesi latihan', 'Per bulan'],
-      ['Pelatih profesional', 'Di lantai latihan'],
-      ['Pelatih bersertifikat', 'Di seluruh jaringan'],
-    ],
-    membershipEyebrow: 'Membership · 04',
-    membershipTitle: 'Nikmati manfaat eksklusif',
-    membershipDesc: 'Tiga pilihan paket yang jelas. Setiap membership sudah termasuk asesmen fitness dan bimbingan di lantai.',
-    membershipName: (name) => `Membership ${name}`,
-    perDays: (days) => `/ ${days} hari`,
-    tiers: [
-      ['Akses lantai gym', 'Ruang loker', 'Asesmen fitness', '1 tamu'],
-      ['Semua kelas kelompok', 'Sauna & shower', '2 tamu', '1 sesi PT per bulan'],
-      ['Akses 24/7', 'Semua kelas + sauna', '4 sesi PT', 'Zona pemulihan'],
-    ],
-    facilitiesEyebrow: 'Fasilitas · 05',
-    facilitiesTitle: 'Peralatan modern untuk setiap latihan',
-    facilitiesDesc:
-      'Empat zona, satu alur. Kekuatan, kardio, latihan fungsional, dan pemulihan sudah direncanakan agar Anda tidak perlu menunggu alat.',
-    facilities: ['Zona kekuatan', 'Kardio & kondisioning', 'Beban bebas', 'Pemulihan'],
-    ctaEyebrow: 'Siap kapan pun Anda siap',
-    ctaTitle: 'Gabung komunitas fitness kami',
-    ctaDesc: 'Mulai dengan asesmen gratis, temui pelatih, dan berlatih dengan program yang disesuaikan dengan jadwal Anda.',
-    ctaStats: [
-      ['260', '+', 'Kelas kelompok'],
-      ['2.8', 'K', 'Member bahagia'],
-      ['20', 'K+', 'Komunitas'],
-    ],
-    locationEyebrow: 'Lokasi',
-    locationTitle: 'Temukan kami di Manggis',
-    mapTitle: 'Lokasi Gopa Gym',
-    openMaps: 'Buka di Google Maps →',
-    copyright: '© 2026 Gopa Gym. Hak cipta dilindungi.',
-  },
-  en: {
-    nav: [
-      ['Home', '#top'],
-      ['About us', '#commitment'],
-      ['Membership', '#membership'],
-      ['Facilities', '#facilities'],
-      ['Location', '#location'],
-      ['Contact us', '#footer'],
-    ],
-    login: 'Login',
-    getStarted: 'Get started',
-    heroEyebrow: 'Gopa Gym — Premium Fitness Club',
-    heroWords: ['Speak', 'Fitness', 'With your', 'Work'],
-    heroAlt: 'Athlete at Gopa Gym',
-    joinNow: 'Join now',
-    learnMore: 'Learn more',
-    heroDesc: 'The best classes, coaches and equipment to build healthy habits every day.',
-    heroNote: 'No joining fee · Cancel anytime',
-    heroStats: [
-      ['200', '+', 'Expert trainers'],
-      ['24/7', '', 'Classes weekly'],
-      ['118', '+', 'Equipment'],
-    ],
-    activeMembers: 'Active members',
-    marquee: ['Fitness tips', 'Workout accessories', 'Nutrition guidance', 'Strength programs'],
-    commitmentEyebrow: 'Our commitment · 02',
-    commitmentTitle: 'Our commitment to your fitness',
-    commitmentDesc:
-      'Join our gym community and embark on a journey of unmatched fitness, health, and well-being. Guided by expert trainers and state-of-the-art facilities.',
-    pillars: [
-      ['The gym Gopa experience in your city', 'One membership, one standard. Expert coaching and equipment that is actually maintained.'],
-      ['Dedicated to your fitness success', 'Clear plans, honest progress tracking and a floor team that knows your name.'],
-    ],
-    pillarBrand: 'The best gym equipment in your city',
-    pillarMeta: '42 stations · free weights · cardio',
-    zoneFunctional: 'Functional zone',
-    zoneStrength: 'Strength floor',
-    numbersEyebrow: 'By the numbers · 03',
-    numbers: [
-      ['Workout sessions', 'Per month'],
-      ['Professional trainers', 'On the floor'],
-      ['Certified trainers', 'Across the network'],
-    ],
-    membershipEyebrow: 'Membership · 04',
-    membershipTitle: 'Enjoy exclusive benefits',
-    membershipDesc: 'Three clear tiers. Every membership includes a fitness assessment and floor coaching.',
-    membershipName: (name) => `${name} membership`,
-    perDays: (days) => `/ ${days} days`,
-    tiers: [
-      ['Gym floor access', 'Locker room', 'Fitness assessment', '1 guest pass'],
-      ['All group classes', 'Sauna & shower', '2 guest passes', 'Monthly PT session'],
-      ['24/7 access', 'All classes + sauna', '4 PT sessions', 'Recovery zone'],
-    ],
-    facilitiesEyebrow: 'Facilities · 05',
-    facilitiesTitle: 'Modern equipment for every workout',
-    facilitiesDesc:
-      'Four zones, one flow. Strength, cardio, functional training and recovery are planned so you never wait for a machine.',
-    facilities: ['Strength zone', 'Cardio & conditioning', 'Free weights', 'Recovery'],
-    ctaEyebrow: 'Ready when you are',
-    ctaTitle: 'Join our fitness community',
-    ctaDesc: 'Start with a free assessment, meet the coaches and train on a plan built around your week.',
-    ctaStats: [
-      ['260', '+', 'Group classes'],
-      ['2.8', 'K', 'Happy members'],
-      ['20', 'K+', 'Community'],
-    ],
-    locationEyebrow: 'Location',
-    locationTitle: 'Find us in Manggis',
-    mapTitle: 'Gopa Gym location',
-    openMaps: 'Open in Google Maps →',
-    copyright: '© 2026 Gopa Gym. All rights reserved.',
-  },
+const t = {
+  nav: [
+    ['Beranda', '#top'],
+    ['Tentang kami', '#commitment'],
+    ['Membership', '#membership'],
+    ['Fasilitas', '#facilities'],
+    ['Lokasi', '#location'],
+    ['Kontak', '#footer'],
+  ],
+  login: 'Masuk',
+  getStarted: 'Mulai',
+  heroEyebrow: 'Gopa Gym — Klub Fitness Premium',
+  heroWords: ['Mulai', 'Fitness', 'Bersama', 'Kami'],
+  heroAlt: 'Atlet di Gopa Gym',
+  joinNow: 'Daftar sekarang',
+  learnMore: 'Pelajari lebih lanjut',
+  heroDesc: 'Kelas, pelatih, dan alat terbaik untuk membangun kebiasaan sehat Anda setiap hari.',
+  heroNote: 'Tanpa biaya pendaftaran · Batalkan kapan saja',
+  heroStats: [
+    ['200', '+', 'Pelatih ahli'],
+    ['24/7', '', 'Kelas tiap minggu'],
+    ['118', '+', 'Peralatan'],
+  ],
+  activeMembers: 'Member aktif',
+  marquee: ['Tips fitness', 'Aksesoris latihan', 'Panduan nutrisi', 'Program kekuatan'],
+  commitmentEyebrow: 'Komitmen kami · 02',
+  commitmentTitle: 'Komitmen kami untuk kebugaran Anda',
+  commitmentDesc:
+    'Bergabunglah dengan komunitas gym kami dan mulai perjalanan menuju kebugaran, kesehatan, dan kesejahteraan. Dibimbing pelatih ahli dan fasilitas modern.',
+  pillars: [
+    ['Pengalaman Gopa Gym di kota Anda', 'Satu membership, satu standar. Pelatih ahli dan peralatan yang benar-benar dirawat.'],
+    ['Didedikasikan untuk keberhasilan fitness Anda', 'Rencana yang jelas, pemantauan progres yang jujur, dan tim lantai yang mengenal Anda.'],
+  ],
+  pillarBrand: 'Peralatan gym terbaik di kota Anda',
+  pillarMeta: '42 stasiun · beban bebas · kardio',
+  zoneFunctional: 'Zona fungsional',
+  zoneStrength: 'Lantai kekuatan',
+  numbersEyebrow: 'Dalam angka · 03',
+  numbers: [
+    ['Sesi latihan', 'Per bulan'],
+    ['Pelatih profesional', 'Di lantai latihan'],
+    ['Pelatih bersertifikat', 'Di seluruh jaringan'],
+  ],
+  membershipEyebrow: 'Membership · 04',
+  membershipTitle: 'Nikmati manfaat eksklusif',
+  membershipDesc: 'Tiga pilihan paket yang jelas. Setiap membership sudah termasuk asesmen fitness dan bimbingan di lantai.',
+  membershipName: (name) => `Membership ${name}`,
+  perDays: (days) => `/ ${days} hari`,
+  tiers: [
+    ['Akses lantai gym', 'Ruang loker', 'Asesmen fitness', '1 tamu'],
+    ['Semua kelas kelompok', 'Sauna & shower', '2 tamu', '1 sesi PT per bulan'],
+    ['Akses 24/7', 'Semua kelas + sauna', '4 sesi PT', 'Zona pemulihan'],
+  ],
+  facilitiesEyebrow: 'Fasilitas · 05',
+  facilitiesTitle: 'Peralatan modern untuk setiap latihan',
+  facilitiesDesc:
+    'Empat zona, satu alur. Kekuatan, kardio, latihan fungsional, dan pemulihan sudah direncanakan agar Anda tidak perlu menunggu alat.',
+  facilities: ['Zona kekuatan', 'Kardio & kondisioning', 'Beban bebas', 'Pemulihan'],
+  ctaEyebrow: 'Siap kapan pun Anda siap',
+  ctaTitle: 'Gabung komunitas fitness kami',
+  ctaDesc: 'Mulai dengan asesmen gratis, temui pelatih, dan berlatih dengan program yang disesuaikan dengan jadwal Anda.',
+  ctaStats: [
+    ['260', '+', 'Kelas kelompok'],
+    ['2.8', 'K', 'Member bahagia'],
+    ['20', 'K+', 'Komunitas'],
+  ],
+  locationEyebrow: 'Lokasi',
+  locationTitle: 'Temukan kami di Manggis',
+  mapTitle: 'Lokasi Gopa Gym',
+  openMaps: 'Buka di Google Maps →',
+  copyright: '© 2026 Gopa Gym. Hak cipta dilindungi.',
 };
 
 function Eyebrow({ children }) {
   return <p data-reveal className="micro !text-lime">{children}</p>;
 }
 
-function LangToggle({ lang, onChange }) {
-  return (
-    <div className="flex h-9 overflow-hidden rounded-full border border-border font-sans text-[11px] font-semibold uppercase tracking-[1.2px]">
-      {['id', 'en'].map((code) => (
-        <button
-          key={code}
-          type="button"
-          onClick={() => onChange(code)}
-          aria-pressed={lang === code}
-          className={`px-3 transition ${lang === code ? 'bg-lime text-ink' : 'text-text hover:text-lime'}`}
-        >
-          {code.toUpperCase()}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function Landing() {
   const { data } = useStore();
   const packages = data.packages.filter(isPackageActive).slice(0, 3);
   const rootRef = useRef(null);
-  const [lang, setLang] = useState(() => {
-    try {
-      return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'id';
-    } catch {
-      return 'id';
-    }
-  });
-  const t = COPY[lang];
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(LANG_KEY, lang);
-    } catch {
-      // abaikan: penyimpanan penuh atau diblokir
-    }
-  }, [lang]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -284,11 +168,11 @@ export default function Landing() {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener('load', refresh);
     document.fonts?.ready.then(refresh);
-    const t = setTimeout(refresh, 800);
+    const timer = setTimeout(refresh, 800);
 
     return () => {
       window.removeEventListener('load', refresh);
-      clearTimeout(t);
+      clearTimeout(timer);
       mm.revert();
     };
   }, []);
@@ -306,7 +190,6 @@ export default function Landing() {
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <LangToggle lang={lang} onChange={setLang} />
             <ThemeToggle />
             <Link to="/login" className="hidden font-sans text-[11px] font-semibold uppercase tracking-[1.2px] text-text transition hover:!text-lime sm:block">
               {t.login}
@@ -329,7 +212,7 @@ export default function Landing() {
           </p>
           <h1 className="mt-6 font-display text-[64px] uppercase leading-[0.86] md:text-[88px] xl:text-[112px]">
             {t.heroWords.map((word, i) => (
-              <span key={`${lang}-${i}`} className="block overflow-hidden">
+              <span key={word} className="block overflow-hidden">
                 <span data-hero-word className="inline-block">
                   {i === 1 ? <span className="text-outline">{word}</span> : word}
                 </span>
