@@ -86,7 +86,7 @@ def parse_knowledge_base(path: Path) -> dict[str, str]:
         intent = match.group(1).replace("\\", "").strip()
         start = match.end()
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        knowledge[intent] = text[start:end].strip()
+        knowledge[intent] = text[start:end].replace("\\", "").strip()
 
     return knowledge
 
@@ -182,6 +182,10 @@ Jawab pertanyaan user menggunakan hanya KONTEKS berikut.
 Jangan menambahkan fakta di luar konteks.
 Gunakan bahasa Indonesia yang sopan, ringkas, dan natural.
 Jika konteks tidak cukup, nyatakan dengan jujur.
+Format jawaban: teks polos tanpa markdown (jangan pakai **, *, atau #).
+Untuk daftar, tulis satu item per baris diawali "- ".
+Langsung ke jawaban tanpa kalimat pembuka seperti "Halo" atau "Berikut adalah".
+Maksimal 10 baris.
 
 INTENT:
 {intent}
