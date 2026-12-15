@@ -187,7 +187,11 @@ These endpoints are not protected yet: login works, but no endpoint requires its
 
 Import `postman/gopa-gym.postman_collection.json` into Postman. The collection has its own `apiHost` variable (`http://localhost:3000`), so no environment is needed. Every request has a test that checks the expected status code.
 
-The success request creates a real package named `Tes Paket`, so remove it from the database after testing.
+Before logging in, fill in the `adminPassword` variable with the admin password from your `.env` (`SEED_ADMIN_PASSWORD`). Never commit the collection with the password in it.
+
+Run the folders in order, or run the whole collection with the Collection Runner. The login and create requests save the IDs they get back (`staffId`, `packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them.
+
+The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a membership and a check-in, and a product `Tes Produk` with one sale. The requests delete the check-in, cancel the membership and the sale, and deactivate the member, the package and the product, but these rows still stay in the database, and the test member takes up a member code. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the member, the package and the product.
 
 ## Linting
 
