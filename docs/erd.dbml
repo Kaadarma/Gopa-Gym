@@ -159,6 +159,14 @@ Table chat_logs {
   Note: 'Riwayat chatbot (side quest). BELUM DIBUAT, kolom final nunggu kontrak API dengan Juana.'
 }
 
+Table dashboard_analytics {
+  id int [pk, default: 1]
+  updated_at timestamptz [default: `now()`]
+  payload jsonb [not null]
+
+  Note: 'Hasil analisis tim DS buat dashboard. Isinya satu baris aja (id 1), payload-nya ditimpa tiap diperbarui. PJ: Dwira, Jason.'
+}
+
 // Kasir dan rekap otomatis, desainnya di shift-recap-design.md (v0.5)
 // Rekap harian, bulanan, dan tahunan gak punya tabel sendiri, dihitung dari payments dan sales plus siapa yang nyatet
 
