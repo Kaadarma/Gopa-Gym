@@ -1,5 +1,5 @@
 const express = require('express')
-const { readToken } = require('../middlewares/auth')
+const { readAuth } = require('../middlewares/auth')
 
 // Endpoint di sini otomatis pakai /api/v1
 const router = express.Router()
@@ -11,7 +11,7 @@ router.get('/health', (req, res) => {
 router.use('/auth', require('./auth.routes'))
 
 // Dipasang setelah login biar token lama yang udah kedaluwarsa gak ngeblok login ulang
-router.use(readToken)
+router.use(readAuth)
 router.use('/packages', require('./packages.routes'))
 router.use('/members', require('./members.routes'))
 router.use(require('./memberships.routes'))

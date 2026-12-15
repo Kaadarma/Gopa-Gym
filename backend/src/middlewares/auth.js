@@ -3,7 +3,7 @@ const config = require('../config')
 const { ClientError } = require('../errors')
 
 // Belum wajib: request tanpa token tetap lolos, biar frontend yang belum pakai login gak rusak
-const readToken = (req, res, next) => {
+const readAuth = (req, res, next) => {
   const header = req.headers.authorization
   if (!header) {
     return next()
@@ -29,4 +29,4 @@ const getStaffId = (req) => {
   return req.body.staffId
 }
 
-module.exports = { readToken, getStaffId }
+module.exports = { readAuth, getStaffId }
