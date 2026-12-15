@@ -3,6 +3,7 @@ const Joi = require('joi')
 const prisma = require('../db')
 const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
+const { getStaffId } = require('../middlewares/auth')
 const { todayWita, addDays, toDateOnly } = require('../utils/date')
 const { withDetails, formatMembership, getMembershipStatus } = require('../services/membership')
 
@@ -11,8 +12,8 @@ const router = express.Router()
 const membershipSchema = Joi.object({
   memberId: Joi.string().uuid().required().label('Member'),
   packageId: Joi.string().uuid().required().label('Paket'),
-  // TODO: ganti ke user yang login setelah auth jadi
-  staffId: Joi.string().uuid().required().label('Staf'),
+  // TODO: hapus pas token udah wajib, sekarang cuma kepakai kalau request gak bawa token
+  staffId: Joi.string().uuid().label('Staf'),
   startDate: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).label('Tanggal mulai'),
   payment: Joi.object({
     method: Joi.string().valid('cash', 'transfer', 'qris').required().label('Metode bayar'),
@@ -23,7 +24,7 @@ const membershipSchema = Joi.object({
 
 const voidSchema = Joi.object({
   reason: Joi.string().trim().max(500).required().label('Alasan'),
-  staffId: Joi.string().uuid().required().label('Staf'),
+  staffId: Joi.string().uuid().label('Staf'),
 })
 
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
@@ -52,7 +53,8 @@ const parseStartDate = (value, today) => {
 }
 
 router.post('/memberships', validateBody(membershipSchema), async (req, res) => {
-  const { memberId, packageId, staffId, payment } = req.body
+  const { memberId, packageId, payment } = req.body
+  const staffId = getStaffId(req)
   const today = todayWita()
   const requestedStart = parseStartDate(req.body.startDate, today)
 
@@ -117,7 +119,8 @@ router.post('/memberships', validateBody(membershipSchema), async (req, res) => 
 
 router.post('/memberships/:id/void', validateBody(voidSchema), async (req, res) => {
   const { id } = req.params
-  const { reason, staffId } = req.body
+  const { reason } = req.body
+  const staffId = getStaffId(req)
 
   const membership = isUuid(id) ? await prisma.membership.findUnique({ where: { id } }) : null
   if (!membership) {

@@ -4,6 +4,7 @@ const Joi = require('joi')
 const prisma = require('../db')
 const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
+const { getStaffId } = require('../middlewares/auth')
 const { todayWita, toDateOnly } = require('../utils/date')
 const { getMembershipStatus } = require('../services/membership')
 
@@ -19,8 +20,8 @@ const lookupSchema = Joi.object({
 })
 
 const checkinSchema = lookupSchema.keys({
-  // TODO: ganti ke user yang login setelah auth jadi
-  staffId: Joi.string().uuid().required().label('Staf'),
+  // TODO: hapus pas token udah wajib, sekarang cuma kepakai kalau request gak bawa token
+  staffId: Joi.string().uuid().label('Staf'),
 })
 
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
@@ -92,7 +93,8 @@ router.post('/checkins/lookup', validateBody(lookupSchema), async (req, res) => 
 })
 
 router.post('/checkins', validateBody(checkinSchema), async (req, res) => {
-  const { staffId, qrValue } = req.body
+  const { qrValue } = req.body
+  const staffId = getStaffId(req)
   const today = todayWita()
   const member = await findMember(req.body)
 
