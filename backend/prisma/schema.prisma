@@ -246,3 +246,12 @@ model SaleItem {
   @@unique([saleId, productId])
   @@map("sale_items")
 }
+
+// Hasil analisis tim DS buat dashboard, cuma satu baris (id 1) yang ditimpa terus
+model DashboardAnalytics {
+  id        Int       @id @default(1)
+  updatedAt DateTime? @default(now()) @map("updated_at") @db.Timestamptz(6)
+  payload   Json
+
+  @@map("dashboard_analytics")
+}
