@@ -3,6 +3,7 @@ const Joi = require('joi')
 const prisma = require('../db')
 const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
+const { getStaffId } = require('../middlewares/auth')
 
 const router = express.Router()
 
@@ -18,13 +19,13 @@ const saleSchema = Joi.object({
     .label('Daftar produk'),
   method: Joi.string().valid('cash', 'transfer', 'qris').required().label('Metode bayar'),
   note: Joi.string().trim().max(500).allow('', null).label('Catatan'),
-  // TODO: ganti ke user yang login setelah auth jadi
-  staffId: Joi.string().uuid().required().label('Staf'),
+  // TODO: hapus pas token udah wajib, sekarang cuma kepakai kalau request gak bawa token
+  staffId: Joi.string().uuid().label('Staf'),
 })
 
 const voidSchema = Joi.object({
   reason: Joi.string().trim().max(500).required().label('Alasan'),
-  staffId: Joi.string().uuid().required().label('Staf'),
+  staffId: Joi.string().uuid().label('Staf'),
 })
 
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
@@ -40,7 +41,8 @@ const findStaffOrThrow = async (staffId) => {
 }
 
 router.post('/', validateBody(saleSchema), async (req, res) => {
-  const { items, method, note, staffId } = req.body
+  const { items, method, note } = req.body
+  const staffId = getStaffId(req)
 
   await findStaffOrThrow(staffId)
 
@@ -84,7 +86,8 @@ router.post('/', validateBody(saleSchema), async (req, res) => {
 // Gak dihapus, cuma ditandai batal biar riwayatnya tetap bisa dicocokin sama uang kasir
 router.post('/:id/void', validateBody(voidSchema), async (req, res) => {
   const { id } = req.params
-  const { reason, staffId } = req.body
+  const { reason } = req.body
+  const staffId = getStaffId(req)
 
   // id yang bukan UUID pasti gak ada di database, jadi langsung 404
   const sale = isUuid(id) ? await prisma.sale.findUnique({ where: { id } }) : null
