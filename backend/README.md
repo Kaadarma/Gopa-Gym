@@ -181,7 +181,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/reports/monthly` | Recap of one month in the same shape as the daily recap, plus one row per day up to today. `?month=YYYY-MM`, default this month |
 | GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
 
-These endpoints are not protected yet: login works, but no endpoint requires its token yet.
+Every endpoint except health, login and the package list (`GET /packages`, shown on the landing page) needs the token from login as `Authorization: Bearer <accessToken>`, and only admin accounts can use them.
 
 ## Testing with Postman
 
@@ -189,7 +189,7 @@ Import `postman/gopa-gym.postman_collection.json` into Postman. The collection h
 
 Before logging in, fill in the `adminPassword` variable with the admin password from your `.env` (`SEED_ADMIN_PASSWORD`). Never commit the collection with the password in it.
 
-Run the folders in order, or run the whole collection with the Collection Runner. The login and create requests save the IDs they get back (`staffId`, `packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them.
+Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them.
 
 The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a membership and a check-in, and a product `Tes Produk` with one sale. The requests delete the check-in, cancel the membership and the sale, and deactivate the member, the package and the product, but these rows still stay in the database, and the test member takes up a member code. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the member, the package and the product.
 
