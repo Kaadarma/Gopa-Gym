@@ -18,7 +18,7 @@ def save_payload_to_supabase(payload: dict):
     """Menyimpan hasil JSON ke tabel dashboard_analytics (UPSERT id = 1)."""
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL belum diatur di environment variables.")
-        clean_url = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", DATABASE_URL)
+    clean_url = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", DATABASE_URL)
     engine = create_engine(clean_url, pool_pre_ping=True)
 
     upsert_sql = text("""
