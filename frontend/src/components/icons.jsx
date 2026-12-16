@@ -154,6 +154,33 @@ export function IconLogout(props) {
   );
 }
 
+export function IconFilter({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <path
+        d="M1 2.5H13M3.5 7H10.5M5.5 11.5H8.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </Ico>
+  );
+}
+
+export function IconTrash({ size = 14, ...props }) {
+  return (
+    <Ico size={size} viewBox="0 0 14 14" {...props}>
+      <path
+        d="M1.5 3.5H12.5M5.25 3.5V2.25C5.25 1.836 5.586 1.5 6 1.5H8C8.414 1.5 8.75 1.836 8.75 2.25V3.5M3 3.5L3.5 12C3.5 12.552 3.948 13 4.5 13H9.5C10.052 13 10.5 12.552 10.5 12L11 3.5M5.75 6V10.5M8.25 6V10.5"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
 export function IconSearch({ size = 14, ...props }) {
   return (
     <Ico size={size} viewBox="0 0 14 14" {...props}>

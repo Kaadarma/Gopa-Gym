@@ -165,16 +165,21 @@ export function Select({ value, onChange, options, className = 'w-full', searcha
 export const TH = 'px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.18em] text-muted';
 export const TD = 'px-4 py-3 text-sm text-text';
 
-export function Button({ variant = 'primary', className = '', ...props }) {
+export function Button({ variant = 'primary', size = 'md', className = '', ...props }) {
   const base =
-    'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full font-condensed text-[15px] font-bold uppercase tracking-[0.09em] transition disabled:opacity-40 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-condensed font-bold uppercase tracking-[0.09em] transition disabled:opacity-40 disabled:cursor-not-allowed';
+  const sizes = {
+    md: 'h-11 px-5 text-[15px]',
+    sm: 'h-9 px-4 text-xs',
+  };
   const variants = {
     primary: 'bg-lime text-ink hover:bg-limeBright',
     secondary: 'bg-secondary text-text border border-border hover:border-lime/40',
     danger: 'bg-danger text-text hover:brightness-110',
-    ghost: 'text-muted hover:text-lime px-0 h-auto',
+    ghost: 'text-[15px] text-muted hover:text-lime px-0 h-auto',
   };
-  return <button className={`${base} ${variants[variant]} ${className}`} {...props} />;
+  const sizeCls = variant === 'ghost' ? '' : sizes[size];
+  return <button className={`${base} ${sizeCls} ${variants[variant]} ${className}`} {...props} />;
 }
 
 const ToastContext = createContext(null);

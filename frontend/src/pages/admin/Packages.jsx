@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useStore } from '../../lib/store';
 import { fmtRp, isPackageActive } from '../../lib/utils';
 import { Badge, Button, Card, Field, Modal, SaveButton, TD, TH, inputCls, useSaveState } from '../../components/ui';
+import { IconTrash } from '../../components/icons';
 
 const EMPTY = { name: '', price: '', durationDays: '' };
 
 export default function Packages() {
-  const { data, savePackage, setPackageActive } = useStore();
+  const { data, savePackage, setPackageActive, deletePackage } = useStore();
   const [modal, setModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY);
@@ -64,56 +65,123 @@ export default function Packages() {
     }
   };
 
+  const remove = async (p) => {
+    if (!window.confirm(`Hapus permanen paket ${p.name}? Tindakan ini tidak bisa dibatalkan.`)) return;
+    const res = await deletePackage(p.id);
+    if (!res.ok) window.alert(res.msg);
+  };
+
   return (
     <>
-      <div className="mb-4 flex justify-end">
-        <Button onClick={openNew}>+ Paket baru</Button>
+      <div className="mb-4 flex sm:justify-end">
+        <Button onClick={openNew} className="w-full sm:w-auto">
+          + Paket baru
+        </Button>
       </div>
 
-      <Card className="overflow-hidden p-0">
-        <table className="w-full">
-          <thead>
-            <tr>
-              <th className={TH}>Nama paket</th>
-              <th className={TH}>Harga</th>
-              <th className={TH}>Durasi</th>
-              <th className={TH}>Status</th>
-              <th className={TH}>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.packages.length === 0 && (
+      <div className="space-y-3 md:hidden">
+        {data.packages.length === 0 && (
+          <Card>
+            <p className="text-sm text-muted">Belum ada paket.</p>
+          </Card>
+        )}
+        {data.packages.map((p) => {
+          const active = isPackageActive(p);
+          return (
+            <Card key={p.id} className={active ? '' : 'opacity-60'}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="break-words font-display text-3xl uppercase leading-none text-text">{p.name}</p>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Badge status={active ? 'active' : 'inactive'} />
+                  <button
+                    type="button"
+                    onClick={() => remove(p)}
+                    aria-label={`Hapus paket ${p.name}`}
+                    title="Hapus permanen"
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition hover:bg-danger/10 hover:text-danger"
+                  >
+                    <IconTrash />
+                  </button>
+                </div>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-border pt-5">
+                <div>
+                  <p className="micro">Harga</p>
+                  <p className="mt-1.5 text-sm text-text">{fmtRp(p.price)}</p>
+                </div>
+                <div>
+                  <p className="micro">Durasi</p>
+                  <p className="mt-1.5 text-sm text-text">{p.durationDays} hari</p>
+                </div>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <Button variant="secondary" onClick={() => openEdit(p)}>
+                  Edit
+                </Button>
+                <Button variant={active ? 'secondary' : 'primary'} onClick={() => toggleActive(p)}>
+                  {active ? 'Nonaktifkan' : 'Aktifkan'}
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card className="hidden overflow-hidden p-0 md:block">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
               <tr>
-                <td className={`${TD} text-muted`} colSpan={5}>
-                  Belum ada paket.
-                </td>
+                <th className={TH}>Nama paket</th>
+                <th className={TH}>Harga</th>
+                <th className={TH}>Durasi</th>
+                <th className={TH}>Status</th>
+                <th className={TH}>Aksi</th>
               </tr>
-            )}
-            {data.packages.map((p) => (
-              <tr key={p.id} className={`border-t border-border ${isPackageActive(p) ? '' : 'opacity-60'}`}>
-                <td className={`${TD} font-semibold`}>{p.name}</td>
-                <td className={TD}>{fmtRp(p.price)}</td>
-                <td className={TD}>{p.durationDays} hari</td>
-                <td className={TD}>
-                  <Badge status={isPackageActive(p) ? 'active' : 'inactive'} />
-                </td>
-                <td className={TD}>
-                  <div className="flex gap-3 text-xs font-semibold uppercase tracking-wider">
-                    <button className="text-muted hover:text-lime" onClick={() => openEdit(p)}>
-                      Edit
-                    </button>
-                    <button
-                      className={isPackageActive(p) ? 'text-muted hover:text-danger' : 'text-muted hover:text-lime'}
-                      onClick={() => toggleActive(p)}
-                    >
-                      {isPackageActive(p) ? 'Nonaktifkan' : 'Aktifkan'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.packages.length === 0 && (
+                <tr>
+                  <td className={`${TD} text-muted`} colSpan={5}>
+                    Belum ada paket.
+                  </td>
+                </tr>
+              )}
+              {data.packages.map((p) => (
+                <tr key={p.id} className={`border-t border-border ${isPackageActive(p) ? '' : 'opacity-60'}`}>
+                  <td className={`${TD} font-semibold`}>{p.name}</td>
+                  <td className={TD}>{fmtRp(p.price)}</td>
+                  <td className={TD}>{p.durationDays} hari</td>
+                  <td className={TD}>
+                    <Badge status={isPackageActive(p) ? 'active' : 'inactive'} />
+                  </td>
+                  <td className={TD}>
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wider">
+                      <button className="text-muted hover:text-lime" onClick={() => openEdit(p)}>
+                        Edit
+                      </button>
+                      <button
+                        className={isPackageActive(p) ? 'text-muted hover:text-danger' : 'text-muted hover:text-lime'}
+                        onClick={() => toggleActive(p)}
+                      >
+                        {isPackageActive(p) ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => remove(p)}
+                        aria-label={`Hapus paket ${p.name}`}
+                        title="Hapus permanen"
+                        className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition hover:bg-danger/10 hover:text-danger"
+                      >
+                        <IconTrash />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Modal open={modal} title={editingId ? 'Edit paket' : 'Paket baru'} onClose={() => setModal(false)}>
