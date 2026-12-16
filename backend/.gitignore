@@ -14,6 +14,3 @@ npm-debug.log*
 .vercel/
 .vscode/
 .DS_Store
-
-# Data member asli dari buku catatan gym, jangan di-commit
-prisma/data/*.csv
