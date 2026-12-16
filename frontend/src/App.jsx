@@ -13,6 +13,7 @@ import Transactions from './pages/admin/Transactions';
 import Analytics from './pages/admin/Analytics';
 import MemberHome from './pages/member/Home';
 import MemberBarcode from './pages/member/BarcodePage';
+import QuickAnalytics from './pages/admin/QuickAnalytics';
 
 function Guard({ roles, children }) {
   const { session } = useStore();
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="checkin" element={<Gate page="checkin"><CheckIn /></Gate>} />
         <Route path="attendance" element={<Gate page="attendance"><Attendance /></Gate>} />
         <Route path="transactions" element={<Gate page="transactions"><Transactions /></Gate>} />
+        <Route path="quick-analytics" element={<Gate page="quick-analytics"><QuickAnalytics /></Gate>} />
         <Route path="analytics" element={<Gate page="analytics"><Analytics /></Gate>} />
       </Route>
 
