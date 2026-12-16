@@ -1,7 +1,7 @@
 const express = require('express')
 const Joi = require('joi')
 const prisma = require('../db')
-const { NotFoundError } = require('../errors')
+const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
 const { requireAdmin } = require('../middlewares/auth')
 
@@ -56,11 +56,15 @@ router.put('/:id', validateBody(packageSchema), async (req, res) => {
   res.json({ status: 'success', message: 'Paket berhasil diperbarui', data: { package: pkg } })
 })
 
-// Gak dihapus beneran, cuma dinonaktifin karena masih dipakai riwayat membership
+// Dihapus permanen hanya kalau belum pernah dipakai membership. Kalau sudah, riwayatnya ikut rusak, jadi cukup dinonaktifkan
 router.delete('/:id', async (req, res) => {
-  await findPackageOrThrow(req.params.id)
-  await prisma.package.update({ where: { id: req.params.id }, data: { isActive: false } })
-  res.json({ status: 'success', message: 'Paket berhasil dinonaktifkan' })
+  const pkg = await findPackageOrThrow(req.params.id)
+  const used = await prisma.membership.count({ where: { packageId: pkg.id } })
+  if (used > 0) {
+    throw new ClientError('Paket sudah dipakai di riwayat membership, tidak bisa dihapus. Nonaktifkan saja.', 400)
+  }
+  await prisma.package.delete({ where: { id: pkg.id } })
+  res.json({ status: 'success', message: 'Paket berhasil dihapus' })
 })
 
 module.exports = router
