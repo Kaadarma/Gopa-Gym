@@ -4,7 +4,6 @@ const Joi = require('joi')
 const prisma = require('../db')
 const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
-const { getStaffId } = require('../middlewares/auth')
 const { todayWita, toDateOnly } = require('../utils/date')
 const { getMembershipStatus } = require('../services/membership')
 
@@ -17,11 +16,6 @@ const lookupSchema = Joi.object({
 }).xor('qrValue', 'memberId').messages({
   'object.missing': 'QR atau member wajib diisi',
   'object.xor': 'Isi QR atau member saja, jangan keduanya',
-})
-
-const checkinSchema = lookupSchema.keys({
-  // TODO: hapus pas token udah wajib, sekarang cuma kepakai kalau request gak bawa token
-  staffId: Joi.string().uuid().label('Staf'),
 })
 
 const isUuid = (value) => !Joi.string().uuid().validate(value).error
@@ -92,9 +86,9 @@ router.post('/checkins/lookup', validateBody(lookupSchema), async (req, res) => 
   res.json({ status: 'success', data: { member, ...result } })
 })
 
-router.post('/checkins', validateBody(checkinSchema), async (req, res) => {
+router.post('/checkins', validateBody(lookupSchema), async (req, res) => {
   const { qrValue } = req.body
-  const staffId = getStaffId(req)
+  const staffId = req.user.id
   const today = todayWita()
   const member = await findMember(req.body)
 

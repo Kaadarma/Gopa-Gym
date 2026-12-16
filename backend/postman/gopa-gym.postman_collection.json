@@ -7,7 +7,7 @@
   "variable": [
     { "key": "apiHost", "value": "http://localhost:3000" },
     { "key": "adminPassword", "value": "" },
-    { "key": "staffId", "value": "" },
+    { "key": "accessToken", "value": "" },
     { "key": "packageId", "value": "" },
     { "key": "memberId", "value": "" },
     { "key": "membershipId", "value": "" },
@@ -15,6 +15,7 @@
     { "key": "productId", "value": "" },
     { "key": "saleId", "value": "" }
   ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
   "item": [
     {
       "name": "Health",
@@ -34,7 +35,7 @@
       "item": [
         {
           "name": "Login admin (berhasil)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.collectionVariables.set('staffId', pm.response.json().data.user.id)"] } }],
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.collectionVariables.set('accessToken', pm.response.json().data.accessToken)"] } }],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -50,6 +51,24 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password-salah\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/auth/login", "host": ["{{apiHost}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Daftar member tanpa login (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401))", "pm.test('Pesan wajib login', () => pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu'))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members", "host": ["{{apiHost}}"], "path": ["api", "v1", "members"] }
+          }
+        },
+        {
+          "name": "Daftar paket tanpa login (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/packages", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages"] }
           }
         }
       ]
@@ -165,7 +184,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"packageId\": \"{{packageId}}\",\n  \"staffId\": \"{{staffId}}\",\n  \"payment\": {\n    \"method\": \"cash\"\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"packageId\": \"{{packageId}}\",\n  \"payment\": {\n    \"method\": \"cash\"\n  }\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "memberships"] }
           }
         },
@@ -175,7 +194,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"packageId\": \"{{packageId}}\",\n  \"staffId\": \"{{staffId}}\",\n  \"startDate\": \"2099-01-01\",\n  \"payment\": {\n    \"method\": \"cash\"\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"packageId\": \"{{packageId}}\",\n  \"startDate\": \"2099-01-01\",\n  \"payment\": {\n    \"method\": \"cash\"\n  }\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "memberships"] }
           }
         },
@@ -226,7 +245,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"staffId\": \"{{staffId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/checkins", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins"] }
           }
         },
@@ -236,7 +255,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"staffId\": \"{{staffId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/checkins", "host": ["{{apiHost}}"], "path": ["api", "v1", "checkins"] }
           }
         },
@@ -326,7 +345,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"method\": \"cash\",\n  \"staffId\": \"{{staffId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"method\": \"cash\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/sales", "host": ["{{apiHost}}"], "path": ["api", "v1", "sales"] }
           }
         },
@@ -336,7 +355,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"items\": [],\n  \"method\": \"cash\",\n  \"staffId\": \"{{staffId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [],\n  \"method\": \"cash\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/sales", "host": ["{{apiHost}}"], "path": ["api", "v1", "sales"] }
           }
         },
@@ -346,7 +365,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data tes Postman\",\n  \"staffId\": \"{{staffId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data tes Postman\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/sales/{{saleId}}/void", "host": ["{{apiHost}}"], "path": ["api", "v1", "sales", "{{saleId}}", "void"] }
           }
         }
@@ -419,7 +438,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data tes Postman\",\n  \"staffId\": \"{{staffId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Data tes Postman\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/memberships/{{membershipId}}/void", "host": ["{{apiHost}}"], "path": ["api", "v1", "memberships", "{{membershipId}}", "void"] }
           }
         },

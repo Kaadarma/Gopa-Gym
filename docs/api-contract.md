@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health and login. Not required yet. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login and the package list. Only `admin` accounts can use them. |
 
 ### Response shapes
 
@@ -54,8 +54,9 @@ Response `data`:
 ```
 
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
-- With the token, the server takes the recorder from it and ignores any `staffId` in the body. No endpoint requires the token yet, so a request without it still sends `user.id` as `staffId`.
-- An invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang` on every endpoint except health and login. Log in again to get a new token.
+- The server takes the recorder from the token, so no body has a `staffId`.
+- On every endpoint except health, login and the package list, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
+- A `member` account gets `403` `Akses hanya untuk admin` on those endpoints.
 - `memberId` is set for a `member` account and `null` for an admin. Member accounts are not made yet.
 - Letter case and spaces around `email` are ignored.
 - `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account. All three get the same message, so it does not show which emails exist. `400` for an empty field.
@@ -87,6 +88,8 @@ Response `data`:
 | DELETE | `/packages/:id` | | `200`, sets `isActive: false` |
 
 Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE never removes the row, because old memberships still point to it.
+
+`GET /packages` works without a token, because the landing page shows the packages. The other package endpoints need an admin token.
 
 ## Members (built)
 
@@ -157,7 +160,6 @@ Rules:
 {
   "memberId": "uuid",
   "packageId": "uuid",
-  "staffId": "uuid",
   "startDate": "2026-12-01",
   "payment": { "method": "cash", "amount": 100000, "note": "" }
 }
@@ -166,7 +168,7 @@ Rules:
 - The server decides the type. If the member is still active, it is a `renewal` and starts the day after the current `endDate`. Otherwise it is an `activation` that starts on `startDate` (default: today).
 - `startDate` is optional and only used for activation. It may be in the past (old members from the paper log) but not after today.
 - An activation that starts before today is old data from the paper log. Its payment's `paidAt` becomes the start date, and the recaps skip it.
-- The recorder is the admin from the login token. Without a token, send `staffId`: `user.id` from [Login](#login-built). **Temporary:** `staffId` is removed once the endpoints require login.
+- The recorder is the admin from the login token.
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
@@ -175,7 +177,7 @@ Rules:
 ### Void a membership: `POST /memberships/:id/void`
 
 ```json
-{ "reason": "Salah pilih member", "staffId": "uuid" }
+{ "reason": "Salah pilih member" }
 ```
 
 - `reason` is required, up to 500 characters. Any admin can void any period.
@@ -218,7 +220,7 @@ Two steps, like the frontend: look up the member, the staff compares the face wi
 | Method | Path | Body | Success |
 |---|---|---|---|
 | POST | `/checkins/lookup` | `qrValue` or `memberId` | `200` `data { member, status, daysLeft, membership, lastCheckinAt, blocked }`. Saves nothing |
-| POST | `/checkins` | `qrValue` or `memberId`, plus `staffId` without a token | `201` `data.checkin` |
+| POST | `/checkins` | `qrValue` or `memberId` | `201` `data.checkin` |
 | GET | `/checkins?date=2026-12-08` | | `200` `data { date, checkins[] }`, newest first. `date` defaults to today |
 | GET | `/members/:id/checkins` | | `200` `data.checkins[]`, newest first |
 | DELETE | `/checkins/:id` | | `200`, removes a check-in saved by mistake |
@@ -232,7 +234,6 @@ Rules:
 - `blocked` is `null` when check-in is allowed, otherwise the reason: `Member belum punya membership`, `Membership sudah habis` or `Member sudah check-in hari ini`. `POST /checkins` returns `400` with the same message.
 - `400` `QR tidak valid` without a token, `QR tidak dikenal` for an unknown code, `QR sudah tidak berlaku, minta member menampilkan QR terbaru` for an old token, `Member sudah dinonaktifkan` for a deactivated member. `404` for an unknown `memberId`.
 - One check-in per member per day (WITA). There is no check-out.
-- `staffId` works like in memberships: only needed when the request has no login token.
 
 ## Products (built)
 
@@ -302,8 +303,7 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
     { "productId": "uuid", "quantity": 1 }
   ],
   "method": "cash",
-  "note": "",
-  "staffId": "uuid"
+  "note": ""
 }
 ```
 
@@ -312,14 +312,13 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 - The server sets the time. There is no date or amount field.
 - The sale and its items are saved together.
 - `method` is `cash`, `transfer` or `qris`. `note` is optional, up to 500 characters. An empty note is saved as `null`.
-- `staffId` works like in memberships: only needed when the request has no login token.
 - `201`, message `Penjualan berhasil dicatat`, `data.sale`.
 - `400` for invalid input, an unknown staff member, an unknown product (`Produk tidak ditemukan`) or an inactive product (`Produk Amino sudah tidak dijual`).
 
 ### Void a sale: `POST /sales/:id/void`
 
 ```json
-{ "reason": "Salah input jumlah", "staffId": "uuid" }
+{ "reason": "Salah input jumlah" }
 ```
 
 - `reason` is required, up to 500 characters.
@@ -486,7 +485,7 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
 
 - Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
-- The recorder comes from the login token. Without a token, both void endpoints take a temporary `staffId` in the body.
+- The recorder comes from the login token.
 - Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
 
 | Phase | Method | Path | Use |
@@ -500,7 +499,6 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 
 | Area | Owner | Proposal |
 |---|---|---|
-| Auth | Putu Eka | Require the token from [Login](#login-built) on every endpoint except health and login, and remove `staffId` from the bodies |
 | Payments | Putu Eka | The transaction list is `GET /transactions` (see Cashier and Shift Recap). Payments are created through `POST /memberships` |
 | Chatbot | Juana | Contract follows from the chatbot API |
 | Analytics | Dwira, Jason | Contract follows from the Data Science API |

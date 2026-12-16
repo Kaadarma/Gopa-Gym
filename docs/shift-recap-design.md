@@ -36,7 +36,6 @@ Rekap **dihitung otomatis** dari catatan itu, tidak diketik:
 - Server mengambil pencatat dari token login, bukan dari isi form. Form tidak punya kolom nama atau ID staf, karena kolom seperti itu bisa diisi nama siapa saja.
 - Setiap staf punya akun admin sendiri. Kalau satu akun dipakai bersama, total per admin di rekap tidak ada artinya.
 - Selama halaman kelola akun belum ada, akun dibuat lewat skrip sekali jalan, dan nama serta password asli tidak disimpan di repo.
-- Sebelum login (bagian Putu Eka) jadi, endpoint di sini sementara menerima `staffId` dari body seperti `POST /memberships`. Total per admin baru bisa dipercaya setelah login dipakai.
 
 ## Membatalkan Catatan yang Salah
 

@@ -1,5 +1,5 @@
 const express = require('express')
-const { readAuth } = require('../middlewares/auth')
+const { requireAdmin } = require('../middlewares/auth')
 
 // Endpoint di sini otomatis pakai /api/v1
 const router = express.Router()
@@ -9,10 +9,11 @@ router.get('/health', (req, res) => {
 })
 
 router.use('/auth', require('./auth.routes'))
+// Daftar paket dipakai landing page, jadi cek adminnya dipasang di dalam packages.routes.js
+router.use('/packages', require('./packages.routes'))
 
 // Dipasang setelah login biar token lama yang udah kedaluwarsa gak ngeblok login ulang
-router.use(readAuth)
-router.use('/packages', require('./packages.routes'))
+router.use(requireAdmin)
 router.use('/members', require('./members.routes'))
 router.use(require('./memberships.routes'))
 router.use(require('./checkins.routes'))

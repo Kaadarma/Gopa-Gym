@@ -3,6 +3,7 @@ const Joi = require('joi')
 const prisma = require('../db')
 const { NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
+const { requireAdmin } = require('../middlewares/auth')
 
 const router = express.Router()
 
@@ -35,6 +36,9 @@ router.get('/', async (req, res) => {
   })
   res.json({ status: 'success', data: { packages } })
 })
+
+// Cuma daftar paket di atas yang boleh tanpa login, sisanya khusus admin
+router.use(requireAdmin)
 
 router.get('/:id', async (req, res) => {
   const pkg = await findPackageOrThrow(req.params.id)

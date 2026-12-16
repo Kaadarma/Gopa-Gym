@@ -13,8 +13,7 @@ import {
   today,
 } from './utils';
 import { PAGE_KEYS, loadData, loadSession, newQrToken, saveData, saveSession } from './localData';
-import { api as backend, isApiConfigured } from './api';
-import { config } from './config';
+import { api as backend, isApiConfigured, tokenStore } from './api';
 
 export { PAGE_KEYS, newQrToken };
 
@@ -95,7 +94,7 @@ export function StoreProvider({ children }) {
   }, [session]);
 
   // Kalau VITE_API_URL diisi, paket, anggota, membership, dan check-in hari ini diambil dari backend.
-  // Login, transaksi, dan kehadiran lama masih lokal sampai backend punya endpoint-nya.
+  // Transaksi dan kehadiran lama masih lokal sampai backend punya endpoint-nya.
   const refreshPackages = () =>
     backend.packages.list().then((packages) => setData((d) => ({ ...d, packages })));
 
@@ -117,8 +116,13 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     if (!isApiConfigured()) return;
-    refreshAll().catch((err) => console.error(err.message));
-  }, []);
+    // Sebelum login cuma daftar paket yang boleh diambil, buat landing page
+    if (session) {
+      refreshAll().catch((err) => console.error(err.message));
+    } else {
+      refreshPackages().catch((err) => console.error(err.message));
+    }
+  }, [session]);
 
   const api = useMemo(() => {
     const patch = (key, fn) => setData((d) => ({ ...d, [key]: fn(d[key]) }));
@@ -130,6 +134,16 @@ export function StoreProvider({ children }) {
       session,
 
       login(email, password) {
+        if (isApiConfigured()) {
+          return backend.auth
+            .login({ email, password })
+            .then(({ accessToken, user }) => {
+              tokenStore.set(accessToken);
+              setSession({ email, role: user.role, name: user.name, memberId: user.memberId });
+              return { ok: true };
+            })
+            .catch((err) => ({ ok: false, msg: err.message }));
+        }
         const u = data.users.find(
           (x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password,
         );
@@ -143,6 +157,7 @@ export function StoreProvider({ children }) {
       },
 
       logout() {
+        tokenStore.clear();
         setSession(null);
       },
 
@@ -275,13 +290,11 @@ export function StoreProvider({ children }) {
 
       activateMembership({ memberId, packageId, start, payment }) {
         if (isApiConfigured()) {
-          if (!config.staffId) return Promise.resolve({ ok: false, msg: 'VITE_STAFF_ID belum diisi di frontend/.env.local.' });
           if (!payment) return Promise.resolve({ ok: false, msg: 'Pembayaran wajib dicatat. Centang "Catat pembayaran sekaligus".' });
           return backend.memberships
             .activate({
               memberId,
               packageId,
-              staffId: config.staffId,
               startDate: start,
               payment: { method: payment.method, amount: payment.amount },
             })
@@ -368,9 +381,8 @@ export function StoreProvider({ children }) {
       // Langkah 2 check-in: simpan kehadiran setelah petugas menyatakan wajah cocok.
       checkIn(raw) {
         if (isApiConfigured()) {
-          if (!config.staffId) return Promise.resolve({ ok: false, msg: 'VITE_STAFF_ID belum diisi di frontend/.env.local.' });
           return backend.checkins
-            .create({ qrValue: (raw || '').trim(), staffId: config.staffId })
+            .create({ qrValue: (raw || '').trim() })
             .then((c) => refreshAll().then(() => ({ ok: true, msg: `Check-in ${c.member.fullName} berhasil.` })))
             .catch((err) => ({ ok: false, msg: err.message }));
         }
