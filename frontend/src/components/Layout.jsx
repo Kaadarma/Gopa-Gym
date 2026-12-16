@@ -18,6 +18,7 @@ import {
   IconSearch,
   IconSettings,
   IconTransactions,
+  IconTrend,
 } from './icons';
 
 const ADMIN_NAV = [
@@ -27,7 +28,8 @@ const ADMIN_NAV = [
   { key: 'transactions', label: 'Transactions', to: '/admin/transactions', icon: IconTransactions },
   { key: 'attendance', label: 'Attendance', to: '/admin/attendance', icon: IconAttendance },
   { key: 'packages', label: 'Packages', to: '/admin/packages', icon: IconPackages, section: 'Setup' },
-  { key: 'analytics', label: 'Analytics', to: '/admin/analytics', icon: IconAnalytics, section: 'Insights' },
+  { key: 'quick-analytics', label: 'Quick Analytics', to: '/admin/quick-analytics', icon: IconTrend, section: 'Insights' },
+  { key: 'analytics', label: 'Analytics', to: '/admin/analytics', icon: IconAnalytics },
 ];
 
 const ADMIN_TITLES = {
@@ -37,6 +39,7 @@ const ADMIN_TITLES = {
   '/admin/checkin': 'QR Check-in',
   '/admin/attendance': 'Attendance',
   '/admin/transactions': 'Transactions',
+  '/admin/quick-analytics': 'Quick Analytics',
   '/admin/analytics': 'Analytics',
 };
 

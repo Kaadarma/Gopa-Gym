@@ -126,6 +126,12 @@ export const api = {
     activate: async (body) => (await request('/memberships', { method: 'POST', body })).membership,
   },
 
+  analytics: {
+    // Snapshot analitik dan prediksi dari tim Data Science: { payload, updatedAt }.
+    // Backend membacanya dari tabel dashboard_analytics (id = 1), khusus admin.
+    dashboard: ({ signal } = {}) => request('/dashboard-analytics', { signal }),
+  },
+
   checkins: {
     lookup: (body) => request('/checkins/lookup', { method: 'POST', body }),
     create: async (body) => (await request('/checkins', { method: 'POST', body })).checkin,
