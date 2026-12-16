@@ -4,22 +4,26 @@ import { homeFor, useStore } from '../lib/store';
 import { Brand } from '../components/Layout';
 import { Button, Card, Field, Notice, inputCls } from '../components/ui';
 import { config, demoAccounts } from '../lib/config';
+import { isApiConfigured } from '../lib/api';
 import ThemeToggle from '../components/ThemeToggle';
 
 export default function Login() {
   const { session, login } = useStore();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   if (session) return <Navigate to={homeFor(session.role)} replace />;
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!form.email.trim() || !form.password) {
       setError('Email dan password wajib diisi.');
       return;
     }
-    const res = login(form.email.trim(), form.password);
+    setLoading(true);
+    const res = await login(form.email.trim(), form.password);
+    setLoading(false);
     if (!res.ok) setError(res.msg);
   };
 
@@ -82,12 +86,13 @@ export default function Login() {
               />
             </Field>
             {error && <Notice ok={false}>{error}</Notice>}
-            <Button type="submit" className="w-full">
-              Login
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? 'Memproses…' : 'Login'}
             </Button>
           </form>
 
-          {config.showDemoAccounts && (
+          {/* Akun demo cuma jalan di data lokal, backend gak kenal akun ini */}
+          {config.showDemoAccounts && !isApiConfigured() && (
             <div className="mt-8 border-t border-border pt-5">
               <p className="micro mb-3">Akun demo</p>
               <ul className="space-y-2 text-xs text-muted">

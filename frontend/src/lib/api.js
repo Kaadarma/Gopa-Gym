@@ -6,6 +6,7 @@
 //   { status: 'success', message?, data? }  -> berhasil
 //   { status: 'fail' | 'error', message }   -> gagal (4xx / 5xx)
 import { config } from './config';
+import { saveSession } from './localData';
 
 const AUTH_STORAGE_KEY = 'gopa-gym-frontend:auth-v1';
 
@@ -20,25 +21,25 @@ export class ApiError extends Error {
 
 export const isApiConfigured = () => Boolean(config.apiUrl);
 
-// Token login (JWT) disimpan terpisah dari data aplikasi. Backend auth belum tersedia.
+// Disimpan di sessionStorage kayak sesi, biar token ikut hilang pas tab ditutup
 export const tokenStore = {
   get() {
     try {
-      return localStorage.getItem(AUTH_STORAGE_KEY);
+      return sessionStorage.getItem(AUTH_STORAGE_KEY);
     } catch {
       return null;
     }
   },
   set(token) {
     try {
-      localStorage.setItem(AUTH_STORAGE_KEY, token);
+      sessionStorage.setItem(AUTH_STORAGE_KEY, token);
     } catch {
       // abaikan: penyimpanan penuh atau diblokir
     }
   },
   clear() {
     try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // abaikan
     }
@@ -79,6 +80,12 @@ export async function request(path, { method = 'GET', body, query, signal } = {}
   }
 
   if (!res.ok || payload?.status !== 'success') {
+    // Salah password juga 401, jadi yang dibalikin ke halaman login cuma request selain login
+    if (res.status === 401 && path !== '/auth/login') {
+      tokenStore.clear();
+      saveSession(null);
+      window.location.assign('/login');
+    }
     throw new ApiError(payload?.message || `Permintaan gagal (${res.status}).`, res.status, payload);
   }
   return payload.data ?? null;
@@ -87,6 +94,10 @@ export async function request(path, { method = 'GET', body, query, signal } = {}
 // Endpoint yang sudah ada di backend saat ini.
 export const api = {
   health: () => request('/health'),
+
+  auth: {
+    login: (body) => request('/auth/login', { method: 'POST', body }),
+  },
 
   packages: {
     // activeOnly=true untuk dropdown pilih paket
