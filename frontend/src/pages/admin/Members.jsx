@@ -290,24 +290,62 @@ export default function Members() {
     }
   };
 
+  const renderActions = (m) => (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold uppercase tracking-wider">
+      {isMemberActive(m) && (
+        <>
+          <button className="text-muted hover:text-lime" onClick={() => openRenew(m)}>
+            Perpanjang
+          </button>
+          <button className="text-muted hover:text-lime" onClick={() => openHistory(m)}>
+            Riwayat
+          </button>
+          <button
+            className="text-muted hover:text-lime"
+            onClick={() => {
+              setBarcodeMember(m);
+              setModal('barcode');
+            }}
+          >
+            Barcode
+          </button>
+        </>
+      )}
+      <button className="text-muted hover:text-lime" onClick={() => openEdit(m)}>
+        Edit
+      </button>
+      {isMemberActive(m) ? (
+        <button className="text-muted hover:text-danger" onClick={() => remove(m)}>
+          {memberHasHistory(data, m.id) ? 'Nonaktifkan' : 'Hapus'}
+        </button>
+      ) : (
+        <button className="text-muted hover:text-lime" onClick={() => reactivateMember(m.id)}>
+          Aktifkan
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <>
-      <div className="mb-4 flex justify-end gap-3">
-        <Button variant="secondary" onClick={exportMembers}>
+      <div className="mb-4 flex gap-3 sm:justify-end">
+        <Button variant="secondary" size="sm" onClick={exportMembers} className="flex-1 sm:flex-none">
           Ekspor CSV
         </Button>
-        <Button onClick={openNew}>+ Tambah anggota</Button>
+        <Button size="sm" onClick={openNew} className="flex-1 sm:flex-none">
+          + Tambah anggota
+        </Button>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-3">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <input
-          className={`${inputCls} max-w-sm`}
+          className={`${inputCls} sm:max-w-sm`}
           placeholder="Cari nama, ID, atau nomor telepon..."
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
         <Select
-          className="w-auto"
+          className="w-full sm:w-auto"
           value={filter}
           onChange={(v) => setFilter(v)}
           options={[
@@ -320,7 +358,44 @@ export default function Members() {
         />
       </div>
 
-      <Card className="overflow-hidden p-0">
+      <div className="space-y-3 md:hidden">
+        {rows.length === 0 && (
+          <Card>
+            <p className="text-sm text-muted">Tidak ada anggota yang cocok.</p>
+          </Card>
+        )}
+        {rows.map(({ m, cur, status, pkg }) => (
+          <Card key={m.id} className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={m.fullName} photo={m.photoUrl} />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-text">{m.fullName}</p>
+                  <p className="text-xs text-muted">{m.memberCode}</p>
+                </div>
+              </div>
+              <Badge status={isMemberActive(m) ? status : 'inactive'} />
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border pt-4">
+              <div>
+                <p className="micro">Telepon</p>
+                <p className="mt-1 text-sm text-text">{m.phone}</p>
+              </div>
+              <div>
+                <p className="micro">Paket</p>
+                <p className="mt-1 text-sm text-text">{pkg?.name ?? '-'}</p>
+              </div>
+              <div>
+                <p className="micro">Berakhir</p>
+                <p className="mt-1 text-sm text-text">{cur ? fmtDate(cur.endDate) : '-'}</p>
+              </div>
+            </div>
+            <div className="mt-4 border-t border-border pt-4">{renderActions(m)}</div>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="hidden overflow-hidden p-0 md:block">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -357,41 +432,7 @@ export default function Members() {
                     <Badge status={isMemberActive(m) ? status : 'inactive'} />
                   </td>
                   <td className={`${TD} text-muted`}>{cur ? fmtDate(cur.endDate) : '-'}</td>
-                  <td className={TD}>
-                    <div className="flex gap-3 text-xs font-semibold uppercase tracking-wider">
-                      {isMemberActive(m) && (
-                        <>
-                          <button className="text-muted hover:text-lime" onClick={() => openRenew(m)}>
-                            Perpanjang
-                          </button>
-                          <button className="text-muted hover:text-lime" onClick={() => openHistory(m)}>
-                            Riwayat
-                          </button>
-                          <button
-                            className="text-muted hover:text-lime"
-                            onClick={() => {
-                              setBarcodeMember(m);
-                              setModal('barcode');
-                            }}
-                          >
-                            Barcode
-                          </button>
-                        </>
-                      )}
-                      <button className="text-muted hover:text-lime" onClick={() => openEdit(m)}>
-                        Edit
-                      </button>
-                      {isMemberActive(m) ? (
-                        <button className="text-muted hover:text-danger" onClick={() => remove(m)}>
-                          {memberHasHistory(data, m.id) ? 'Nonaktifkan' : 'Hapus'}
-                        </button>
-                      ) : (
-                        <button className="text-muted hover:text-lime" onClick={() => reactivateMember(m.id)}>
-                          Aktifkan
-                        </button>
-                      )}
-                    </div>
-                  </td>
+                  <td className={TD}>{renderActions(m)}</td>
                 </tr>
               ))}
             </tbody>
@@ -400,17 +441,19 @@ export default function Members() {
       </Card>
 
       <Modal open={modal === 'form'} title={editingId ? 'Edit anggota' : 'Anggota baru'} onClose={() => setModal(null)}>
-        <form onSubmit={submit} className="space-y-4" noValidate>
-          <div className="flex items-center gap-4">
-            <Avatar name={form.fullName || '?'} photo={form.photoUrl} size="h-16 w-16" />
-            <Field label="Foto profil (JPG/PNG/WEBP, maks 500 KB)" error={errors.photo}>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={onPhoto}
-                className="block text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-lime file:px-4 file:py-2 file:font-semibold file:text-ink"
-              />
-            </Field>
+        <form onSubmit={submit} className="space-y-3" noValidate>
+          <div className="flex items-center gap-3">
+            <Avatar name={form.fullName || '?'} photo={form.photoUrl} size="h-12 w-12" />
+            <div className="min-w-0 flex-1">
+              <Field label="Foto profil (JPG/PNG/WEBP, maks 500 KB)" error={errors.photo}>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={onPhoto}
+                  className="block w-full min-w-0 max-w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-lime file:px-4 file:py-2 file:font-semibold file:text-ink"
+                />
+              </Field>
+            </div>
           </div>
           <Field label="Nama lengkap" error={errors.fullName}>
             <input className={inputCls} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
@@ -449,7 +492,7 @@ export default function Members() {
             </>
           )}
           {!editingId && (
-            <div className="space-y-4 rounded-xl border border-border p-4">
+            <div className="space-y-3 rounded-xl border border-border p-3">
               <label className="flex items-center gap-2 text-sm text-text">
                 <input
                   type="checkbox"

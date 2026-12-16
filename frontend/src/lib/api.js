@@ -106,8 +106,8 @@ export const api = {
     get: async (id) => (await request(`/packages/${id}`)).package,
     create: async (body) => (await request('/packages', { method: 'POST', body })).package,
     update: async (id, body) => (await request(`/packages/${id}`, { method: 'PUT', body })).package,
-    // Backend menonaktifkan paket (tidak menghapus). Untuk mengaktifkan lagi pakai update({ isActive: true }).
-    deactivate: (id) => request(`/packages/${id}`, { method: 'DELETE' }),
+    // Hapus permanen. Backend menolak kalau paket sudah dipakai riwayat membership (pakai update({ isActive: false }) untuk menonaktifkan).
+    remove: (id) => request(`/packages/${id}`, { method: 'DELETE' }),
   },
 
   members: {

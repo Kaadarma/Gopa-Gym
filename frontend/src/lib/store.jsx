@@ -288,6 +288,20 @@ export function StoreProvider({ children }) {
         patch('packages', (list) => list.map((p) => (p.id === id ? { ...p, isActive } : p)));
       },
 
+      deletePackage(id) {
+        if (isApiConfigured()) {
+          return backend.packages
+            .remove(id)
+            .then(refreshPackages)
+            .then(() => ({ ok: true }), (err) => ({ ok: false, msg: err.message }));
+        }
+        if (data.memberships.some((m) => String(m.packageId) === String(id))) {
+          return { ok: false, msg: 'Paket sudah dipakai di riwayat membership. Nonaktifkan saja.' };
+        }
+        patch('packages', (list) => list.filter((p) => String(p.id) !== String(id)));
+        return { ok: true };
+      },
+
       activateMembership({ memberId, packageId, start, payment }) {
         if (isApiConfigured()) {
           if (!payment) return Promise.resolve({ ok: false, msg: 'Pembayaran wajib dicatat. Centang "Catat pembayaran sekaligus".' });

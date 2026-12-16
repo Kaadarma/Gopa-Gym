@@ -19,6 +19,10 @@ export const fmtDate = (iso) =>
 
 export const fmtRp = (n) => `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 
+// Input nominal: simpan angka saja, tampilkan dengan titik ribuan (10.000)
+export const digitsOnly = (v) => String(v ?? '').replace(/\D/g, '');
+export const withThousands = (v) => digitsOnly(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
 export const nowTime = () => new Date().toTimeString().slice(0, 8);
 
 export const initials = (name = '') =>

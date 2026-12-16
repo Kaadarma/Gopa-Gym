@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
 import { isApiConfigured } from '../../lib/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, downloadCsv, fmtDate, fmtRp, today } from '../../lib/utils';
-import { Button, Card, Field, Notice, SaveButton, Select, TD, TH, inputCls, useSaveState } from '../../components/ui';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, digitsOnly, downloadCsv, fmtDate, fmtRp, today, withThousands } from '../../lib/utils';
+import { Button, Card, Field, SaveButton, Select, TD, TH, inputCls, useSaveState } from '../../components/ui';
 
 const EMPTY = { amount: '', method: 'cash', date: today(), note: '' };
 
@@ -11,6 +11,7 @@ export default function Transactions() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
+  const [filterDate, setFilterDate] = useState(today());
   const save = useSaveState();
 
   const validate = () => {
@@ -43,7 +44,9 @@ export default function Transactions() {
   };
 
   const memberName = (id) => (id == null ? 'Umum' : data.members.find((m) => m.id === id)?.fullName ?? '-');
-  const rows = [...data.transactions].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+  const rows = [...data.transactions]
+    .filter((t) => t.paidAt === filterDate)
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const total = rows.reduce((s, x) => s + x.amount, 0);
 
   const exportTransactions = () => {
@@ -57,10 +60,7 @@ export default function Transactions() {
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
           <p className="micro">Pemasukan lain</p>
-          <p className="mt-2 text-xs text-muted">
-            Pembayaran membership sudah dicatat otomatis dari halaman Members. Form ini hanya untuk pemasukan di luar membership.
-          </p>
-          <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
+          <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
             <Field label="Keterangan" error={errors.note}>
               <input
                 className={inputCls}
@@ -70,7 +70,14 @@ export default function Transactions() {
               />
             </Field>
             <Field label="Nominal (Rp)" error={errors.amount}>
-              <input type="number" min="0" className={inputCls} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                className={inputCls}
+                value={withThousands(form.amount)}
+                onChange={(e) => setForm({ ...form, amount: digitsOnly(e.target.value) })}
+              />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Metode">
@@ -85,7 +92,7 @@ export default function Transactions() {
               </Field>
             </div>
             {isApiConfigured() && (
-              <Notice ok={false}>Mode server belum menyimpan pemasukan lain. Data hanya tersimpan di browser ini.</Notice>
+              <p className="text-xs text-muted">Pemasukan lain belum disimpan ke server, hanya tersimpan di browser ini.</p>
             )}
             {saved && <p className="text-sm text-lime">Pemasukan berhasil dicatat.</p>}
             <SaveButton state={save.state} label="Simpan pemasukan" className="w-full" />
@@ -93,18 +100,48 @@ export default function Transactions() {
         </Card>
 
         <Card className="overflow-hidden p-0 lg:col-span-3">
-          <div className="flex items-center justify-between gap-4 px-6 pt-6">
-            <p className="micro">Riwayat pembayaran</p>
-            <div className="flex items-center gap-4">
-              <p className="text-sm text-muted">
-                Total: <span className="font-semibold text-lime">{fmtRp(total)}</span>
-              </p>
-              <Button variant="secondary" className="h-9 px-4 text-xs" onClick={exportTransactions}>
-                Ekspor CSV
-              </Button>
-            </div>
+          <div className="flex items-center justify-between gap-3 px-6 pt-6">
+            <p className="micro whitespace-nowrap">Riwayat pembayaran</p>
+            <Button variant="secondary" className="h-9 shrink-0 whitespace-nowrap px-4 text-xs" onClick={exportTransactions}>
+              Ekspor CSV
+            </Button>
           </div>
-          <div className="mt-4 overflow-x-auto">
+
+          <div className="mt-4 flex items-center gap-2 px-6">
+            <input
+              type="date"
+              aria-label="Pilih tanggal"
+              className={`${inputCls} h-9 min-w-0 flex-1 text-xs sm:w-auto sm:flex-none`}
+              value={filterDate}
+              onChange={(e) => e.target.value && setFilterDate(e.target.value)}
+            />
+          </div>
+
+          <div className="mt-5 flex items-end justify-between gap-3 border-t border-border px-6 pt-5">
+            <div className="min-w-0">
+              <p className="micro whitespace-nowrap">Total {fmtDate(filterDate)}</p>
+              <p className="mt-1.5 whitespace-nowrap font-display text-2xl leading-none text-lime sm:text-3xl">{fmtRp(total)}</p>
+            </div>
+            <p className="shrink-0 whitespace-nowrap pb-1 text-xs text-muted">{rows.length} transaksi</p>
+          </div>
+
+          <div className="mt-4 divide-y divide-border border-t border-border md:hidden">
+            {rows.length === 0 && <p className="px-6 py-6 text-sm text-muted">Belum ada transaksi di tanggal ini.</p>}
+            {rows.map((t) => (
+              <div key={t.id} className="flex items-start justify-between gap-3 px-6 py-4">
+                <div className="min-w-0">
+                  <p className="text-sm text-text">{memberName(t.memberId)}</p>
+                  <p className="mt-1 whitespace-nowrap text-xs text-muted">
+                    {fmtDate(t.paidAt)} · {PAYMENT_METHOD_LABEL[t.method]}
+                  </p>
+                  {t.note && <p className="mt-1 truncate text-xs text-muted">{t.note}</p>}
+                </div>
+                <p className="shrink-0 whitespace-nowrap text-sm font-semibold text-text">{fmtRp(t.amount)}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead>
                 <tr>
@@ -119,7 +156,7 @@ export default function Transactions() {
                 {rows.length === 0 && (
                   <tr>
                     <td className={`${TD} text-muted`} colSpan={5}>
-                      Belum ada transaksi.
+                      Belum ada transaksi di tanggal ini.
                     </td>
                   </tr>
                 )}

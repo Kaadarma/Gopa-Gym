@@ -1,38 +1,66 @@
 import { useState } from 'react';
 import { useStore } from '../../lib/store';
 import { fmtDate } from '../../lib/utils';
-import { Avatar, Card, Select, TD, TH, inputCls } from '../../components/ui';
+import { IconSearch } from '../../components/icons';
+import { Avatar, Button, Card, TD, TH, inputCls } from '../../components/ui';
 
 export default function Attendance() {
   const { data } = useStore();
   const [date, setDate] = useState('');
-  const [memberId, setMemberId] = useState('');
+  const [draft, setDraft] = useState('');
+  const [search, setSearch] = useState('');
+
+  const memberOf = (id) => data.members.find((m) => m.id === id);
+  const term = search.trim().toLowerCase();
 
   const rows = data.attendance
-    .filter((a) => (!date || a.date === date) && (!memberId || a.memberId === Number(memberId)))
+    .filter((a) => {
+      if (date && a.date !== date) return false;
+      if (!term) return true;
+      const m = memberOf(a.memberId);
+      return !!m && [m.fullName, m.memberCode].some((v) => v.toLowerCase().includes(term));
+    })
     .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  const memberOf = (id) => data.members.find((m) => m.id === id);
+
+  const submit = (ev) => {
+    ev.preventDefault();
+    setSearch(draft);
+  };
+
+  const reset = () => {
+    setDate('');
+    setDraft('');
+    setSearch('');
+  };
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-3">
-        <input type="date" className={`${inputCls} w-auto`} value={date} onChange={(e) => setDate(e.target.value)} />
-        <Select
-          className="w-auto"
-          value={memberId}
-          onChange={(v) => setMemberId(v)}
-          options={[
-            { value: '', label: 'Semua anggota' },
-            ...data.members.map((m) => ({ value: String(m.id), label: m.fullName })),
-          ]}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          type="date"
+          aria-label="Filter tanggal"
+          className={`${inputCls} w-full sm:w-auto`}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
         />
-        {(date || memberId) && (
+        <form onSubmit={submit} className="flex w-full gap-2 sm:w-80">
+          <input
+            className={`${inputCls} min-w-0 flex-1`}
+            placeholder="Cari nama atau kode anggota"
+            aria-label="Cari anggota"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <Button type="submit" className="shrink-0">
+            <IconSearch size={14} />
+            Cari
+          </Button>
+        </form>
+        {(date || search) && (
           <button
+            type="button"
             className="text-xs font-semibold uppercase tracking-wider text-muted hover:text-lime"
-            onClick={() => {
-              setDate('');
-              setMemberId('');
-            }}
+            onClick={reset}
           >
             Reset filter
           </button>
