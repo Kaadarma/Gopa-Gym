@@ -189,14 +189,8 @@ export default function Landing() {
           </nav>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Link to="/login" className="hidden font-sans text-[11px] font-semibold uppercase tracking-[1.2px] text-text transition hover:!text-lime sm:block">
+            <Link to="/login" className="inline-flex h-10 items-center rounded-full bg-lime px-6 font-condensed text-[13px] font-bold uppercase tracking-[1.2px] text-ink transition hover:-translate-y-0.5 hover:bg-limeBright">
               {t.login}
-            </Link>
-            <Link
-              to="/login"
-              className="inline-flex h-10 items-center rounded-full bg-lime px-6 font-condensed text-[13px] font-bold uppercase tracking-[1.2px] text-ink transition hover:-translate-y-0.5 hover:bg-limeBright"
-            >
-              {t.getStarted}
             </Link>
           </div>
         </div>
