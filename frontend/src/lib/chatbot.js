@@ -35,7 +35,7 @@ const INTENTS = [
   },
 ];
 
-export const QUICK_REPLIES = ['Jam buka?', 'Paket membership', 'Fasilitas apa saja?', 'Cara check-in'];
+export const QUICK_REPLIES = ['Jam buka?', 'Paket membership', 'Fasilitas apa saja?'];
 
 export const FALLBACK =
   'Maaf, saya hanya bisa menjawab seputar layanan dan fasilitas Gopa Gym. Silakan hubungi staff untuk bantuan lain.';

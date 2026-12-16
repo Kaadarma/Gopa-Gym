@@ -34,32 +34,31 @@ const t = {
   heroAlt: 'Atlet di Gopa Gym',
   joinNow: 'Daftar sekarang',
   learnMore: 'Pelajari lebih lanjut',
-  heroDesc: 'Kelas, pelatih, dan alat terbaik untuk membangun kebiasaan sehat Anda setiap hari.',
+  heroDesc: 'Alat dan ruang latihan untuk membangun kebiasaan sehat Anda setiap hari.',
   heroNote: 'Tanpa biaya pendaftaran · Batalkan kapan saja',
   heroStats: [
-    ['200', '+', 'Pelatih ahli'],
-    ['24/7', '', 'Kelas tiap minggu'],
-    ['118', '+', 'Peralatan'],
+    ['42', '', 'Stasiun alat'],
+    ['4', '', 'Zona latihan'],
   ],
-  activeMembers: 'Member aktif',
+  activeMembers: 'Anggota tercatat',
   marquee: ['Tips fitness', 'Aksesoris latihan', 'Panduan nutrisi', 'Program kekuatan'],
   commitmentEyebrow: 'Komitmen kami · 02',
   commitmentTitle: 'Komitmen kami untuk kebugaran Anda',
   commitmentDesc:
-    'Bergabunglah dengan komunitas gym kami dan mulai perjalanan menuju kebugaran, kesehatan, dan kesejahteraan. Dibimbing pelatih ahli dan fasilitas modern.',
+    'Bergabunglah dengan komunitas gym kami dan mulai perjalanan menuju kebugaran, kesehatan, dan kesejahteraan. Dengan alat yang terawat dan suasana yang bersahabat.',
   pillars: [
-    ['Pengalaman Gopa Gym di kota Anda', 'Satu membership, satu standar. Pelatih ahli dan peralatan yang benar-benar dirawat.'],
+    ['Pengalaman Gopa Gym di Karangasem', 'Satu membership, satu standar. Peralatan yang benar-benar dirawat.'],
     ['Didedikasikan untuk keberhasilan fitness Anda', 'Rencana yang jelas, pemantauan progres yang jujur, dan tim lantai yang mengenal Anda.'],
   ],
-  pillarBrand: 'Peralatan gym terbaik di kota Anda',
+  pillarBrand: 'Peralatan gym terbaik di Karangasem',
   pillarMeta: '42 stasiun · beban bebas · kardio',
   zoneFunctional: 'Zona fungsional',
   zoneStrength: 'Lantai kekuatan',
   numbersEyebrow: 'Dalam angka · 03',
   numbers: [
-    ['Sesi latihan', 'Per bulan'],
-    ['Pelatih profesional', 'Di lantai latihan'],
-    ['Pelatih bersertifikat', 'Di seluruh jaringan'],
+    ['Stasiun alat', 'Beban bebas & kardio'],
+    ['Zona latihan', 'Kekuatan, kardio, fungsional, pemulihan'],
+    ['Anggota tercatat', 'Warga Karangasem dan sekitarnya'],
   ],
   membershipEyebrow: 'Membership · 04',
   membershipTitle: 'Nikmati manfaat eksklusif',
@@ -79,9 +78,9 @@ const t = {
   ctaTitle: 'Gabung komunitas fitness kami',
   ctaDesc: 'Mulai dengan asesmen gratis, temui pelatih, dan berlatih dengan program yang disesuaikan dengan jadwal Anda.',
   ctaStats: [
-    ['260', '+', 'Kelas kelompok'],
-    ['2.8', 'K', 'Member bahagia'],
-    ['20', 'K+', 'Komunitas'],
+    ['420', '+', 'Anggota tercatat'],
+    ['42', '', 'Stasiun alat'],
+    ['4', '', 'Zona latihan'],
   ],
   locationEyebrow: 'Lokasi',
   locationTitle: 'Temukan kami di Manggis',
@@ -203,7 +202,7 @@ export default function Landing() {
         </div>
       </header>
 
-      <section className="mx-auto grid min-h-[calc(100vh-81px)] max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:py-20">
+      <section className="mx-auto grid min-h-[calc(100vh-81px)] max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10 lg:pb-20 lg:pt-10">
         <div>
           <p data-hero-eyebrow className="micro flex items-center gap-3 !text-lime">
             <span className="h-px w-10 bg-lime" />
@@ -239,7 +238,7 @@ export default function Landing() {
             {t.heroNote}
           </p>
 
-          <div data-hero-fade className="mt-14 grid grid-cols-3 gap-6 border-t border-border pt-8">
+          <div data-hero-fade className="mt-14 grid grid-cols-2 gap-6 border-t border-border pt-8">
             {t.heroStats.map(([value, suffix, label]) => (
               <div key={label}>
                 <p className="font-display text-[56px] leading-none text-lime" data-count={/^\d+$/.test(value) ? value : undefined} data-suffix={suffix}>
@@ -258,7 +257,7 @@ export default function Landing() {
               ✓
             </span>
             <div>
-              <p className="font-display text-3xl leading-none text-text">4.9K+</p>
+              <p className="font-display text-3xl leading-none text-text">420+</p>
               <p className="micro mt-1 text-[10px]">{t.activeMembers}</p>
             </div>
           </div>
@@ -325,9 +324,9 @@ export default function Landing() {
         <Eyebrow>{t.numbersEyebrow}</Eyebrow>
         <div data-reveal-group className="mt-8 grid gap-4 md:grid-cols-3">
           {[
-            ['520', '+', ...t.numbers[0], 'bg-lime text-ink'],
-            ['850', '+', ...t.numbers[1], 'bg-card text-text border border-border'],
-            ['800', '+', ...t.numbers[2], 'bg-lime text-ink'],
+            ['42', '', ...t.numbers[0], 'bg-lime text-ink'],
+            ['4', '', ...t.numbers[1], 'bg-card text-text border border-border'],
+            ['420', '+', ...t.numbers[2], 'bg-lime text-ink'],
           ].map(([value, suffix, label, sub, cls]) => (
             <div key={label} className={`rounded-2xl p-8 transition duration-300 hover:-translate-y-1 ${cls}`}>
               <p className="font-display text-stat-lg" data-count={value} data-suffix={suffix}>
