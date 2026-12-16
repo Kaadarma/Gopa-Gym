@@ -21,5 +21,6 @@ router.use('/products', require('./products.routes'))
 router.use('/sales', require('./sales.routes'))
 router.use('/transactions', require('./transactions.routes'))
 router.use('/reports', require('./reports.routes'))
+router.use('/dashboard-analytics', require('./dashboard-analytics.routes'))
 
 module.exports = router
