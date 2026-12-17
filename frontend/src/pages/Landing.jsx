@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore } from '../lib/store';
-import { config } from '../lib/config';
+import { config, waLink } from '../lib/config';
 import { fmtRp, isPackageActive } from '../lib/utils';
 import Chatbot from '../components/Chatbot';
 import ThemeToggle from '../components/ThemeToggle';
@@ -227,7 +227,9 @@ export default function Landing() {
           </h1>
           <div data-hero-fade className="mt-8 flex flex-wrap gap-3">
             <a
-              href="#membership"
+              href={waLink('Halo Gopa Gym, saya mau daftar member. Bisa info paket dan lokasi gym?')}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex h-12 items-center rounded-full bg-lime px-7 font-condensed text-[15px] font-bold uppercase tracking-[0.09em] text-ink transition hover:-translate-y-0.5 hover:bg-limeBright"
             >
               {t.joinNow}
@@ -379,14 +381,16 @@ export default function Landing() {
                     </li>
                   ))}
                 </ul>
-                <Link
-                  to="/login"
+                <a
+                  href={waLink(`Halo Gopa Gym, saya mau daftar member paket ${p.name} (${p.durationDays} hari, ${fmtRp(p.price)}).`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={`mt-8 inline-flex h-12 items-center justify-center rounded-full font-condensed text-[15px] font-bold uppercase tracking-[0.09em] transition hover:-translate-y-0.5 ${
                     featured ? 'bg-ink text-[#A5E900]' : 'bg-lime text-ink hover:bg-limeBright'
                   }`}
                 >
                   {t.joinNow} →
-                </Link>
+                </a>
               </div>
             );
           })}
