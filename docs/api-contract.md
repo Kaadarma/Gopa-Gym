@@ -1,6 +1,6 @@
-# API Contract (draft v0.5)
+# API Contract (draft v0.6)
 
-Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **waiting for review by the frontend**. Nothing marked *planned* is built yet, so it can still change.
+Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **reconciled with the code on 2026-12-17** — every *built* section below was checked against `backend/src/routes/*` and `frontend/src/lib/api.js` + `store.jsx`. Places where the code differs from this document are listed inline and in [Implementation deviations](#implementation-deviations). Nothing marked *planned* is built yet, so it can still change.
 
 ## General Rules
 
@@ -15,6 +15,11 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
 | Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login and the package list. Only `admin` accounts can use them. |
+
+Two details worth knowing:
+
+- `Bearer` is **case-sensitive** in the current implementation. `bearer <token>` is rejected as `401 Sesi login tidak valid, silakan login ulang`.
+- Any unknown `/api/v1/...` path without a token answers `401 Silakan login terlebih dahulu`, because the admin gate runs before the `404` fallback.
 
 ### Response shapes
 
@@ -85,9 +90,11 @@ Response `data`:
 | GET | `/packages/:id` | | `200` `data.package` |
 | POST | `/packages` | `name`, `durationDays`, `price`, `description?` | `201` `data.package` |
 | PUT | `/packages/:id` | same as POST, plus `isActive?` | `200` `data.package` |
-| DELETE | `/packages/:id` | | `200`, sets `isActive: false` |
+| DELETE | `/packages/:id` | | `200`, hard delete **or** `400` |
 
-Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE never removes the row, because old memberships still point to it.
+Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. `GET /packages` lists active packages first, then by ascending price. DELETE **hard-deletes** the row when the package is unused, message `Paket berhasil dihapus`. When it is already used by a membership it answers `400 Paket sudah dipakai di riwayat membership, tidak bisa dihapus. Nonaktifkan saja.` and the row stays, so old memberships keep working. This deviates from the general "deactivate" rule in the Decisions table (item 8) — see [Implementation deviations](#implementation-deviations).
+
+`isActive` is also accepted on `POST` (same schema as `PUT`), although the table above lists it for `PUT` only. The frontend never sends it.
 
 `GET /packages` works without a token, because the landing page shows the packages. The other package endpoints need an admin token.
 
@@ -120,15 +127,17 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 | GET | `/members/:id` | | `200` `data.member` |
 | POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?` | `201` `data.member` |
 | PUT | `/members/:id` | same as POST, plus `isActive?` | `200` `data.member` |
-| DELETE | `/members/:id` | | `200`, deactivates the member |
+| DELETE | `/members/:id` | | `200`, `Member berhasil dinonaktifkan`, stamps `deletedAt` |
 
 Rules:
 
-- `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`. `birthDate` and `joinedAt` are `YYYY-MM-DD`, `joinedAt` defaults to today.
-- `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`.
-- `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
+- `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`, message `Nomor telepon tidak valid`. `birthDate` and `joinedAt` are `YYYY-MM-DD`; `joinedAt` defaults to today. Both are checked by pattern only, so a non-existent date like `2026-02-31` passes validation and fails in the database with `500 Terjadi kesalahan pada server`.
+- `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`. The read-then-insert is not locked, so two simultaneous `POST /members` can collide (`500`).
+- `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`. A fresh token comes back on `POST /checkins`.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
+- **Deleted-member inconsistency:** `GET /members` and `GET /members/:id` still return a deactivated member (`200`, `isActive: false`), while `GET /members/:id/memberships`, `GET /members/:id/membership-status` and `POST /checkins` answer `404` for the same id. `GET /members/:id/checkins` also still returns `200`. A deactivated member cannot be looked up or checked in.
+- `isActive` is also accepted on `POST` (same schema as `PUT`), although the table lists it for `PUT` only. The frontend never sends it. `PUT` replaces the whole record, so optional fields the frontend does not send (`gender`, `birthDate`, `photoUrl`) are cleared.
 - `email` and `password` for the member's login account are still ignored. They come with member accounts.
 
 ## Memberships (built)
@@ -166,13 +175,13 @@ Rules:
 ```
 
 - The server decides the type. If the member is still active, it is a `renewal` and starts the day after the current `endDate`. Otherwise it is an `activation` that starts on `startDate` (default: today).
-- `startDate` is optional and only used for activation. It may be in the past (old members from the paper log) but not after today.
+- `startDate` is optional and only used for activation. **It is validated for every request**, including renewals where it is ignored, so a renewal body with a future or malformed `startDate` gets `400 Tanggal mulai tidak valid` / `Tanggal mulai tidak boleh setelah hari ini`. Leave it out when renewing. It may be in the past (old members from the paper log) but not after today.
 - An activation that starts before today is old data from the paper log. Its payment's `paidAt` becomes the start date, and the recaps skip it.
 - The recorder is the admin from the login token.
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
-- `404` for an unknown member or package. `400` for invalid input, an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
+- `404` for an unknown member or package (`Member tidak ditemukan` / `Paket tidak ditemukan`); a malformed id is `400 Member tidak valid` / `Paket tidak valid`. `400` for invalid input, an unknown staff member (`Staf tidak ditemukan`), or an inactive package (`Paket sudah tidak dijual`).
 
 ### Void a membership: `POST /memberships/:id/void`
 
@@ -182,9 +191,10 @@ Rules:
 
 - `reason` is required, up to 500 characters. Any admin can void any period.
 - Only the member's latest period that is not voided yet can be voided. Its payment is voided with it.
+- The void marks the membership by writing `voidedAt`, `voidedBy` and `voidReason`. The payment row itself is not touched — its exclusion from recaps and transactions is derived from the membership's `voidedAt`.
 - A voided period is never deleted. It stays in the history and in `GET /transactions`, but it no longer counts for status, check-in or the next renewal, and no recap counts it.
 - `200`, message `Membership berhasil dibatalkan`, `data.membership` with the void fields filled in.
-- `404` for an unknown membership. `400` for invalid input, an unknown staff member, a period that is not the latest (`Hanya periode terakhir yang bisa dibatalkan`), or one that is already voided (`Membership sudah dibatalkan`).
+- `404` for an unknown membership (`Membership tidak ditemukan`); malformed id `400`. `400` for invalid input, an unknown staff member, a period that is not the latest (`Hanya periode terakhir yang bisa dibatalkan`), or one that is already voided (`Membership sudah dibatalkan`).
 
 ### History: `GET /members/:id/memberships`
 
@@ -232,7 +242,8 @@ Rules:
 - Every successful check-in, QR or manual, gives the member a new `qrToken`. An old QR or a screenshot stops working, so the frontend must show the latest token from the API.
 - `member` in the lookup has `id`, `memberCode`, `fullName` and `photoUrl`. `status`, `daysLeft` and `membership` are the same as `GET /members/:id/membership-status`.
 - `blocked` is `null` when check-in is allowed, otherwise the reason: `Member belum punya membership`, `Membership sudah habis` or `Member sudah check-in hari ini`. `POST /checkins` returns `400` with the same message.
-- `400` `QR tidak valid` without a token, `QR tidak dikenal` for an unknown code, `QR sudah tidak berlaku, minta member menampilkan QR terbaru` for an old token, `Member sudah dinonaktifkan` for a deactivated member. `404` for an unknown `memberId`.
+- `400` `QR tidak valid` without a token, `QR tidak dikenal` for an unknown code, `QR sudah tidak berlaku, minta member menampilkan QR terbaru` for an old token, `Member sudah dinonaktifkan` for a deactivated member. `404` for an unknown `memberId`; a malformed `memberId` is `400 Member tidak valid`.
+- `GET /members/:id/checkins` still returns `200` for a deactivated member (unlike the membership endpoints, which return `404`).
 - One check-in per member per day (WITA). There is no check-out.
 
 ## Products (built)
@@ -263,7 +274,7 @@ Rules:
 Rules:
 
 - `name` up to 100 characters, `price` at least 1.
-- `kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water).
+- `kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water). `isActive` is also accepted on `POST`, although the table lists it for `PUT` only.
 - `unit` is up to 20 characters. An empty or missing `unit` is saved as `null`, meaning it is not known yet. PUT replaces the whole product, so a PUT without `unit` clears it.
 - The list shows active products first, then `visit` before `goods`, then by name.
 - Unknown or malformed `id` gives `404`. DELETE never removes the row, because old sales still point to it.
@@ -503,6 +514,42 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 | Chatbot | Juana | Contract follows from the chatbot API |
 | Analytics | Dwira, Jason | Contract follows from the Data Science API |
 
+## Implementation deviations
+
+Real behavior, checked on 2026-12-17 against `backend/src/routes/*`. Not yet decided — each row needs either a code fix or a confirmation that this document is wrong.
+
+| # | This document says | Backend does | Where |
+|---|---|---|---|
+| D1 | `DELETE /packages/:id` soft-deletes, "DELETE never removes the row" | Hard-deletes unused packages (`Paket berhasil dihapus`); `400 Paket sudah dipakai di riwayat membership, tidak bisa dihapus. Nonaktifkan saja.` when used | `packages.routes.js` DELETE |
+| D2 | POST bodies for packages/members/products have no `isActive` | One shared schema for POST and PUT, so `isActive` is accepted on POST too | `packages.routes.js:10`, `members.routes.js`, `products.routes.js:16` |
+| D3 | `startDate` "only used for activation" | `parseStartDate` validates it for every request, so a renewal with a bad/future `startDate` gets `400` | `memberships.routes.js:55` |
+| D4 | Both member endpoints return `404` for a deleted member | `GET /members/:id` and `GET /members/:id/checkins` answer `200` for deactivated members; only the membership endpoints and check-in lookup return `404` | `members.routes.js:65`, `checkins.routes.js:139` |
+| D5 | `birthDate`/`joinedAt` are `YYYY-MM-DD` | Only the pattern is checked; a non-existent date like `2026-02-31` reaches Prisma and becomes `500` | `members.routes.js:19` |
+| D6 | Schemes are HTTP-standard | `Bearer` is matched case-sensitively in `auth.js` | `middlewares/auth.js:12` |
+| D7 | Unknown route without a token answers `404` | The admin gate runs first, so unknown `/api/v1/*` answers `401 Silakan login terlebih dahulu` | `routes/index.js:16` |
+| D8 | Malformed `memberId`/`packageId` is `404` | Joi `uuid()` rejects it with `400` before the database lookup | `memberships.routes.js:12`, `checkins.routes.js:15` |
+| D9 | Void "voids its payment" | Only the membership row gets `voidedAt`; the payment row is untouched and excluded via the membership's void | `memberships.routes.js:146` |
+| D10 | `qrToken` assignment is atomic | read-then-insert without a lock; concurrent member creation can collide (`500`) | `members.routes.js:73` |
+
+## Frontend status
+
+Which parts of this contract the frontend (`frontend/src`) actually uses, checked on 2026-12-17. `VITE_API_URL` mode still mixes live calls with local storage.
+
+**Consumed:** login (token + admin-only), packages, members list & CRUD, membership activation/renewal, check-in lookup + create, today's check-in list, member membership history (for status display).
+
+**Not called at all** (`src/lib/api.js` has dead entries for some): `GET /packages/:id`, `GET /members/:id`, `GET /members/:id/membership-status` (status and `daysLeft` are recomputed locally), `DELETE`-adjacent `GET /members/:id/checkins`, `POST /memberships/:id/void` and `POST /sales/:id/void`, all of [Products](#products-built), [Sales](#sales-built), [Transactions](#transactions-built), and the three recaps. Money, KPI, attendance-history and analytics pages still run on the `localStorage` seed data (`localData.js`) when `VITE_API_URL` is set — those numbers do not come from the server. Voided periods returned by the membership history are treated as active, because the frontend has no void concept.
+
+**Frontend bugs against this contract:**
+
+1. Check-in by manual search sends the bare `memberCode` as `qrValue`, which the server rejects with `400 QR tidak valid` (`CheckIn.jsx:213` → `store.jsx:375`). The manual path must send `{ memberId }` for `method: "manual"`.
+2. `fromApiMember` drops `qrToken`, so `qrValueOf` falls back to `GPA-0001` alone. Any QR rendered after a server sync fails the `code|token` check at the desk (`store.jsx:22,30`). The token also rotates on every check-in, so the frontend must copy it from the API.
+3. The member form sends only `{fullName, phone, address}` and forbids `photoUrl`; `PUT` therefore clears `gender`, `birthDate` and `photoUrl` on every edit. The form has no UI for those fields.
+4. The renew modal offers a start date that the server ignores for renewals (`Members.jsx:529`).
+5. Confirm dialogs for `DELETE /packages/:id` and `DELETE /members/:id` say "dihapus permanen" while both endpoints keep the row (`Packages.jsx:69`, `Members.jsx:288`).
+6. Local-mode `endDate = start + durationDays` (one extra day) and renewal starting on the current `endDate` — the API path reads real dates, but the fallback data and any offline edits still diverge (decision 4).
+
+**In place and correct:** login field handling, camelCase field names (`fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt`), enum labels (`activation`/`renewal`, `cash`/`transfer`/`qris`, status `active`/`expired`/`none`), no `staffId` in bodies (server takes it from the token), and the landing-page package listing.
+
 ## Decisions Needed
 
 The frontend currently differs from the backend on these points. Each has a recommendation; please confirm or answer in the team chat.
@@ -516,5 +563,5 @@ The frontend currently differs from the backend on these points. Each has a reco
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
 | 6 | Owner role | disabled | admin, member | **Done.** Admin only (team meeting, 8 Dec). The gym owner uses an admin account. |
 | 7 | Admin page access | editable per page | fixed per role | **Fixed per role for the MVP.** Editable access can come later. |
-| 8 | Deleting | permanent | members, packages and products are deactivated | **Deactivate.** History, recaps and analytics need the old rows. A "Hapus" button can stay, as long as it deactivates. |
+| 8 | Deleting | permanent | members and products are deactivated; **packages are hard-deleted when unused** (see [D1](#implementation-deviations)) | **Deactivate.** History, recaps and analytics need the old rows. A "Hapus" button can stay, as long as it deactivates. |
 | 9 | Field names | `name`, `code`, `start`, `end`, `joinDate` | `fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt` | **Use the API names** from this document. |
