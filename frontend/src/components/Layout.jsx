@@ -5,7 +5,6 @@ import { isMemberActive } from '../lib/utils';
 import Chatbot from './Chatbot';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
-import { Button, Avatar } from './ui';
 import {
   IconAnalytics,
   IconAttendance,
@@ -65,19 +64,24 @@ function useClockLine() {
   return line;
 }
 
+function initialsOf(name = '') {
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() || 'M'
+  );
+}
+
 function Initials({ name = '', className = '' }) {
-  const letters = name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
   return (
     <span
       className={`flex shrink-0 items-center justify-center rounded-full bg-chip font-semibold text-text ${className}`}
     >
-      {letters}
+      {initialsOf(name)}
     </span>
   );
 }
@@ -300,17 +304,18 @@ export function AdminLayout() {
   );
 }
 
-function MemberNavLink({ item, onClick, full = false }) {
+function MemberTab({ item }) {
   const Icon = item.icon;
   return (
     <NavLink
       to={item.to}
       end={item.end}
-      onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-2 rounded-full px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] transition ${
-          full ? 'w-full' : ''
-        } ${isActive ? 'bg-lime text-ink' : 'text-muted hover:text-text'}`
+        `relative flex h-full items-center gap-2 px-4 font-condensed text-[16px] font-bold uppercase tracking-[0.08em] transition sm:px-5 ${
+          isActive
+            ? 'text-lime after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-lime'
+            : 'text-muted hover:text-text'
+        }`
       }
     >
       <Icon />
@@ -320,14 +325,11 @@ function MemberNavLink({ item, onClick, full = false }) {
 }
 
 export function MemberLayout() {
-  const { session, logout } = useStore();
+  const { data, session, logout } = useStore();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
+  const member = data.members.find((m) => m.id === session?.memberId);
+  const displayName = session?.name || 'Member';
+  const memberCode = member?.memberCode || 'Member';
 
   const navItems = [
     { to: '/member', label: 'Dashboard', icon: IconDashboard, end: true },
@@ -341,103 +343,90 @@ export function MemberLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-base">
-      <div className="h-1 w-full bg-lime" />
+      <div className="flex h-7 items-center justify-between gap-4 border-b border-ink/10 bg-lime px-4 font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-ink sm:px-6">
+        <span className="truncate">Gopa Gym · Member Access</span>
+        <span className="hidden shrink-0 sm:inline">Karangasem — Bali</span>
+      </div>
 
-      <header className="sticky top-0 z-30 border-b border-border bg-base/90 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:h-[72px] sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-border bg-base/95 backdrop-blur">
+        <div className="mx-auto flex h-[68px] w-full max-w-7xl items-stretch px-4 sm:px-6">
           <Link
             to="/"
             aria-label="Kembali ke halaman landing"
-            className="inline-flex shrink-0 rounded transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime"
+            className="flex shrink-0 items-center pr-5 transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime sm:pr-7"
           >
             <Brand className="h-9 sm:h-10" />
           </Link>
-          <span className="hidden rounded-full border border-lime/30 bg-lime/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-lime sm:inline">
-            Member
-          </span>
 
-          <nav className="ml-4 hidden items-center gap-1 rounded-full border border-border bg-secondary p-1 md:flex">
+          <nav className="hidden h-full items-stretch border-l border-border md:flex" aria-label="Navigasi member">
             {navItems.map((item) => (
-              <MemberNavLink key={item.to} item={item} />
+              <MemberTab key={item.to} item={item} />
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle className="!h-9 !w-9 !border-border" />
-            <div className="hidden items-center gap-2 rounded-full border border-border bg-secondary py-1 pl-1 pr-3 sm:flex">
-              <Avatar name={session?.name || 'Member'} size="h-7 w-7" />
-              <div className="max-w-[140px]">
-                <p className="truncate text-[11px] font-medium leading-[13px] text-text">
-                  {session?.name || 'Member'}
+          <div className="ml-auto flex items-center gap-2 pl-3 sm:gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center border border-lime bg-lime font-condensed text-sm font-bold uppercase text-ink">
+                {initialsOf(displayName)}
+              </span>
+              <div className="hidden leading-none sm:block">
+                <p className="max-w-[160px] truncate font-condensed text-[14px] font-bold uppercase tracking-[0.06em] text-text">
+                  {displayName}
                 </p>
-                <p className="truncate text-[9px] leading-[11px] text-faint">Member Gopa Gym</p>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-lime">{memberCode}</p>
               </div>
             </div>
+            <ThemeToggle className="!h-9 !w-9 !rounded-none !border-border" />
             <button
               type="button"
               onClick={doLogout}
               aria-label="Logout"
               title="Logout"
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-secondary text-muted transition hover:border-lime/40 hover:text-lime sm:flex"
+              className="hidden h-9 w-9 items-center justify-center border border-border bg-secondary text-muted transition hover:border-lime hover:text-lime sm:flex"
             >
               <IconLogout />
             </button>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
-              aria-expanded={menuOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-secondary text-muted transition hover:text-text md:hidden"
-            >
-              {menuOpen ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
-            </button>
           </div>
         </div>
-
-        {menuOpen && (
-          <div className="border-t border-border bg-panel md:hidden">
-            <div className="mx-auto w-full max-w-6xl px-4 py-4">
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary p-3">
-                <Avatar name={session?.name || 'Member'} size="h-9 w-9" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-text">{session?.name || 'Member'}</p>
-                  <p className="truncate text-[11px] text-faint">Member Gopa Gym</p>
-                </div>
-              </div>
-              <nav className="mt-3 grid gap-1">
-                {navItems.map((item) => (
-                  <MemberNavLink key={item.to} item={item} full onClick={() => setMenuOpen(false)} />
-                ))}
-              </nav>
-              <Button variant="secondary" className="mt-3 w-full" onClick={doLogout}>
-                <IconLogout />
-                Logout
-              </Button>
-            </div>
-          </div>
-        )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:pb-10 lg:py-10">
         <Outlet />
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>© 2026 Gopa Gym · Member Portal</p>
-          <Link to="/" className="font-semibold uppercase tracking-wider text-lime transition hover:text-limeBright">
-            Kembali ke landing page →
-          </Link>
-        </div>
-      </footer>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-border bg-base/95 backdrop-blur md:hidden"
+        aria-label="Navigasi member"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `relative flex h-16 flex-col items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition ${
+                  isActive
+                    ? 'text-lime before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-lime'
+                    : 'text-muted hover:text-text'
+                }`
+              }
+            >
+              <Icon />
+              {item.label}
+            </NavLink>
+          );
+        })}
+        <button
+          type="button"
+          onClick={doLogout}
+          className="flex h-16 flex-col items-center justify-center gap-1.5 border-l border-border text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition hover:text-text"
+        >
+          <IconLogout />
+          Logout
+        </button>
+      </nav>
 
       <Chatbot />
     </div>
