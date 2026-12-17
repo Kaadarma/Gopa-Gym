@@ -78,6 +78,19 @@ export function IconPackages(props) {
   );
 }
 
+export function IconProducts(props) {
+  return (
+    <Ico {...props}>
+      <path
+        d="M0 0L7 0L16 9L9 16L0 7L0 0ZM5.25 4A1.25 1.25 0 1 1 2.75 4A1.25 1.25 0 1 1 5.25 4Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </Ico>
+  );
+}
+
 export function IconQr(props) {
   return (
     <Ico {...props}>
