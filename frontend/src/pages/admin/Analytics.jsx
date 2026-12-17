@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../lib/store';
 import { addDays, downloadCsv, fmtDate, fmtRp, isMemberActive, PAYMENT_METHOD_LABEL, today } from '../../lib/utils';
 import { IconFilter } from '../../components/icons';
+import MemberAnalytics from '../../components/MemberAnalytics';
 import { Button, Card, Stat } from '../../components/ui';
 
 const PERIODS = [
@@ -149,9 +150,9 @@ export default function Analytics() {
         </Card>
       </div>
 
-      <p className="mt-6 text-xs text-muted">
-        Prediksi pendapatan dengan Machine Learning dan data dari API Data Science belum terhubung ke halaman ini.
-      </p>
+      <div className="mt-8">
+        <MemberAnalytics />
+      </div>
     </>
   );
 }
