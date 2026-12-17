@@ -170,8 +170,8 @@ const Tren = memo(function Tren({ tren }) {
         <p className="micro">Tren bulanan: member baru vs perpanjang</p>
         {aktif && (
           <div className="flex gap-2">
-            <Select value={tahunAktif} onChange={(v) => { setTahun(v); setBulan(''); }} options={yearOptions} className="w-24" />
-            <Select value={aktif.bulan} onChange={setBulan} options={monthOptions} className="w-36" />
+            <Select value={tahunAktif} onChange={(v) => { setTahun(v); setBulan(''); }} options={yearOptions} className="w-28" />
+            <Select value={aktif.bulan} onChange={setBulan} options={monthOptions} className="w-40" />
           </div>
         )}
       </div>
