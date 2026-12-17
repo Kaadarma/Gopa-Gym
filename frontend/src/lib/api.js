@@ -134,6 +134,21 @@ export const api = {
     remove: (id) => request(`/checkins/${id}`, { method: 'DELETE' }),
   },
 
+  products: {
+    list: async ({ activeOnly = false, signal } = {}) =>
+      (await request('/products', { query: activeOnly ? { active: 'true' } : undefined, signal })).products,
+  },
+
+  sales: {
+    // Harga sama totalnya dihitung server dari tabel produk
+    create: async (body) => (await request('/sales', { method: 'POST', body })).sale,
+  },
+
+  transactions: {
+    listByDate: async (date, { signal } = {}) =>
+      (await request('/transactions', { query: { date }, signal })).transactions,
+  },
+
   analytics: {
     // Payload dari tim DS, { payload, updatedAt }
     dashboard: ({ signal } = {}) => request('/analytics/dashboard', { signal }),

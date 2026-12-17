@@ -357,10 +357,6 @@ export function StoreProvider({ children }) {
         return { ok: true, id, type: MEMBERSHIP_TYPE_LABEL[type] };
       },
 
-      addTransaction(tx) {
-        patch('transactions', (list) => [...list, { ...tx, id: nextId(list) }]);
-      },
-
       deleteAttendance(id) {
         if (isApiConfigured()) return apiCall(backend.checkins.remove(id));
         patch('attendance', (list) => list.filter((a) => a.id !== id));
