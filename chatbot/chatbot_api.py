@@ -86,7 +86,7 @@ def parse_knowledge_base(path: Path) -> dict[str, str]:
         return {}
 
     text = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"^# Intent:\s*(.+?)\s*$", re.MULTILINE)
+    pattern = re.compile(r"^\s*#?\s*Intent:\s*(.+?)\s*$", re.MULTILINE)
     matches = list(pattern.finditer(text))
     knowledge: dict[str, str] = {}
 

@@ -164,7 +164,7 @@ dibaca service atau diunggah ke repo Hugging Face lalu dipilih lewat
 ## Knowledge base
 
 `gopa_gym_knowledge_base.md`. Tiap section diawali header `# Intent: <nama_intent>`
-dan berisi fakta/jawaban untuk intent tersebut — 14 section, cocok dengan label model.
+(bentuk tanpa `#`, `Intent: <nama_intent>`, juga diterima) dan berisi fakta/jawaban untuk intent tersebut — 14 section, cocok dengan label model.
 `parse_knowledge_base()` memecahnya jadi mapping `intent → konteks` (backslash di nama
 header dibuang). Kalau file tidak ditemukan, mapping kosong dan jawaban knowledge base
 jatuh ke pesan "informasi belum tersedia".

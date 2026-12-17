@@ -176,11 +176,11 @@ Cabang 2 :&nbsp;
 ## Peran & Alur
 
 - Intent ini dipicu ketika user meminta saran program latihan, urutan gerakan, pembagian jadwal latihan (*split*), atau rekomendasi alat yang sesuai dengan tujuan kebugaran maupun kondisi fisiknya.  
-- **Alur Wajib:** Sistem memunculkan **Inline Form** (TB, BB, Usia, Frekuensi Latihan, Tujuan, dan Riwayat Cedera/Kondisi Medis).  
-- Setelah form diisi:  
-  1. Kode Python menghitung BMI dan estimasi kebutuhan kalori harian.  
-  2. Guardrail kode menyaring gerakan berbahaya berdasarkan riwayat cedera.  
-  3. **Gemini API** merangkai penjelasan program latihan yang personal dengan hanya merekomendasikan alat yang tersedia di Gopa Gym.
+- **Alur Wajib:** Sistem mengumpulkan **6 slot secara bertahap lewat chat** (TB cm, BB kg, Usia, Frekuensi Latihan per minggu, Tujuan, dan Riwayat Cedera/Kondisi Medis; ketik `batal`/`cancel`/`keluar` untuk membatalkan).  
+- Setelah semua slot terisi:  
+  1. Kode Python menghitung BMI dan kategorinya.  
+  2. **Gemini API** merangkai penjelasan program latihan yang personal berdasarkan profil, BMI, dan riwayat cedera/kondisi, dengan hanya merekomendasikan alat yang tersedia di Gopa Gym.
+- Tidak ada Inline Form, estimasi kebutuhan kalori, model kedua, maupun guardrail kode penyaring gerakan; riwayat cedera hanya diteruskan sebagai konteks ke Gemini. Pesan awal yang menyebut kondisi medis berat (jantung, pasca-operasi, diabetes, nyeri akut) dijawab guardrail medis dengan template konsultasi dokter.
 
 ## Daftar Alat Tersedia di Gopa Gym (Grounding untuk LLM)
 
