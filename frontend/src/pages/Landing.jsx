@@ -100,9 +100,10 @@ const BRANCHES = [
     query: `${config.gym.lat},${config.gym.lng}`,
   },
   {
-    name: 'Cabang Tengading',
-    address: 'FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis',
-    query: 'FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis',
+    name: 'Gopa Gym Antiga',
+    address: 'FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis, Karangasem Regency, Bali 80871',
+    query: 'Gopa Gym Antiga, FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis, Karangasem Regency, Bali 80871',
+    mapsUrl: 'https://maps.app.goo.gl/Z7FcfgAd43XzgDEq6',
   },
 ];
 
@@ -464,7 +465,7 @@ export default function Landing() {
                   />
                 </div>
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${q}`}
+                  href={branch.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${q}`}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-4 inline-block text-sm font-semibold uppercase tracking-wider text-lime"
