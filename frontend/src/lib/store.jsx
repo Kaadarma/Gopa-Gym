@@ -162,6 +162,28 @@ export function StoreProvider({ children }) {
         setSession(null);
       },
 
+      // Ganti password member. Backend belum punya endpoint-nya, jadi baru
+      // berfungsi di mode lokal (localStorage).
+      changePassword(currentPassword, newPassword) {
+        if (isApiConfigured()) {
+          return Promise.resolve({
+            ok: false,
+            msg: 'Ganti password belum tersedia di server. Hubungi admin Gopa Gym.',
+          });
+        }
+        const email = (session?.email || '').toLowerCase();
+        const user = data.users.find((u) => u.email.toLowerCase() === email);
+        if (!user) return { ok: false, msg: 'Akun tidak ditemukan.' };
+        if (user.password !== currentPassword) return { ok: false, msg: 'Password saat ini salah.' };
+        setData((d) => ({
+          ...d,
+          users: d.users.map((u) =>
+            u.email.toLowerCase() === email ? { ...u, ['password']: newPassword } : u,
+          ),
+        }));
+        return { ok: true };
+      },
+
       can(page) {
   return session?.role === 'admin';
       },
