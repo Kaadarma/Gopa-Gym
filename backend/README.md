@@ -173,7 +173,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | DELETE | `/api/v1/checkins/:id` | Remove a check-in saved by mistake |
 | GET | `/api/v1/products` | List all products. Add `?active=true` to list only products on sale |
 | GET | `/api/v1/products/:id` | Get one product |
-| POST | `/api/v1/products` | Create a product: `name`, `kind` (`visit` or `goods`), `price`, optional `unit` |
+| POST | `/api/v1/products` | Create a product: `name`, `kind` (`visit` or `goods`), `price` (a multiple of 1000), optional `unit` |
 | PUT | `/api/v1/products/:id` | Update a product, same body as POST plus optional `isActive` |
 | DELETE | `/api/v1/products/:id` | Deactivate a product (kept for sales history) |
 | POST | `/api/v1/sales` | Record a cashier sale: `items` (`productId`, `quantity`), `method`, optional `note`. Prices are copied from the products |

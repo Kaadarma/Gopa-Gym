@@ -281,7 +281,7 @@ Rules:
 
 Rules:
 
-- `name` up to 100 characters, `price` at least 1.
+- `name` up to 100 characters, `price` at least 1 and a multiple of 1000.
 - `kind` is `visit` (daily visitors, no stock) or `goods` (supplements and water).
 - `unit` is up to 20 characters. An empty or missing `unit` is saved as `null`, meaning it is not known yet. PUT replaces the whole product, so a PUT without `unit` clears it.
 - The list shows active products first, then `visit` before `goods`, then by name.

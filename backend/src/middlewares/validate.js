@@ -12,6 +12,7 @@ const messages = {
   'number.integer': '{#label} harus bilangan bulat',
   'number.min': '{#label} minimal {#limit}',
   'number.max': '{#label} maksimal {#limit}',
+  'number.multiple': '{#label} harus kelipatan {#multiple}',
   'boolean.base': '{#label} harus true atau false',
   'any.only': '{#label} harus salah satu dari {#valids}',
   'array.base': '{#label} harus berupa daftar',
