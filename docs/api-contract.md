@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list, a member's photo and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
 
 ### Response shapes
 
@@ -55,7 +55,7 @@ Response `data`:
 
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
 - The server takes the recorder from the token, so no body has a `staffId`.
-- On every endpoint except health, login, the package list and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
+- On every endpoint except health, login, the package list, a member's photo and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
 - A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
 - `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
 - Letter case and spaces around `email` are ignored.
@@ -118,7 +118,7 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 |---|---|---|---|
 | GET | `/members` | | `200` `data.members[]`. `?search=` matches name, code or phone. `?active=true` hides deactivated members |
 | GET | `/members/:id` | | `200` `data.member` |
-| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?`, `email?`, `password?` | `201` `data.member` |
+| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `email?`, `password?` | `201` `data.member` |
 | PUT | `/members/:id` | same as POST without `email` and `password`, plus `isActive?` | `200` `data.member` |
 | DELETE | `/members/:id` | | `200`, deactivates the member |
 
@@ -127,9 +127,27 @@ Rules:
 - `phone` and `address` are required (the gym's SOP). `phone` is 8 to 20 digits, spaces, `+` or `-`. `birthDate` and `joinedAt` are `YYYY-MM-DD`, `joinedAt` defaults to today.
 - `memberCode` is made by the server: the next number after the highest code, for example `GPA-0006`.
 - `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
+- `photoUrl` is set by the server when a photo is uploaded, see [Member Photo](#member-photo-built). POST and PUT ignore it.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
 - `email` and `password` on POST make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account. PUT cannot change them yet.
+
+## Member Photo (built)
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| PUT | `/members/:id/photo` | `photo` | `200` `data.photoUrl`, message `Foto berhasil disimpan` |
+| GET | `/members/:id/photo` | | `200`, the image itself instead of JSON |
+| DELETE | `/members/:id/photo` | | `200`, message `Foto berhasil dihapus` |
+
+Rules:
+
+- `photo` is a data URL of a JPG, PNG or WEBP image of at most 500 KB, for example `data:image/jpeg;base64,/9j/4AAQ...`. A new upload replaces the old photo.
+- `photoUrl` is a path such as `/api/v1/members/<id>/photo?v=1797516744225`, the same one the member object returns. `v` changes on every upload, so the browser does not show an old photo from its cache.
+- The path has no host. Put the API host in front of it when the frontend runs on another host, as in local development.
+- `GET` works without a token, because an `<img>` tag cannot send one. `PUT` and `DELETE` need an admin token.
+- `400` `Foto harus berupa gambar JPG, PNG, atau WEBP` for another format, and `400` `Ukuran foto maksimal 500 KB` for a bigger photo. A body over 1 MB gets `413` `Ukuran body terlalu besar`.
+- `404` `Member tidak ditemukan` on PUT and DELETE for an unknown member, and `404` `Foto tidak ditemukan` on GET and DELETE when the member has no photo.
 
 ## Member's Own Data (built)
 
