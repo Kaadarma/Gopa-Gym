@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { api, isApiConfigured } from '../lib/api';
-import { Card, Stat } from './ui';
+import { Card, Select, Stat } from './ui';
 
 // Sesuai spesifikasi di members-analytics/README.md
 const WILAYAH_LIMIT = 12;
@@ -50,7 +50,6 @@ const buildView = (payload) => {
     kpi: payload.kpi_ringkasan ?? {},
     prediksi: payload.prediksi_bulan_berikutnya ?? {},
     tren,
-    trenMax: Math.max(1, ...tren.flatMap((t) => [t.baru, t.perpanjang])),
     wilayah,
     wilayahMax: Math.max(1, ...wilayah.map((w) => w.jumlah)),
     pola,
@@ -148,24 +147,32 @@ const Prediksi = memo(function Prediksi({ prediksi }) {
   );
 });
 
-const Tren = memo(function Tren({ tren, max }) {
+const Tren = memo(function Tren({ tren }) {
+  const [bulan, setBulan] = useState('');
+  const aktif = tren.find((t) => t.bulan === bulan) ?? tren.at(-1);
+  const options = useMemo(
+    () => [...tren].reverse().map((t) => ({ value: t.bulan, label: t.bulan })),
+    [tren],
+  );
+
   return (
     <Card>
-      <p className="micro">Tren bulanan: member baru vs perpanjang</p>
-      {tren.length ? (
-        <div className="mt-5 space-y-3">
-          {tren.map((t) => (
-            <div key={t.bulan}>
-              <p className="mb-1 flex justify-between text-xs text-muted">
-                <span>{t.bulan}</span>
-                <span>Perpanjang {percent(t.persen)}</span>
-              </p>
-              <ul>
-                <BarRow label="Baru" value={t.baru} max={max} />
-                <BarRow label="Perpanjang" value={t.perpanjang} max={max} />
-              </ul>
-            </div>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="micro">Tren bulanan: member baru vs perpanjang</p>
+        {aktif && (
+          <Select value={aktif.bulan} onChange={setBulan} options={options} className="w-40" />
+        )}
+      </div>
+      {aktif ? (
+        <div className="mt-5">
+          <p className="mb-1 flex justify-between text-xs text-muted">
+            <span>{aktif.bulan}</span>
+            <span>Perpanjang {percent(aktif.persen)}</span>
+          </p>
+          <ul>
+            <BarRow label="Baru" value={aktif.baru} max={Math.max(1, aktif.baru, aktif.perpanjang)} />
+            <BarRow label="Perpanjang" value={aktif.perpanjang} max={Math.max(1, aktif.baru, aktif.perpanjang)} />
+          </ul>
         </div>
       ) : (
         <p className="mt-4 text-sm text-muted">Belum ada data tren.</p>
@@ -256,7 +263,7 @@ export default function MemberAnalytics() {
       <Prediksi prediksi={view.prediksi} />
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Tren tren={view.tren} max={view.trenMax} />
+        <Tren tren={view.tren} />
         <Card>
           <p className="micro">Sebaran wilayah (top {WILAYAH_LIMIT} desa)</p>
           <BarList
