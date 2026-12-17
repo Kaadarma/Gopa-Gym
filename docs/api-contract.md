@@ -191,7 +191,7 @@ Response `data`:
 - `payment.method` is `cash`, `transfer` or `qris`. `payment.amount` is optional and defaults to the package price.
 - Every activation or renewal creates exactly one payment, saved together.
 - `201`, message `Membership berhasil diaktifkan` or `Membership berhasil diperpanjang`, `data.membership`.
-- `404` for an unknown member or package. `400` for invalid input, an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
+- `404` for an unknown member or package. `400` for invalid input, a deactivated member (`Member sudah dinonaktifkan`), an unknown staff member, or an inactive package (`Paket sudah tidak dijual`).
 
 ### Void a membership: `POST /memberships/:id/void`
 
@@ -217,7 +217,7 @@ Response `data`:
 
 `status` is `active`, `expired` or `none`. Voided periods are skipped. `membership` is the current period, or the last one when expired, or `null`. `daysLeft` counts to the last renewed period (`0` means today is the last day). Check-in uses the same rule on the server (`src/services/membership.js`).
 
-Both member endpoints return `404` for an unknown or deleted member.
+Both member endpoints return `404` for an unknown member. They still work for a deactivated member, since `GET /members` lists deactivated members too.
 
 ## Check-in (built)
 
