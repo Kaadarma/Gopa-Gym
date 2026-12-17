@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { isMemberActive } from '../lib/utils';
 import Chatbot from './Chatbot';
@@ -160,7 +160,14 @@ export function AdminLayout() {
         }`}
       >
         <div className="px-6 pt-6">
-          <Brand className="h-11" />
+          <Link
+            to="/"
+            aria-label="Kembali ke halaman landing"
+            title="Kembali ke halaman landing"
+            className="inline-flex transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime rounded"
+          >
+            <Brand className="h-11" />
+          </Link>
         </div>
 
         <nav onClick={() => setNavOpen(false)} className="mt-10 flex-1 overflow-y-auto px-4">
