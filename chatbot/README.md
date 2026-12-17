@@ -305,33 +305,6 @@ non-`200`.
 - Model intent dimuat sekali saat modul API diimpor/startup, bukan pada setiap request.
 - Dokumentasi interaktif tersedia di `http://localhost:8000/docs`.
 
-## Deploy (Railway)
-
-Deploy memakai **Nixpacks + `Procfile`**, bukan Dockerfile:
-
-```
-web: uvicorn chatbot_api:app --host 0.0.0.0 --port $PORT
-```
-
-Konfigurasi di dashboard Railway:
-
-| Setting | Nilai |
-|---|---|
-| Root Directory | `chatbot` |
-| Variables | `GEMINI_API_KEY`, `BACKUP_GEMINI_API_KEY` (opsional), `HF_TOKEN`, `CHATBOT_MODEL_NAME` (opsional), `GEMINI_MODEL_ID` (opsional), `CHATBOT_CORS_ORIGINS` (opsional) |
-| Healthcheck Path | `/health` |
-| Replicas | **1** (session in-memory; jangan autoscale) |
-
-Catatan build:
-
-- `requirements.txt` memakai `--extra-index-url https://download.pytorch.org/whl/cpu` +
-  `torch==2.6.0+cpu`. Railway tidak punya GPU; versi PyPI biasa menarik dependensi CUDA
-  (~2–3 GB). Torch CPU ±190 MB (terpasang ±711 MB).
-- Model (±497 MB) diunduh saat **startup**, bukan saat build. Cold start pertama lebih
-  lambat; naikkan healthcheck timeout bila perlu.
-- `google-genai` dipin ke `3.3.0`. Versi 3.9.x memakai `httpx2` dan melempar
-  `RuntimeError: Cannot send a request, as the client has been closed` saat dipanggil
-  dari endpoint sync FastAPI.
 
 ## Troubleshooting
 
