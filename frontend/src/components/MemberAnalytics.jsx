@@ -2,21 +2,19 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { api, isApiConfigured } from '../lib/api';
 import { Card, Stat } from './ui';
 
+// Sesuai spesifikasi di members-analytics/README.md
+const WILAYAH_LIMIT = 12;
 const PRIORITY_LIMIT = 20;
+
+const SEGMEN = {
+  'Loyalist (Peluang Tinggi)': 'bg-lime/[0.078] text-lime',
+  'Potensial (Perlu Pengingat)': 'bg-pending/[0.078] text-pending',
+  'Berisiko Churn (Butuh Promo)': 'bg-red-500/[0.078] text-red-400',
+};
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const count = (v) => num(v).toLocaleString('id-ID');
-const percent = (v) => {
-  const n = num(v);
-  return `${Math.round(n <= 1 ? n * 100 : n)}%`;
-};
-
-// Objek {nama: angka} atau array diseragamkan jadi array
-const toList = (v) => {
-  if (Array.isArray(v)) return v;
-  if (v && typeof v === 'object') return Object.entries(v).map(([label, value]) => ({ label, value }));
-  return [];
-};
+const percent = (v) => `${Math.round(num(v))}%`;
 
 const fmtUpdated = (iso) =>
   iso
@@ -32,26 +30,21 @@ const fmtUpdated = (iso) =>
 
 // Dihitung sekali per payload, bukan tiap render
 const buildView = (payload) => {
-  const tren = toList(payload.tren_bulanan).map((item) => ({
-    label: item.bulan ?? item.label ?? item.month ?? '-',
-    baru: num(item.member_baru ?? item.baru ?? item.new_members),
-    perpanjang: num(item.perpanjang ?? item.perpanjangan ?? item.renewals),
+  const tren = (payload.tren_bulanan ?? []).map((t) => ({
+    bulan: t.bulan ?? '-',
+    baru: num(t.member_baru),
+    perpanjang: num(t.member_perpanjang),
+    persen: t.tingkat_perpanjangan_persen,
   }));
-  const wilayah = toList(payload.demografi_wilayah).map((item) => ({
-    label: item.wilayah ?? item.nama ?? item.label ?? '-',
-    value: num(item.jumlah ?? item.count ?? item.value),
+  const wilayah = [...(payload.demografi_wilayah ?? [])]
+    .map((w) => ({ desa: w.desa ?? '-', jumlah: num(w.jumlah_member_unik ?? w.jumlah_transaksi) }))
+    .sort((a, b) => b.jumlah - a.jumlah)
+    .slice(0, WILAYAH_LIMIT);
+  const pola = (payload.pola_mingguan_bayar ?? []).map((p) => ({
+    periode: p.periode ?? '-',
+    jumlah: num(p.jumlah_transaksi),
   }));
-  const pola = toList(payload.pola_mingguan_bayar).map((item) => ({
-    label: item.hari ?? item.label ?? '-',
-    value: num(item.jumlah ?? item.count ?? item.value),
-  }));
-  const prioritas = toList(payload.prioritas_follow_up_member)
-    .slice(0, PRIORITY_LIMIT)
-    .map((item) => ({
-      nama: item.nama ?? item.name ?? '-',
-      peluang: item.peluang_perpanjang ?? item.peluang ?? 0,
-      segmen: item.segmen ?? item.label_segmen ?? '-',
-    }));
+  const prioritas = (payload.prioritas_follow_up_member ?? []).slice(0, PRIORITY_LIMIT);
 
   return {
     kpi: payload.kpi_ringkasan ?? {},
@@ -59,9 +52,9 @@ const buildView = (payload) => {
     tren,
     trenMax: Math.max(1, ...tren.flatMap((t) => [t.baru, t.perpanjang])),
     wilayah,
-    wilayahMax: Math.max(1, ...wilayah.map((w) => w.value)),
+    wilayahMax: Math.max(1, ...wilayah.map((w) => w.jumlah)),
     pola,
-    polaMax: Math.max(1, ...pola.map((p) => p.value)),
+    polaMax: Math.max(1, ...pola.map((p) => p.jumlah)),
     prioritas,
   };
 };
@@ -73,7 +66,19 @@ const Notice = ({ className = 'text-muted', children }) => (
   </Card>
 );
 
-const BarRow = memo(function BarRow({ label, value, max }) {
+const Skeleton = () => (
+  <div className="space-y-4 animate-pulse" aria-busy="true">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-24 rounded-[14px] border border-hairline bg-secondary" />
+      ))}
+    </div>
+    <div className="h-40 rounded-[14px] border border-hairline bg-secondary" />
+    <div className="h-64 rounded-[14px] border border-hairline bg-secondary" />
+  </div>
+);
+
+const BarRow = memo(function BarRow({ label, value, max, suffix = '' }) {
   const width = max ? Math.round((num(value) / max) * 100) : 0;
   return (
     <li className="grid grid-cols-[110px_1fr_auto] items-center gap-3 py-2 text-sm">
@@ -81,7 +86,10 @@ const BarRow = memo(function BarRow({ label, value, max }) {
       <div className="h-2 overflow-hidden rounded-full bg-dim/[0.06]">
         <div className="h-full rounded-full bg-lime" style={{ width: `${width}%` }} />
       </div>
-      <span className="text-right text-text">{count(value)}</span>
+      <span className="text-right text-text">
+        {count(value)}
+        {suffix}
+      </span>
     </li>
   );
 });
@@ -100,9 +108,9 @@ const BarList = memo(function BarList({ items, max, empty }) {
 const Kpis = memo(function Kpis({ kpi }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <Stat label="Member aktif" value={count(kpi.member_aktif)} />
+      <Stat label="Member aktif" value={count(kpi.member_aktif_saat_ini)} />
       <Stat label="Member kedaluwarsa" value={count(kpi.member_kedaluwarsa)} />
-      <Stat label="Total member" value={count(kpi.total_member)} />
+      <Stat label="Total member unik" value={count(kpi.total_member_unik)} />
       <Stat label="Rata-rata transaksi/bulan" value={count(kpi.rata_rata_transaksi_bulanan)} />
     </div>
   );
@@ -111,20 +119,30 @@ const Kpis = memo(function Kpis({ kpi }) {
 const Prediksi = memo(function Prediksi({ prediksi }) {
   return (
     <Card>
-      <p className="micro">Prediksi bulan depan</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="micro">Prediksi bulan depan</p>
+        {prediksi.target_bulan && <p className="text-xs text-muted">Target {prediksi.target_bulan}</p>}
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-4">
         <div>
           <p className="text-xs text-muted">Estimasi total member</p>
-          <p className="font-display text-3xl text-lime">{count(prediksi.estimasi_total_member ?? prediksi.total_member)}</p>
+          <p className="font-display text-3xl text-lime">{count(prediksi.prediksi_total_member)}</p>
+          <p className="text-xs text-muted">Tingkat perpanjang {percent(prediksi.prediksi_tingkat_perpanjangan_persen)}</p>
         </div>
         <div>
           <p className="text-xs text-muted">Perpanjang</p>
-          <p className="font-display text-3xl">{count(prediksi.perpanjang ?? prediksi.estimasi_perpanjang)}</p>
+          <p className="font-display text-3xl">{count(prediksi.estimasi_member_perpanjang)}</p>
         </div>
         <div>
           <p className="text-xs text-muted">Baru</p>
-          <p className="font-display text-3xl">{count(prediksi.baru ?? prediksi.estimasi_baru)}</p>
+          <p className="font-display text-3xl">{count(prediksi.estimasi_member_baru)}</p>
         </div>
+        {prediksi.evaluasi_model && (
+          <div title={`MAE ${prediksi.evaluasi_model.mae_forecast} · RMSE ${prediksi.evaluasi_model.rmse_forecast} · ROC-AUC ${prediksi.evaluasi_model.roc_auc_renewal}`}>
+            <p className="text-xs text-muted">Akurasi model</p>
+            <p className="text-sm text-text">ROC-AUC {num(prediksi.evaluasi_model.roc_auc_renewal).toFixed(3)}</p>
+          </div>
+        )}
       </div>
     </Card>
   );
@@ -137,8 +155,11 @@ const Tren = memo(function Tren({ tren, max }) {
       {tren.length ? (
         <div className="mt-5 space-y-3">
           {tren.map((t) => (
-            <div key={t.label}>
-              <p className="mb-1 text-xs text-muted">{t.label}</p>
+            <div key={t.bulan}>
+              <p className="mb-1 flex justify-between text-xs text-muted">
+                <span>{t.bulan}</span>
+                <span>Perpanjang {percent(t.persen)}</span>
+              </p>
               <ul>
                 <BarRow label="Baru" value={t.baru} max={max} />
                 <BarRow label="Perpanjang" value={t.perpanjang} max={max} />
@@ -163,6 +184,9 @@ const Prioritas = memo(function Prioritas({ prioritas }) {
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
                 <th className="py-2 pr-4 font-semibold">Nama</th>
+                <th className="py-2 pr-4 font-semibold">Desa</th>
+                <th className="py-2 pr-4 font-semibold">Riwayat bayar</th>
+                <th className="py-2 pr-4 font-semibold">Terakhir bayar</th>
                 <th className="py-2 pr-4 font-semibold">Peluang perpanjang</th>
                 <th className="py-2 font-semibold">Segmen</th>
               </tr>
@@ -171,8 +195,15 @@ const Prioritas = memo(function Prioritas({ prioritas }) {
               {prioritas.map((p, i) => (
                 <tr key={`${p.nama}-${i}`}>
                   <td className="py-3 pr-4">{p.nama}</td>
-                  <td className="py-3 pr-4 text-lime">{percent(p.peluang)}</td>
-                  <td className="py-3">{p.segmen}</td>
+                  <td className="py-3 pr-4 text-muted">{p.alamat ?? '-'}</td>
+                  <td className="py-3 pr-4">{count(p.total_perpanjang)}x</td>
+                  <td className="py-3 pr-4 text-muted">{p.terakhir_bayar ?? '-'}</td>
+                  <td className="py-3 pr-4 text-lime">{percent(p.probabilitas_perpanjang_persen)}</td>
+                  <td className="py-3">
+                    <span className={`rounded-full px-2.5 py-1 text-xs ${SEGMEN[p.segmen] ?? 'bg-dim/[0.04] text-faint'}`}>
+                      {p.segmen ?? '-'}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -204,18 +235,21 @@ export default function MemberAnalytics() {
 
   const payload = useMemo(() => state.result?.payload ?? {}, [state.result]);
   const view = useMemo(() => buildView(payload), [payload]);
-  const updated = useMemo(() => fmtUpdated(state.result?.updatedAt), [state.result]);
+  const updated = useMemo(
+    () => fmtUpdated(state.result?.updatedAt ?? payload.metadata?.generated_at),
+    [state.result, payload],
+  );
 
   if (!configured) return <Notice>Butuh koneksi backend (VITE_API_URL) untuk menampilkan data analisis.</Notice>;
-  if (state.loading) return <Notice>Memuat data analisis...</Notice>;
+  if (state.loading) return <Skeleton />;
   if (state.error) return <Notice className="text-red-400">{state.error}</Notice>;
-  if (!Object.keys(payload).length) return <Notice>Belum ada data analisis dari tim Data Science.</Notice>;
+  if (!Object.keys(payload).length) return <Notice>Data analitik belum tersedia, menunggu transaksi pertama.</Notice>;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="micro">Member Analytics</p>
-        {updated && <p className="text-xs text-muted">Diperbarui {updated} WITA</p>}
+        {updated && <p className="text-xs text-muted">Terakhir diperbarui {updated} WITA</p>}
       </div>
 
       <Kpis kpi={view.kpi} />
@@ -224,14 +258,22 @@ export default function MemberAnalytics() {
       <div className="grid gap-4 xl:grid-cols-2">
         <Tren tren={view.tren} max={view.trenMax} />
         <Card>
-          <p className="micro">Sebaran wilayah</p>
-          <BarList items={view.wilayah} max={view.wilayahMax} empty="Belum ada data wilayah." />
+          <p className="micro">Sebaran wilayah (top {WILAYAH_LIMIT} desa)</p>
+          <BarList
+            items={view.wilayah.map((w) => ({ label: w.desa, value: w.jumlah }))}
+            max={view.wilayahMax}
+            empty="Belum ada data wilayah."
+          />
         </Card>
       </div>
 
       <Card>
-        <p className="micro">Pola bayar mingguan</p>
-        <BarList items={view.pola} max={view.polaMax} empty="Belum ada data pola bayar." />
+        <p className="micro">Pola mingguan pembayaran</p>
+        <BarList
+          items={view.pola.map((p) => ({ label: p.periode, value: p.jumlah }))}
+          max={view.polaMax}
+          empty="Belum ada data pola bayar."
+        />
       </Card>
 
       <Prioritas prioritas={view.prioritas} />
