@@ -15,6 +15,8 @@ router.use('/chat', require('./chat.routes'))
 router.use('/packages', require('./packages.routes'))
 // Satu-satunya endpoint buat member, jadi dipasang sebelum requireAdmin
 router.use('/me', requireMember, require('./me.routes'))
+// Foto ditampilin lewat <img> yang gak bisa ngirim token, jadi cek adminnya dipasang di dalam photos.routes.js
+router.use(require('./photos.routes'))
 
 // Dipasang setelah login biar token lama yang udah kedaluwarsa gak ngeblok login ulang
 router.use(requireAdmin)
