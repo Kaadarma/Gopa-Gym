@@ -6,6 +6,20 @@ import { Button, Card, Field, SaveButton, Select, TD, TH, inputCls, useSaveState
 
 const EMPTY = { amount: '', method: 'cash', date: today(), note: '' };
 
+// Sesuai daftar harga gym, dipilih bukan diketik biar keterangannya seragam
+const INCOME_CATEGORIES = [
+  'Whey Protein (1 gelas)',
+  'Whey Protein + Pisang',
+  'Pisang',
+  'Creatine',
+  'BCAA',
+  'Flimty',
+  'Amino',
+  'Oxy Burn',
+  'Air Mineral 600 ml',
+  'Air Mineral 1.500 ml',
+];
+
 export default function Transactions() {
   const { data, addTransaction } = useStore();
   const [form, setForm] = useState(EMPTY);
@@ -16,10 +30,11 @@ export default function Transactions() {
 
   const validate = () => {
     const e = {};
-    if (!form.note.trim()) e.note = 'Keterangan wajib diisi.';
+    if (!form.note.trim()) e.note = 'Keterangan wajib dipilih.';
     if (form.amount === '') e.amount = 'Nominal wajib diisi.';
     else if (!Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0)
       e.amount = 'Nominal harus lebih dari 0.';
+    else if (Number(form.amount) % 1000 !== 0) e.amount = 'Nominal harus kelipatan Rp1.000.';
     if (!form.date) e.date = 'Tanggal wajib diisi.';
     return e;
   };
@@ -62,11 +77,13 @@ export default function Transactions() {
           <p className="micro">Pemasukan lain</p>
           <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
             <Field label="Keterangan" error={errors.note}>
-              <input
-                className={inputCls}
-                placeholder="Contoh: minuman, pass harian"
+              <Select
                 value={form.note}
-                onChange={(e) => setForm({ ...form, note: e.target.value })}
+                onChange={(v) => setForm({ ...form, note: v })}
+                options={[
+                  { value: '', label: 'Pilih keterangan' },
+                  ...INCOME_CATEGORIES.map((c) => ({ value: c, label: c })),
+                ]}
               />
             </Field>
             <Field label="Nominal (Rp)" error={errors.amount}>
