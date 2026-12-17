@@ -31,8 +31,8 @@ Model intent), bukan dari Hugging Face.
 
 ## Konfigurasi
 
-File `.env` di folder ini (tidak ikut commit) untuk pemakaian lokal; di Railway isi
-sebagai service **variables**.
+File `.env` di folder ini (tidak ikut commit) untuk pemakaian lokal; di server (VPS)
+set sebagai environment variable layanan.
 
 | Variabel               | Wajib | Dipakai di | Keterangan |
 |------------------------|-------|------------|------------|
@@ -313,7 +313,7 @@ non-`200`.
 | `OSError: Repo id must be in the form 'repo_name' or 'namespace/repo_name': 'models/...'` | `CHATBOT_MODEL_NAME` diisi path lokal yang tidak ada di container | hapus variabelnya (default repo HF) atau isi `kabomba/gopa-gym-indobert-intent` |
 | `401`/`OSError` saat unduh model | repo HF private, `HF_TOKEN` kosong/invalid | set `HF_TOKEN` sebagai service variable |
 | `RuntimeError: ... client has been closed` | `google-genai` versi baru | pastikan `google-genai==3.3.0` |
-| `405 Method Not Allowed` | request `GET` ke `/chat`, atau URL `http://` (Railway 301) | pakai `POST` dan `https://` |
+| `405 Method Not Allowed` | request `GET` ke `/chat`, atau URL `http://` saat reverse proxy me-redirect ke `https` (301) | pakai `POST` dan `https://` |
 | `POST /chat` merespons `503` | Kedua API key Gemini kosong, tidak valid, kehabisan kuota, atau layanan gagal | periksa `GEMINI_API_KEY` dan `BACKUP_GEMINI_API_KEY` di environment service; lihat log berdasarkan tipe error, lalu coba lagi |
 | Slot filling tiap turn balik ke pertanyaan pertama | `session_id` tidak dikirim / berubah, atau proses restart | kirim `session_id` yang sama dari response sebelumnya |
 
@@ -383,7 +383,7 @@ atau perlu bukti/validasi tambahan.
 ```
 chatbot_api.py                      # HTTP API (FastAPI), self-contained
 chatbot.py                          # CLI + router, model dari models/
-Procfile                            # start command Railway (Nixpacks)
+Procfile                            # Start command uvicorn untuk API
 intent.ipynb                        # Training IndoBERT + baseline TF-IDF
 rekomendasi_model.ipynb             # Training model rekomendasi (eksperimen; service pakai Gemini)
 gopa_gym_knowledge_base.md          # Knowledge base 14 intent
