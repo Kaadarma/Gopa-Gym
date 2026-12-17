@@ -30,6 +30,7 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
    | `DIRECT_URL` | Supabase direct connection (port 5432), used by migrations | required |
    | `SEED_ADMIN_PASSWORD` | Password for the dummy admin account (`admin@example.com`) created by the seed | required for seeding |
    | `JWT_SECRET` | Secret key that signs login tokens. Use a long random text | required |
+   | `CHATBOT_URL` | Address of the chatbot API in `../chatbot`, which `POST /chat` passes messages on to | required for the chatbot |
 
    Both database URLs are in the Supabase dashboard under **Connect → ORMs → Prisma**. To make a `JWT_SECRET`, run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
@@ -66,7 +67,7 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.d
 
 The seed adds an admin account (`admin@example.com`), the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). It never contains real member data. Prices an admin has already changed are kept. Never run it against the shared database, which now holds the gym's real members. It would add a second admin account, `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD`, and the five sample members.
 
-The `chat_logs` table from the ERD is not created yet. It will be added once the chatbot API contract is agreed.
+`chat_logs` keeps every question the chatbot answered through `POST /chat`, with the intent and confidence from the chatbot's model.
 
 ### Changing the schema
 
@@ -181,8 +182,9 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/reports/daily` | Recap of one day: daily visitors, new members and renewals, goods sold, and money per payment method and per admin. Voided rows and old data from the paper log are not counted. `?date=YYYY-MM-DD`, default today |
 | GET | `/api/v1/reports/monthly` | Recap of one month in the same shape as the daily recap, plus one row per day up to today. `?month=YYYY-MM`, default this month |
 | GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
+| POST | `/api/v1/chat` | Ask the chatbot: `message`, optional `session_id`. The question and the answer are saved in `chat_logs` |
 
-Every endpoint except health, login and the package list (`GET /packages`, shown on the landing page) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me`, which is only for member accounts.
+Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me`, which is only for member accounts.
 
 ## Testing with Postman
 
@@ -192,7 +194,7 @@ Before logging in, fill in the `adminPassword` variable with the admin password,
 
 Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them.
 
-The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a membership and a check-in, and a product `Tes Produk` with one sale. The requests delete the check-in, cancel the membership and the sale, and deactivate the member, the package and the product, but these rows still stay in the database, and the test member takes up a member code. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the member, the package and the product.
+The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a membership and a check-in, a product `Tes Produk` with one sale, and one chatbot question in `chat_logs`. The chatbot request needs the chatbot API running at `CHATBOT_URL`. The requests delete the check-in, cancel the membership and the sale, and deactivate the member, the package and the product, but these rows still stay in the database, and the test member takes up a member code. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the member, the package and the product.
 
 ## Linting
 

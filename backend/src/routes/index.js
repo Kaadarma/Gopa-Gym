@@ -9,6 +9,8 @@ router.get('/health', (req, res) => {
 })
 
 router.use('/auth', require('./auth.routes'))
+// Chatbot dipakai pengunjung landing page juga, jadi gak perlu login
+router.use('/chat', require('./chat.routes'))
 // Daftar paket dipakai landing page, jadi cek adminnya dipasang di dalam packages.routes.js
 router.use('/packages', require('./packages.routes'))
 // Satu-satunya endpoint buat member, jadi dipasang sebelum requireAdmin
@@ -23,5 +25,6 @@ router.use('/products', require('./products.routes'))
 router.use('/sales', require('./sales.routes'))
 router.use('/transactions', require('./transactions.routes'))
 router.use('/reports', require('./reports.routes'))
+router.use('/analytics', require('./analytics.routes'))
 
 module.exports = router

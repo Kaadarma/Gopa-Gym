@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login and the package list. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
 
 ### Response shapes
 
@@ -24,7 +24,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 { "status": "error", "message": "Terjadi kesalahan pada server" }
 ```
  
-`message` is Indonesian and safe to show to staff as is. Status codes: `200` ok, `201` created, `400` invalid input, `401` not logged in, `403` no access, `404` not found, `500` server error.
+`message` is Indonesian and safe to show to staff as is. Status codes: `200` ok, `201` created, `400` invalid input, `401` not logged in, `403` no access, `404` not found, `500` server error, `503` the chatbot cannot be reached.
 
 ### Membership dates
 
@@ -55,7 +55,7 @@ Response `data`:
 
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
 - The server takes the recorder from the token, so no body has a `staffId`.
-- On every endpoint except health, login and the package list, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
+- On every endpoint except health, login, the package list and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
 - A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
 - `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
 - Letter case and spaces around `email` are ignored.
@@ -499,6 +499,25 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 - `400` `Tahun harus berformat YYYY` for a bad `year`.
 - The frontend builds the CSV download from `months` with its existing `downloadCsv`.
 
+## Chatbot (built)
+
+`POST /chat`, without a token, because visitors of the landing page use the chatbot too. The backend passes the message on to the chatbot API (`chatbot/chatbot_api.py`), saves the question and the answer in `chat_logs`, and returns the chatbot's answer.
+
+```json
+{ "message": "Gopa Gym buka jam berapa?", "session_id": "3f2b9c..." }
+```
+
+Response, exactly as the chatbot API sends it, without `status` and `data`, so the frontend only needs `VITE_CHATBOT_URL` pointed at `/api/v1`:
+
+```json
+{ "session_id": "3f2b9c...", "intent": "info_lokasi_jam_buka", "confidence": 0.97, "jawaban": "..." }
+```
+
+- `message` is required, up to 500 characters, otherwise `400`.
+- Leave `session_id` out on the first message, then send the one from the last answer, so the chatbot keeps the conversation going. A session ends after 30 minutes without messages.
+- The field names come from the chatbot API, so they are snake_case, unlike the rest of this contract.
+- `503` `Chatbot sedang tidak dapat dihubungi` when the chatbot API is down or answers with an error, for example when Gemini is unavailable. Nothing is saved, and the frontend answers from its own keyword list.
+
 ## Cashier and Recap (planned)
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
@@ -519,7 +538,7 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 | Area | Owner | Proposal |
 |---|---|---|
 | Payments | Putu Eka | The transaction list is `GET /transactions` (see Cashier and Shift Recap). Payments are created through `POST /memberships` |
-| Chatbot | Juana | Contract follows from the chatbot API |
+| Chatbot | Juana | **Built** as [`POST /chat`](#chatbot-built), which passes messages on to the chatbot API |
 | Analytics | Dwira, Jason | Contract follows from the Data Science API |
 
 ## Decisions Needed

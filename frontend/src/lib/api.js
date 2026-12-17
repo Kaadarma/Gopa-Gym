@@ -133,4 +133,9 @@ export const api = {
     listByDate: async (date) => (await request('/checkins', { query: { date } })).checkins,
     remove: (id) => request(`/checkins/${id}`, { method: 'DELETE' }),
   },
+
+  analytics: {
+    // Payload dari tim DS, { payload, updatedAt }
+    dashboard: ({ signal } = {}) => request('/analytics/dashboard', { signal }),
+  },
 };
