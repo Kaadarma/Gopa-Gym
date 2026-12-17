@@ -430,6 +430,33 @@
       ]
     },
     {
+      "name": "Chatbot",
+      "item": [
+        {
+          "name": "Tanya chatbot tanpa login (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Ada jawaban', () => pm.expect(pm.response.json().jawaban).to.be.a('string').and.not.empty)"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Gopa Gym buka jam berapa?\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/chat", "host": ["{{apiHost}}"], "path": ["api", "v1", "chat"] }
+          }
+        },
+        {
+          "name": "Tanya chatbot pesan kosong (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Pesan tidak boleh kosong'))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/chat", "host": ["{{apiHost}}"], "path": ["api", "v1", "chat"] }
+          }
+        }
+      ]
+    },
+    {
       "name": "Bersihkan data tes",
       "item": [
         {
