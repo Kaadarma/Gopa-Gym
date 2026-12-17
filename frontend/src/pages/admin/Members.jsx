@@ -425,7 +425,7 @@ export default function Members() {
                       <span>{m.fullName}</span>
                     </div>
                   </td>
-                  <td className={`${TD} text-muted`}>{m.memberCode}</td>
+                  <td className={`${TD} whitespace-nowrap text-muted`}>{m.memberCode}</td>
                   <td className={TD}>{m.phone}</td>
                   <td className={TD}>{pkg?.name ?? '-'}</td>
                   <td className={TD}>
