@@ -488,6 +488,14 @@
           }
         },
         {
+          "name": "Riwayat membership member nonaktif",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/memberships", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "memberships"] }
+          }
+        },
+        {
           "name": "Nonaktifkan paket tes",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
           "request": {
