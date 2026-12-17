@@ -137,6 +137,10 @@ export const api = {
   products: {
     list: async ({ activeOnly = false, signal } = {}) =>
       (await request('/products', { query: activeOnly ? { active: 'true' } : undefined, signal })).products,
+    create: async (body) => (await request('/products', { method: 'POST', body })).product,
+    update: async (id, body) => (await request(`/products/${id}`, { method: 'PUT', body })).product,
+    // Backend cuma nonaktifin, biar riwayat penjualan tetap nyambung ke produknya
+    deactivate: (id) => request(`/products/${id}`, { method: 'DELETE' }),
   },
 
   sales: {
