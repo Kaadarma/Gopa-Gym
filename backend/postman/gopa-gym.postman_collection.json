@@ -317,6 +317,16 @@
           }
         },
         {
+          "name": "Tambah produk harga bukan kelipatan (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Harga harus kelipatan 1000'))"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Produk\",\n  \"kind\": \"goods\",\n  \"unit\": \"botol\",\n  \"price\": 5500\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/products", "host": ["{{apiHost}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
           "name": "Detail produk",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
           "request": {
