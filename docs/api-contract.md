@@ -501,7 +501,7 @@ One sale is one cashier transaction: daily visitors, water or supplements, one o
 
 ## Chatbot (built)
 
-`POST /chat`, without a token, because visitors of the landing page use the chatbot too. The backend passes the message on to the chatbot API (`chatbot/chatbot_api.py`), saves the question and the answer in `chat_logs`, and returns the chatbot's answer.
+`POST /chat`, without a token, because visitors of the landing page use the chatbot too. The backend passes the message on to the chatbot API (`chatbot/chatbot_api.py`, `127.0.0.1:8000` locally or `/chatbot/` behind Nginx), saves the question and the answer in `chat_logs`, and returns the chatbot's answer.
 
 ```json
 { "message": "Gopa Gym buka jam berapa?", "session_id": "3f2b9c..." }
@@ -514,9 +514,14 @@ Response, exactly as the chatbot API sends it, without `status` and `data`, so t
 ```
 
 - `message` is required, up to 500 characters, otherwise `400`.
-- Leave `session_id` out on the first message, then send the one from the last answer, so the chatbot keeps the conversation going. A session ends after 30 minutes without messages.
+- `session_id` is optional (up to 64 characters). Leave it out on the first message; the chatbot returns a new 32-char hex `session_id`, which the client sends back on later turns. Sessions live in memory on a single worker with a 30-minute idle TTL; an unknown or expired `session_id` starts a fresh session.
+- `confidence` is `0.0` to `1.0` from IndoBERT (`1.0` during `minta_rekomendasi` slot-filling or when a medical guardrail matches). Below `0.5`, the chatbot asks for clarification instead of guessing.
+- `intent` is one of 14 labels: `sapaan`, `info_harga_paket`, `info_lokasi_jam_buka`, `info_fasilitas`, `info_suplemen`, `info_member_wanita`, `jam_ramai`, `daftar_member`, `perpanjang_member`, `cek_membership`, `minta_rekomendasi`, `tanya_diet_kesehatan`, `keluhan`, `di_luar_topik`.
+- `minta_rekomendasi` starts a 6-slot recommendation flow in the session (height, weight, age, sessions/week, goal, injury state; reply `batal`/`cancel`/`keluar` to abort), ending when Gemini builds the program plan.
+- `di_luar_topik` returns a polite refusal template; medical/injury questions hit a safety template (`tanya_diet_kesehatan`) instead of calling Gemini.
 - The field names come from the chatbot API, so they are snake_case, unlike the rest of this contract.
 - `503` `Chatbot sedang tidak dapat dihubungi` when the chatbot API is down or answers with an error, for example when Gemini is unavailable. Nothing is saved, and the frontend answers from its own keyword list.
+- Direct service endpoints (documented in [`chatbot/README.md`](../chatbot/README.md)): `GET /chatbot/health` → `{"status":"ok"}` and `POST /chatbot/chat` (Swagger UI at `/docs` locally).
 
 ## Cashier and Recap (planned)
 
