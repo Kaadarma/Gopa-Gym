@@ -42,10 +42,16 @@ const buildView = (payload) => {
     .map((w) => ({ desa: w.desa ?? '-', jumlah: num(w.jumlah_member_unik ?? w.jumlah_transaksi) }))
     .sort((a, b) => b.jumlah - a.jumlah)
     .slice(0, WILAYAH_LIMIT);
-  const pola = (payload.pola_mingguan_bayar ?? []).map((p) => ({
-    periode: p.periode ?? '-',
-    jumlah: num(p.jumlah_transaksi),
-  }));
+  const pola = (payload.pola_mingguan_bayar ?? []).map((p) => {
+    const periode = String(p.periode ?? '-');
+    const m = periode.match(/^(.*?)\s*\((.*)\)$/);
+    return {
+      periode,
+      nama: m ? m[1] : periode,
+      rentang: m ? m[2] : '',
+      jumlah: num(p.jumlah_transaksi),
+    };
+  });
   const prioritas = (payload.prioritas_follow_up_member ?? []).slice(0, PRIORITY_LIMIT);
 
   return {
@@ -55,7 +61,6 @@ const buildView = (payload) => {
     wilayah,
     wilayahMax: Math.max(1, ...wilayah.map((w) => w.jumlah)),
     pola,
-    polaMax: Math.max(1, ...pola.map((p) => p.jumlah)),
     prioritas,
   };
 };
@@ -103,6 +108,43 @@ const BarList = memo(function BarList({ items, max, empty }) {
         <BarRow key={item.label} label={item.label} value={item.value} max={max} />
       ))}
     </ul>
+  );
+});
+
+const Pola = memo(function Pola({ items }) {
+  if (!items.length) return <p className="mt-4 text-sm text-muted">Belum ada data pola bayar.</p>;
+
+  const total = items.reduce((s, p) => s + p.jumlah, 0);
+  const top = items.reduce((a, b) => (b.jumlah > a.jumlah ? b : a));
+  const max = Math.max(1, top.jumlah);
+
+  return (
+    <>
+      <p className="mt-3 text-sm text-muted">
+        Paling ramai: <span className="text-lime">{top.nama}</span> ({count(top.jumlah)} transaksi)
+      </p>
+      <ul className="mt-4 divide-y divide-border">
+        {items.map((p) => {
+          const share = total ? Math.round((p.jumlah / total) * 100) : 0;
+          return (
+            <li key={p.periode} className="py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <p className="text-sm text-text">{p.nama}</p>
+                  {p.rentang && <p className="text-xs text-muted">{p.rentang}</p>}
+                </div>
+                <p className="text-right text-sm text-text">
+                  {count(p.jumlah)} <span className="text-xs text-muted">({share}%)</span>
+                </p>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-dim/[0.06]">
+                <div className="h-full rounded-full bg-lime" style={{ width: `${Math.round((p.jumlah / max) * 100)}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 });
 
@@ -288,11 +330,7 @@ export default function MemberAnalytics() {
 
       <Card>
         <p className="micro">Pola mingguan pembayaran</p>
-        <BarList
-          items={view.pola.map((p) => ({ label: p.periode, value: p.jumlah }))}
-          max={view.polaMax}
-          empty="Belum ada data pola bayar."
-        />
+        <Pola items={view.pola} />
       </Card>
 
       <Prioritas prioritas={view.prioritas} />
