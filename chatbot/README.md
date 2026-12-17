@@ -367,9 +367,10 @@ atau perlu bukti/validasi tambahan.
   base/Gemini, guardrail, atau alur rekomendasi.
 - [x] Menggunakan prompt terstruktur yang membatasi jawaban Gemini pada konteks
   knowledge base.
-- [~] Intent `di_luar_topik` dan respons penolakan sudah ada. Notebook menguji tiga
-  contoh pertanyaan out-of-context, tetapi belum mencapai minimal 10 pertanyaan
-  out-of-context beserta hasilnya.
+- [x] Intent `di_luar_topik` dan respons penolakan sudah ada. Penolakan diuji dengan 12
+  pertanyaan di luar konteks: 12/12 diklasifikasi `di_luar_topik` (confidence ≥ 0,999)
+  dan ditolak dengan sopan (lihat [Uji penolakan](#uji-penolakan-pertanyaan-di-luar-konteks);
+  transkrip mentah di `uji-luar-konteks.json`, dapat diulang dengan `uji_luar_konteks.py`).
 - [~] Endpoint, request, response, dan perilaku input terdokumentasi; bukti bahwa
   kontrak API disepakati dengan tim Full-stack sebelum pengembangan tidak tersedia.
 - [~] Input kosong/panjang ditangani. Kegagalan Gemini mencoba API key cadangan lalu
@@ -377,6 +378,48 @@ atau perlu bukti/validasi tambahan.
   timeout khusus atau bukti pengujian skenario kuota/kegagalan live.
 - [ ] Mengintegrasikan chatbot ke Telegram atau WhatsApp.
 - [x] Menyediakan dokumentasi OpenAPI/Swagger FastAPI di `/docs`.
+
+## Uji penolakan pertanyaan di luar konteks
+
+Pengujian: 12 pertanyaan yang sama sekali di luar layanan Gopa Gym (Mobile Legends,
+crypto, masakan, cuaca, fisika, pajak, otomotif, film, emas, pertanian, sepak bola,
+pemrograman) dikirim ke `POST /chat` service lokal pada 2026-12-17. Model:
+`kabomba/gopa-gym-indobert-intent` (HF), `CONFIDENCE_THRESHOLD` 0,5.
+
+Hasil: **12/12** terdeteksi `di_luar_topik` (confidence 0,999) dan mendapat respons
+templat penolakan yang sopan:
+
+> *"Maaf, saya adalah asisten virtual khusus untuk Gopa Gym, jadi saya belum bisa
+> membantu pertanyaan di luar topik kebugaran dan keanggotaan gym."*
+
+| # | Pertanyaan | Intent | Confidence | Respons |
+|---|---|---|---|---|
+| 1 | "Hero tersakit buat Fanny di Mobile Legends sekarang apa?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 2 | "Berapa harga Bitcoin hari ini?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 3 | "Resep nasi goreng spesial yang enak gimana?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 4 | "Cuaca di Jakarta besok hujan atau enggak?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 5 | "Cara bikin aplikasi Android dari nol gimana?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 6 | "Siapa pemenang Piala Dunia 2022?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 7 | "Tolong jelaskan teori relativitas Einstein." | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 8 | "Cara lapor SPT pajak tahunan online gimana?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 9 | "Mobil listrik termurah di Indonesia apa?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 10 | "Rekomendasi film horor Indonesia yang seru dong." | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 11 | "Harga emas Antam hari ini berapa per gram?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+| 12 | "Bagaimana cara menanam cabai rawit di pot?" | `di_luar_topik` | 0,999 | Ditolak sopan |
+
+Transkrip mentah (request + respons penuh): [`uji-luar-konteks.json`](./uji-luar-konteks.json).
+
+Mengulang uji (conda env `ml-dl`):
+
+```bash
+uvicorn chatbot_api:app --host 127.0.0.1 --port 8000   # folder chatbot, .env terisi
+python uji_luar_konteks.py
+```
+
+Catatan: penolakan ini bukan filter aturan — penandaan `di_luar_topik`
+datang dari classifier intent. Confidence tinggi pada 12 contoh ini tidak menjamin
+pertanyaan *off-topic* yang sangat mirip topik gym (mis. "gym di luar kota mana yang
+bagus?") pasti ditolak; ruang lingkup model didefinisikan oleh data training.
 
 ## Struktur folder
 
@@ -388,6 +431,8 @@ intent.ipynb                        # Training IndoBERT + baseline TF-IDF
 rekomendasi_model.ipynb             # Training model rekomendasi (eksperimen; service pakai Gemini)
 gopa_gym_knowledge_base.md          # Knowledge base 14 intent
 requirements.txt                    # torch CPU, fastapi, uvicorn, google-genai 3.3.0
+uji_luar_konteks.py                 # Skrip uji penolakan pertanyaan di luar konteks
+uji-luar-konteks.json               # Transkrip mentah hasil uji (bukti)
 data/intent/                        # Dataset intent lokal (7 xlsx + 1 csv)
 data/Preprocess/                    # Hasil antara notebook (EDA + clean)
 data/rekomendasi/                   # Dataset rekomendasi (notebook)
