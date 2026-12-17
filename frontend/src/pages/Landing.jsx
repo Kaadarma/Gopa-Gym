@@ -103,7 +103,7 @@ const BRANCHES = [
     name: 'Gopa Gym Antiga',
     address: 'FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis, Karangasem Regency, Bali 80871',
     query: 'Gopa Gym Antiga, FFGV+7RJ, Jalan Raya Tengading Amlapura, Antiga Kelod, Manggis, Karangasem Regency, Bali 80871',
-    mapsUrl: 'https://maps.app.goo.gl/Z7FcfgAd43XzgDEq6',
+    mapsUrl: 'https://maps.app.goo.gl/vkt3VEYdm64adho98',
   },
 ];
 
