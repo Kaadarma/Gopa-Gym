@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../lib/store';
 import { addDays, downloadCsv, fmtDate, fmtRp, isMemberActive, PAYMENT_METHOD_LABEL, today } from '../../lib/utils';
 import { IconFilter } from '../../components/icons';
-import MemberAnalytics from '../../components/MemberAnalytics';
+
+const MemberAnalytics = lazy(() => import('../../components/MemberAnalytics'));
 import { Button, Card, Stat } from '../../components/ui';
 
 const PERIODS = [
@@ -151,7 +152,9 @@ export default function Analytics() {
       </div>
 
       <div className="mt-8">
-        <MemberAnalytics />
+        <Suspense fallback={null}>
+          <MemberAnalytics />
+        </Suspense>
       </div>
     </>
   );
