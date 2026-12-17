@@ -30,12 +30,14 @@ const fmtUpdated = (iso) =>
 
 // Dihitung sekali per payload, bukan tiap render
 const buildView = (payload) => {
-  const tren = (payload.tren_bulanan ?? []).map((t) => ({
-    bulan: t.bulan ?? '-',
-    baru: num(t.member_baru),
-    perpanjang: num(t.member_perpanjang),
-    persen: t.tingkat_perpanjangan_persen,
-  }));
+  const tren = (payload.tren_bulanan ?? [])
+    .map((t) => ({
+      bulan: String(t.bulan ?? '-'),
+      baru: num(t.member_baru),
+      perpanjang: num(t.member_perpanjang),
+      persen: t.tingkat_perpanjangan_persen,
+    }))
+    .sort((a, b) => a.bulan.localeCompare(b.bulan));
   const wilayah = [...(payload.demografi_wilayah ?? [])]
     .map((w) => ({ desa: w.desa ?? '-', jumlah: num(w.jumlah_member_unik ?? w.jumlah_transaksi) }))
     .sort((a, b) => b.jumlah - a.jumlah)
@@ -148,19 +150,29 @@ const Prediksi = memo(function Prediksi({ prediksi }) {
 });
 
 const Tren = memo(function Tren({ tren }) {
+  const [tahun, setTahun] = useState('');
   const [bulan, setBulan] = useState('');
-  const aktif = tren.find((t) => t.bulan === bulan) ?? tren.at(-1);
-  const options = useMemo(
-    () => [...tren].reverse().map((t) => ({ value: t.bulan, label: t.bulan })),
-    [tren],
+
+  const years = useMemo(() => [...new Set(tren.map((t) => t.bulan.slice(0, 4)))].reverse(), [tren]);
+  const tahunAktif = years.includes(tahun) ? tahun : years[0];
+  const bulanList = useMemo(
+    () => tren.filter((t) => t.bulan.startsWith(tahunAktif)).reverse(),
+    [tren, tahunAktif],
   );
+  const aktif = bulanList.find((t) => t.bulan === bulan) ?? bulanList[0];
+
+  const yearOptions = useMemo(() => years.map((y) => ({ value: y, label: y })), [years]);
+  const monthOptions = useMemo(() => bulanList.map((t) => ({ value: t.bulan, label: t.bulan })), [bulanList]);
 
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="micro">Tren bulanan: member baru vs perpanjang</p>
         {aktif && (
-          <Select value={aktif.bulan} onChange={setBulan} options={options} className="w-40" />
+          <div className="flex gap-2">
+            <Select value={tahunAktif} onChange={(v) => { setTahun(v); setBulan(''); }} options={yearOptions} className="w-24" />
+            <Select value={aktif.bulan} onChange={setBulan} options={monthOptions} className="w-36" />
+          </div>
         )}
       </div>
       {aktif ? (
