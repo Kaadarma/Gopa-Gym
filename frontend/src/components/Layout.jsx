@@ -5,6 +5,7 @@ import { isMemberActive } from '../lib/utils';
 import Chatbot from './Chatbot';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
+import { Button } from './ui';
 import {
   IconAnalytics,
   IconAttendance,
@@ -304,37 +305,15 @@ export function AdminLayout() {
   );
 }
 
-function MemberTab({ item }) {
-  const Icon = item.icon;
-  return (
-    <NavLink
-      to={item.to}
-      end={item.end}
-      className={({ isActive }) =>
-        `relative flex h-full items-center gap-2 px-4 font-condensed text-[16px] font-bold uppercase tracking-[0.08em] transition sm:px-5 ${
-          isActive
-            ? 'text-lime after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-lime'
-            : 'text-muted hover:text-text'
-        }`
-      }
-    >
-      <Icon />
-      {item.label}
-    </NavLink>
-  );
-}
-
 export function MemberLayout() {
-  const { data, session, logout } = useStore();
+  const { session, logout } = useStore();
   const navigate = useNavigate();
-  const member = data.members.find((m) => m.id === session?.memberId);
   const displayName = session?.name || 'Member';
-  const memberCode = member?.memberCode || 'Member';
 
-  const navItems = [
-    { to: '/member', label: 'Dashboard', icon: IconDashboard, end: true },
-    { to: '/member/barcode', label: 'Barcode', icon: IconQr },
-  ];
+  const navCls = ({ isActive }) =>
+    `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+      isActive ? 'bg-lime/10 text-lime' : 'text-muted hover:text-text'
+    }`;
 
   const doLogout = () => {
     logout();
@@ -342,91 +321,42 @@ export function MemberLayout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-base">
-      <div className="flex h-7 items-center justify-between gap-4 border-b border-ink/10 bg-lime px-4 font-condensed text-[11px] font-bold uppercase tracking-[0.18em] text-ink sm:px-6">
-        <span className="truncate">Gopa Gym · Member Access</span>
-        <span className="hidden shrink-0 sm:inline">Karangasem — Bali</span>
-      </div>
-
+    <div className="min-h-screen bg-base">
       <header className="sticky top-0 z-30 border-b border-border bg-base/95 backdrop-blur">
-        <div className="mx-auto flex h-[68px] w-full max-w-7xl items-stretch px-4 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link
             to="/"
             aria-label="Kembali ke halaman landing"
-            className="flex shrink-0 items-center pr-5 transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime sm:pr-7"
+            className="rounded transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime"
           >
-            <Brand className="h-9 sm:h-10" />
+            <Brand className="h-9" />
           </Link>
 
-          <nav className="hidden h-full items-stretch border-l border-border md:flex" aria-label="Navigasi member">
-            {navItems.map((item) => (
-              <MemberTab key={item.to} item={item} />
-            ))}
+          <nav
+            className="order-last flex basis-full items-center gap-1 border-t border-border pt-2 md:order-none md:basis-auto md:border-0 md:pt-0"
+            aria-label="Navigasi member"
+          >
+            <NavLink to="/member" end className={navCls}>
+              Dashboard
+            </NavLink>
+            <NavLink to="/member/barcode" className={navCls}>
+              Barcode
+            </NavLink>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 pl-3 sm:gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center border border-lime bg-lime font-condensed text-sm font-bold uppercase text-ink">
-                {initialsOf(displayName)}
-              </span>
-              <div className="hidden leading-none sm:block">
-                <p className="max-w-[160px] truncate font-condensed text-[14px] font-bold uppercase tracking-[0.06em] text-text">
-                  {displayName}
-                </p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-lime">{memberCode}</p>
-              </div>
-            </div>
-            <ThemeToggle className="!h-9 !w-9 !rounded-none !border-border" />
-            <button
-              type="button"
-              onClick={doLogout}
-              aria-label="Logout"
-              title="Logout"
-              className="hidden h-9 w-9 items-center justify-center border border-border bg-secondary text-muted transition hover:border-lime hover:text-lime sm:flex"
-            >
-              <IconLogout />
-            </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden text-sm text-muted md:inline">{displayName}</span>
+            <ThemeToggle className="!h-9 !w-9" />
+            <Button variant="secondary" size="sm" onClick={doLogout}>
+              Logout
+            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:pb-10 lg:py-10">
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
-
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-border bg-base/95 backdrop-blur md:hidden"
-        aria-label="Navigasi member"
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `relative flex h-16 flex-col items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition ${
-                  isActive
-                    ? 'text-lime before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-lime'
-                    : 'text-muted hover:text-text'
-                }`
-              }
-            >
-              <Icon />
-              {item.label}
-            </NavLink>
-          );
-        })}
-        <button
-          type="button"
-          onClick={doLogout}
-          className="flex h-16 flex-col items-center justify-center gap-1.5 border-l border-border text-[10px] font-semibold uppercase tracking-[0.14em] text-muted transition hover:text-text"
-        >
-          <IconLogout />
-          Logout
-        </button>
-      </nav>
 
       <Chatbot />
     </div>
