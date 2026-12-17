@@ -481,7 +481,9 @@
           "name": "Nonaktifkan paket tes",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
           "request": {
-            "method": "DELETE",
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tes Paket\",\n  \"durationDays\": 30,\n  \"price\": 150000,\n  \"isActive\": false\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/packages/{{packageId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "packages", "{{packageId}}"] }
           }
         },

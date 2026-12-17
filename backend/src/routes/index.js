@@ -1,5 +1,5 @@
 const express = require('express')
-const { requireAdmin } = require('../middlewares/auth')
+const { requireAdmin, requireMember } = require('../middlewares/auth')
 
 // Endpoint di sini otomatis pakai /api/v1
 const router = express.Router()
@@ -13,6 +13,8 @@ router.use('/auth', require('./auth.routes'))
 router.use('/chat', require('./chat.routes'))
 // Daftar paket dipakai landing page, jadi cek adminnya dipasang di dalam packages.routes.js
 router.use('/packages', require('./packages.routes'))
+// Satu-satunya endpoint buat member, jadi dipasang sebelum requireAdmin
+router.use('/me', requireMember, require('./me.routes'))
 
 // Dipasang setelah login biar token lama yang udah kedaluwarsa gak ngeblok login ulang
 router.use(requireAdmin)

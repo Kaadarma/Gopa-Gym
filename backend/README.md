@@ -62,10 +62,10 @@ The schema lives in `prisma/schema.prisma` and follows the ERD in `../docs/erd.d
 |---|---|
 | Change the schema | See [Changing the schema](#changing-the-schema) |
 | Apply existing migrations (new clone, deployment) | `npx prisma migrate deploy` |
-| Fill the database with dummy data | `npx prisma db seed` |
+| Fill a new, empty database with dummy data | `npx prisma db seed` |
 | Browse the data in a local web UI | `npx prisma studio` |
 
-The seed adds an admin account (`admin@example.com`), the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). It never contains real member data. Prices an admin has already changed are kept. Running it again deletes and recreates the memberships of the five sample members, and resets the admin password to `SEED_ADMIN_PASSWORD`.
+The seed adds an admin account (`admin@example.com`), the gym's only package (monthly, Rp100.000), five sample members with active, expiring, expired, renewed and never-active memberships, and the cashier products: the daily visit, the gym's five supplements with their real prices, and water (its price is still a sample). It never contains real member data. Prices an admin has already changed are kept. Never run it against the shared database, which now holds the gym's real members. It would add a second admin account, `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD`, and the five sample members.
 
 `chat_logs` keeps every question the chatbot answered through `POST /chat`, with the intent and confidence from the chatbot's model.
 
@@ -151,14 +151,15 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 |---|---|---|
 | GET | `/api/v1/health` | Check that the server is running |
 | POST | `/api/v1/auth/login` | Log in with `email` and `password`. Returns an access token valid for one day and the user |
+| GET | `/api/v1/me` | The logged-in member's own profile, membership history and last check-in. Member accounts only |
 | GET | `/api/v1/packages` | List all packages. Add `?active=true` to list only packages on sale |
 | GET | `/api/v1/packages/:id` | Get one package |
 | POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
 | PUT | `/api/v1/packages/:id` | Update a package, same body as POST plus optional `isActive` |
-| DELETE | `/api/v1/packages/:id` | Deactivate a package (kept for membership history) |
+| DELETE | `/api/v1/packages/:id` | Delete a package for good. A package that a membership uses is refused, so deactivate it with PUT `isActive: false` instead |
 | GET | `/api/v1/members` | List members. `?search=` for name, code or phone, `?active=true` for active ones |
 | GET | `/api/v1/members/:id` | Get one member with their membership status |
-| POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, `photoUrl` |
+| POST | `/api/v1/members` | Add a member: `fullName`, `phone`, `address`, optional `gender`, `birthDate`, `joinedAt`, `photoUrl`, and an optional `email` with `password` for the member's login account |
 | PUT | `/api/v1/members/:id` | Edit a member, plus optional `isActive` |
 | DELETE | `/api/v1/members/:id` | Deactivate a member (kept for payment and check-in history) |
 | POST | `/api/v1/memberships` | Activate or renew a membership, saved with its payment. A start date before today marks old data from the paper log |
@@ -183,13 +184,13 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
 | POST | `/api/v1/chat` | Ask the chatbot: `message`, optional `session_id`. The question and the answer are saved in `chat_logs` |
 
-Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`, and only admin accounts can use them.
+Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me`, which is only for member accounts.
 
 ## Testing with Postman
 
 Import `postman/gopa-gym.postman_collection.json` into Postman. The collection has its own `apiHost` variable (`http://localhost:3000`), so no environment is needed. Every request has a test that checks the expected status code.
 
-Before logging in, fill in the `adminPassword` variable with the admin password from your `.env` (`SEED_ADMIN_PASSWORD`). Never commit the collection with the password in it.
+Before logging in, fill in the `adminPassword` variable with the admin password, and replace `admin@example.com` in the body of "Login admin (berhasil)" with the admin's email. Both are shared privately, so never commit the collection with either of them in it.
 
 Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them.
 

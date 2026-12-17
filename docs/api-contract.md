@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list and the chatbot. Only `admin` accounts can use them. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
 
 ### Response shapes
 
@@ -56,8 +56,8 @@ Response `data`:
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
 - The server takes the recorder from the token, so no body has a `staffId`.
 - On every endpoint except health, login, the package list and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
-- A `member` account gets `403` `Akses hanya untuk admin` on those endpoints.
-- `memberId` is set for a `member` account and `null` for an admin. Member accounts are not made yet.
+- A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
+- `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
 - Letter case and spaces around `email` are ignored.
 - `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account. All three get the same message, so it does not show which emails exist. `400` for an empty field.
 - The seeded admin is `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD` in the backend `.env`.
@@ -85,9 +85,9 @@ Response `data`:
 | GET | `/packages/:id` | | `200` `data.package` |
 | POST | `/packages` | `name`, `durationDays`, `price`, `description?` | `201` `data.package` |
 | PUT | `/packages/:id` | same as POST, plus `isActive?` | `200` `data.package` |
-| DELETE | `/packages/:id` | | `200`, sets `isActive: false` |
+| DELETE | `/packages/:id` | | `200`, deletes the package for good |
 
-Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE never removes the row, because old memberships still point to it.
+Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1. Unknown or malformed `id` gives `404`. DELETE only works while no membership uses the package. A used package gets `400` `Paket sudah dipakai di riwayat membership, tidak bisa dihapus. Nonaktifkan saja.`, because old memberships still point to it, so take it off sale with PUT `isActive: false` instead.
 
 `GET /packages` works without a token, because the landing page shows the packages. The other package endpoints need an admin token.
 
@@ -118,8 +118,8 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 |---|---|---|---|
 | GET | `/members` | | `200` `data.members[]`. `?search=` matches name, code or phone. `?active=true` hides deactivated members |
 | GET | `/members/:id` | | `200` `data.member` |
-| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?` | `201` `data.member` |
-| PUT | `/members/:id` | same as POST, plus `isActive?` | `200` `data.member` |
+| POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `photoUrl?`, `email?`, `password?` | `201` `data.member` |
+| PUT | `/members/:id` | same as POST without `email` and `password`, plus `isActive?` | `200` `data.member` |
 | DELETE | `/members/:id` | | `200`, deactivates the member |
 
 Rules:
@@ -129,7 +129,26 @@ Rules:
 - `qrToken` is made by the server and cannot be set. The member's QR holds `memberCode|qrToken`, for example `GPA-0001|A360086B`.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
-- `email` and `password` for the member's login account are still ignored. They come with member accounts.
+- `email` and `password` on POST make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account. PUT cannot change them yet.
+
+## Member's Own Data (built)
+
+`GET /me` with the token of a `member` account. The member is taken from the token, so a member only ever gets their own data.
+
+Response `data`:
+
+```json
+{
+  "member": { "id": "uuid", "memberCode": "GPA-0001", "qrToken": "A360086B", "fullName": "Member Contoh 1" },
+  "memberships": [{ "id": "uuid", "type": "activation", "startDate": "2026-12-01", "endDate": "2026-12-30" }],
+  "lastCheckin": { "checkinDate": "2026-12-16", "checkedInAt": "timestamp" }
+}
+```
+
+- `member` is the full [Member object](#members-built), shortened above. The member's QR holds `memberCode|qrToken`.
+- `memberships` are full [Membership objects](#memberships-built), newest first. Voided periods are left out.
+- `lastCheckin` is `null` before the member's first check-in.
+- An admin token gets `403` `Akses hanya untuk member`.
 
 ## Memberships (built)
 
@@ -535,5 +554,5 @@ The frontend currently differs from the backend on these points. Each has a reco
 | 5 | Payments | optional, standalone transactions, Debit method | one payment per period, no Debit | **One payment per period.** Daily visitors and products go through the cashier (`POST /sales`) instead of standalone transactions. Add Debit only if Gopa Gym accepts it. |
 | 6 | Owner role | disabled | admin, member | **Done.** Admin only (team meeting, 8 Dec). The gym owner uses an admin account. |
 | 7 | Admin page access | editable per page | fixed per role | **Fixed per role for the MVP.** Editable access can come later. |
-| 8 | Deleting | permanent | members, packages and products are deactivated | **Deactivate.** History, recaps and analytics need the old rows. A "Hapus" button can stay, as long as it deactivates. |
+| 8 | Deleting | members are deactivated, a package can be deactivated or deleted for good | members and products are deactivated, a package is deleted only while no membership uses it | **Done.** History, recaps and analytics keep their old rows, because a used package can only be deactivated. |
 | 9 | Field names | `name`, `code`, `start`, `end`, `joinDate` | `fullName`, `memberCode`, `startDate`, `endDate`, `joinedAt` | **Use the API names** from this document. |
