@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs')
 const prisma = require('../db')
 const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
-const { todayWita } = require('../utils/date')
+const { todayWita, isValidDate } = require('../utils/date')
 const { withLatestMembership, formatMember } = require('../services/member')
 
 const router = express.Router()
@@ -66,8 +66,18 @@ const newMemberAccount = async (email, password, name) => {
 // isActive dari form disimpan sebagai deletedAt
 const toData = (body) => {
   const { isActive, ...data } = body
-  if (data.birthDate) data.birthDate = new Date(data.birthDate)
-  if (data.joinedAt) data.joinedAt = new Date(data.joinedAt)
+  if (data.birthDate) {
+    if (!isValidDate(data.birthDate)) {
+      throw new ClientError('Tanggal lahir tidak valid')
+    }
+    data.birthDate = new Date(data.birthDate)
+  }
+  if (data.joinedAt) {
+    if (!isValidDate(data.joinedAt)) {
+      throw new ClientError('Tanggal bergabung tidak valid')
+    }
+    data.joinedAt = new Date(data.joinedAt)
+  }
   if (isActive !== undefined) data.deletedAt = isActive ? null : new Date()
   return data
 }

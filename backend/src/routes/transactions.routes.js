@@ -1,7 +1,7 @@
 const express = require('express')
 const prisma = require('../db')
 const { ClientError } = require('../errors')
-const { todayWita, addDays, toDateOnly } = require('../utils/date')
+const { todayWita, addDays, toDateOnly, isValidDate } = require('../utils/date')
 
 const router = express.Router()
 
@@ -15,7 +15,7 @@ const formatVoided = (row) => {
 router.get('/', async (req, res) => {
   const { date } = req.query
   const day = date ? new Date(date) : todayWita()
-  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime()))) {
+  if (date && !isValidDate(date)) {
     throw new ClientError('Tanggal harus berformat YYYY-MM-DD')
   }
 

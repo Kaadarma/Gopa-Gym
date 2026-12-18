@@ -4,7 +4,7 @@ const Joi = require('joi')
 const prisma = require('../db')
 const { ClientError, NotFoundError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
-const { todayWita, toDateOnly } = require('../utils/date')
+const { todayWita, toDateOnly, isValidDate } = require('../utils/date')
 const { getMembershipStatus } = require('../services/membership')
 
 const router = express.Router()
@@ -122,7 +122,7 @@ router.post('/checkins', validateBody(lookupSchema), async (req, res) => {
 router.get('/checkins', async (req, res) => {
   const { date } = req.query
   const day = date ? new Date(date) : todayWita()
-  if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime()))) {
+  if (date && !isValidDate(date)) {
     throw new ClientError('Tanggal harus berformat YYYY-MM-DD')
   }
 
