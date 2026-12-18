@@ -65,13 +65,26 @@ export default function BusinessIntelligence() {
 
   const goldenHour = data?.business_intelligence?.golden_hour ?? {}
   const rawPeakHours = goldenHour?.by_hour ?? []
+  const rawPeakDays = goldenHour?.by_day ?? []
+
+  const getCount = (item) => Number(item?.total_traffic ?? item?.count ?? item?.total ?? 0)
+
   const peakHours = Array.isArray(rawPeakHours)
     ? rawPeakHours.map((item) => ({
-        hour: item?.hour ?? item?.jam ?? item?.label ?? '-',
-        count: Number(item?.count ?? item?.total ?? item?.visits ?? item?.checkins ?? 0),
+        hour: item?.hour_wita ?? item?.hour ?? item?.jam ?? '-',
+        count: getCount(item),
       }))
     : []
-  const maxCount = Math.max(...peakHours.map((p) => p.count), 1)
+
+  const peakDays = Array.isArray(rawPeakDays)
+    ? rawPeakDays.map((item) => ({
+        day: item?.day ?? item?.hari ?? '-',
+        count: getCount(item),
+      }))
+    : []
+
+  const maxHourCount = Math.max(...peakHours.map((p) => p.count), 1)
+  const maxDayCount = Math.max(...peakDays.map((p) => p.count), 1)
 
   return (
     <div className="mb-6 space-y-6">
@@ -96,44 +109,86 @@ export default function BusinessIntelligence() {
         <Stat label="Total Proyeksi Revenue" value={formatRupiah(totalPredicted)} />
       </div>
 
-      {/* Grafik Batang Jam Sibuk menggunakan Card bawaan */}
+      {/* Grafik Batang Jam Sibuk (Per Jam & Per Hari) */}
       <Card className="p-5">
         <div className="mb-4">
           <h3 className="text-xs font-semibold uppercase tracking-wider opacity-60">
             Jam Sibuk Operasional
           </h3>
           <p className="mt-1 text-xs opacity-50">
-            Jumlah kunjungan rata-rata per jam untuk memantau puncak keramaian
+            Puncak kunjungan berdasarkan jam dan hari (WITA)
           </p>
         </div>
 
-        {peakHours.length === 0 ? (
-          <p className="text-sm opacity-60">
-            Belum ada data check-in yang tercatat untuk menghitung jam sibuk.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {peakHours.map((item) => {
-              const widthPercent = Math.round((item.count / maxCount) * 100)
-              return (
-                <div key={String(item.hour)} className="flex items-center gap-3 text-sm">
-                  <span className="w-16 shrink-0 text-right font-mono text-xs opacity-60">
-                    {item.hour}
-                  </span>
-                  <div className="h-5 flex-1 overflow-hidden rounded-full border border-line bg-bg">
-                    <div
-                      className="h-full rounded-full bg-lime-400 transition-all duration-300"
-                      style={{ width: `${widthPercent}%` }}
-                    />
-                  </div>
-                  <span className="w-12 shrink-0 text-xs font-medium">
-                    {item.count}
-                  </span>
-                </div>
-              )
-            })}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {/* Per Jam (by_hour) */}
+          <div>
+            <h4 className="mb-3 text-xs font-medium opacity-70">Berdasarkan Jam</h4>
+            {peakHours.length === 0 ? (
+              <p className="text-sm opacity-60">Belum ada data jam sibuk.</p>
+            ) : (
+              <div className="space-y-3">
+                {peakHours.map((item) => {
+                  const widthPercent = Math.round((item.count / maxHourCount) * 100)
+                  return (
+                    <div key={String(item.hour)} className="flex items-center gap-3 text-sm">
+                      <span className="w-16 shrink-0 text-right font-mono text-xs opacity-60">
+                        {item.hour}
+                      </span>
+                      <div className="h-5 flex-1 overflow-hidden rounded-full border border-line bg-bg">
+                        <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                                width: `${widthPercent}%`,
+                                backgroundColor: '#a3e635',
+                                minWidth: item.count > 0 ? '8px' : '0px',
+                            }}
+                        />
+                      </div>
+                      <span className="w-10 shrink-0 text-xs font-medium">
+                        {item.count}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Per Hari (by_day) */}
+          <div>
+            <h4 className="mb-3 text-xs font-medium opacity-70">Berdasarkan Hari</h4>
+            {peakDays.length === 0 ? (
+              <p className="text-sm opacity-60">Belum ada data harian.</p>
+            ) : (
+              <div className="space-y-3">
+                {peakDays.map((item) => {
+                  const widthPercent = Math.round((item.count / maxDayCount) * 100)
+                  return (
+                    <div key={String(item.day)} className="flex items-center gap-3 text-sm">
+                      <span className="w-20 shrink-0 text-right text-xs opacity-60">
+                        {item.day}
+                      </span>
+                      <div className="h-5 flex-1 overflow-hidden rounded-full border border-line bg-bg">
+                        <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                                width: `${widthPercent}%`,
+                                backgroundColor: '#a3e635',
+                                minWidth: item.count > 0 ? '8px' : '0px',
+                            }}
+                        />
+                      </div>
+                      <span className="w-10 shrink-0 text-xs font-medium">
+                        {item.count}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </Card>
 
       {/* Tabel Prediksi Harian menggunakan Card bawaan */}
