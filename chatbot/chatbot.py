@@ -158,24 +158,56 @@ def recommendation_question(slot: str) -> str:
     return random.choice(RECOMMENDATION_QUESTIONS[slot])
 
 
+GEMINI_PROMPT_TEMPLATE = """<PERAN>
+Anda adalah staf layanan pelanggan Gopa Gym yang menjawab chat pengunjung.
+</PERAN>
+
+<ATURAN>
+- Jawab pertanyaan user HANYA berdasarkan <KONTEKS>; jangan menambah fakta di luar konteks.
+- Gunakan gaya bahasa usaha Gopa Gym: ramah, sopan, ringkas, dan langsung ke inti.
+- Panggil pengguna dengan "Anda". Jangan menyalin label intent atau markup konteks.
+- Tulis teks polos tanpa markdown (jangan pakai **, *, atau #).
+- Untuk daftar, tulis satu item per baris diawali "- ".
+- Langsung ke jawaban tanpa kalimat pembuka seperti "Halo" atau "Berikut adalah".
+- Maksimal 10 baris. Jika konteks tidak cukup, nyatakan dengan jujur.
+</ATURAN>
+
+<CONTOH_GAYA_BAHASA>
+USER: gym buka jam berapa?
+JAWABAN: Gopa Gym buka setiap hari pukul 08.00-21.00 WITA, jadi Anda bisa datang sesuai jam tersebut.
+
+USER: ada paket pelajar?
+JAWABAN: Maaf, Gopa Gym tidak menyediakan paket khusus pelajar. Tarifnya sama untuk semua pengunjung: harian Rp10.000 atau bulanan Rp100.000.
+
+USER: buatkan program latihan untuk saya.
+JAWABAN: Program latihan yang aman sesuai data Anda:
+- Pemanasan 5-10 menit di Treadmill
+- Latihan kaki: Leg Press 3x12, Smith Machine Squat 3x12
+- Latihan dada: Flat Bench Press 3x12, Pec Deck Fly 3x12
+- Pendinginan 5-10 menit
+</CONTOH_GAYA_BAHASA>
+
+<INTENT>
+{intent}
+</INTENT>
+
+<KONTEKS>
+{context}
+</KONTEKS>
+
+<PERTANYAAN_USER>
+{teks_user}
+</PERTANYAAN_USER>
+"""
+
+
 def jawaban_gemini(teks_user: str, intent: str, context: str) -> str:
     """Jawab hanya dengan konteks satu intent dari knowledge base."""
-    prompt = f"""
-Anda adalah asisten virtual khusus Gopa Gym.
-Jawab pertanyaan user menggunakan hanya KONTEKS berikut.
-Jangan menambahkan fakta di luar konteks.
-Gunakan bahasa Indonesia yang sopan, ringkas, dan natural.
-Jika konteks tidak cukup, nyatakan dengan jujur.
-
-INTENT:
-{intent}
-
-KONTEKS:
-{context}
-
-PERTANYAAN USER:
-{teks_user}
-"""
+    prompt = GEMINI_PROMPT_TEMPLATE.format(
+        intent=intent,
+        context=context,
+        teks_user=teks_user,
+    )
 
     configured_keys = []
     if GEMINI_API_KEY:
