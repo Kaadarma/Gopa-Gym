@@ -148,10 +148,12 @@ export default function Members() {
       const term = q.trim().toLowerCase();
       const matchText = !term || [m.fullName, m.memberCode, m.phone].some((v) => v.toLowerCase().includes(term));
       if (!matchText) return false;
-      // Anggota nonaktif hanya muncul di filter "Nonaktif".
+      // "Semua status" tetap menampilkan anggota nonaktif (dengan badge Nonaktif).
+      // Anggota nonaktif hanya dikeluarkan dari filter status aktif/expired/none.
       if (filter === 'inactive') return !isMemberActive(m);
+      if (filter === 'all') return true;
       if (!isMemberActive(m)) return false;
-      return filter === 'all' || status === filter;
+      return status === filter;
     });
 
   const exportMembers = () => {
