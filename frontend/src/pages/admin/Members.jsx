@@ -7,6 +7,7 @@ import {
   downloadCsv,
   fmtDate,
   isMemberActive,
+  isPackageActive,
   MEMBERSHIP_TYPE_LABEL,
   memberHasHistory,
   PAYMENT_METHODS,
@@ -60,6 +61,8 @@ function validateActivation(a) {
 }
 
 function ActivationFields({ packages, value, onChange, errors }) {
+  // Paket nonaktif udah gak bisa dipakai aktivasi baru, jadi gak usah ditampilin
+  const activePackages = packages.filter(isPackageActive);
   const onPackage = (id) => {
     const pkg = packages.find((p) => String(p.id) === String(id));
     onChange({ ...value, packageId: id, amount: pkg ? String(pkg.price) : '' });
@@ -72,7 +75,7 @@ function ActivationFields({ packages, value, onChange, errors }) {
           onChange={(v) => onPackage(v)}
           options={[
             { value: '', label: 'Pilih paket' },
-            ...packages.map((p) => ({ value: String(p.id), label: `${p.name} · ${p.durationDays} hari` })),
+            ...activePackages.map((p) => ({ value: String(p.id), label: `${p.name} · ${p.durationDays} hari` })),
           ]}
         />
       </Field>
