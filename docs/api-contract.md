@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list, a member's photo and the chatbot. Only `admin` accounts can use them, except [`GET /me`](#members-own-data-built), which is only for `member` accounts. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list, a member's photo and the chatbot. Only `admin` accounts can use them, except [`GET /me` and `PUT /me/password`](#members-own-data-built), which are only for `member` accounts. |
 
 ### Response shapes
 
@@ -168,6 +168,17 @@ Response `data`:
 - `lastCheckin` is `null` before the member's first check-in.
 - An admin token gets `403` `Akses hanya untuk member`.
 - A member who is deactivated while logged in gets `401` `Sesi login tidak valid, silakan login ulang`. Login refuses them until an admin brings the member back.
+
+### Change password: `PUT /me/password`
+
+```json
+{ "currentPassword": "rahasia-lama", "newPassword": "rahasia-baru" }
+```
+
+- `200`, message `Password berhasil diubah`. The current token keeps working, and the next login needs the new password.
+- `newPassword` needs at least 8 characters.
+- `400` `Password saat ini salah` when `currentPassword` is wrong. It is `400`, not `401`, so the member is not logged out.
+- An admin token gets `403` and a deactivated member gets `401`, the same as `GET /me`.
 
 ## Memberships (built)
 
