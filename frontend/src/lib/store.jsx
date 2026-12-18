@@ -36,6 +36,7 @@ const fromApiMember = (m) => ({
   address: m.address || '',
   photoUrl: m.photoUrl,
   joinedAt: m.joinedAt,
+  hasAccount: m.hasAccount,
   deletedAt: m.isActive ? null : today(),
 });
 
@@ -215,6 +216,11 @@ export function StoreProvider({ children }) {
             return Promise.resolve({ ok: false, msg: 'Foto belum bisa disimpan ke server. Kosongkan foto dulu.' });
           }
           const body = { fullName: form.fullName, phone: form.phone, address: form.address };
+          // Akun login opsional di backend, jadi cuma dikirim kalau diisi
+          if (form.email && form.password) {
+            body.email = form.email;
+            body.password = form.password;
+          }
           const req = form.id ? backend.members.update(form.id, body) : backend.members.create(body);
           return req.then(
             (m) => refreshAll().then(() => ({ ok: true, id: m?.id ?? form.id })),
