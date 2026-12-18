@@ -59,7 +59,7 @@ Response `data`:
 - A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
 - `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
 - Letter case and spaces around `email` are ignored.
-- `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account. All three get the same message, so it does not show which emails exist. `400` for an empty field.
+- `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account or member. All three get the same message, so it does not show which emails exist. `400` for an empty field.
 - The seeded admin is `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD` in the backend `.env`.
 
 ## Packages (built)
@@ -149,6 +149,7 @@ Response `data`:
 - `memberships` are full [Membership objects](#memberships-built), newest first. Voided periods are left out.
 - `lastCheckin` is `null` before the member's first check-in.
 - An admin token gets `403` `Akses hanya untuk member`.
+- A member who is deactivated while logged in gets `401` `Sesi login tidak valid, silakan login ulang`. Login refuses them until an admin brings the member back.
 
 ## Memberships (built)
 
