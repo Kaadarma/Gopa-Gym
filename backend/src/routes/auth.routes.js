@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const express = require('express')
 const Joi = require('joi')
 const bcrypt = require('bcryptjs')
@@ -6,13 +7,23 @@ const prisma = require('../db')
 const config = require('../config')
 const { ClientError } = require('../errors')
 const { validateBody } = require('../middlewares/validate')
+const { sendEmail } = require('../services/email')
 
 const router = express.Router()
+
+const RESET_TOKEN_MINUTES = 30
 
 const loginSchema = Joi.object({
   email: Joi.string().trim().lowercase().required().label('Email'),
   password: Joi.string().required().label('Password'),
 })
+
+const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().required().label('Email'),
+})
+
+// Yang disimpan di database cuma hash-nya, biar token di link gak bisa diambil dari database
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex')
 
 router.post('/login', validateBody(loginSchema), async (req, res) => {
   const { email, password } = req.body
@@ -52,6 +63,38 @@ router.post('/login', validateBody(loginSchema), async (req, res) => {
       },
     },
   })
+})
+
+router.post('/forgot-password', validateBody(forgotPasswordSchema), async (req, res) => {
+  // Pesannya sama walaupun email gak terdaftar, biar gak bisa dipakai ngecek email orang
+  const message = 'Jika email terdaftar, link untuk mengatur ulang password sudah dikirim'
+
+  const user = await prisma.user.findFirst({
+    where: { email: req.body.email, isActive: true },
+    include: { member: { select: { deletedAt: true } } },
+  })
+  if (!user || (user.member && user.member.deletedAt)) {
+    return res.json({ status: 'success', message })
+  }
+
+  // Minta link baru bikin link lama gak kepake lagi, soalnya hash-nya ketimpa
+  const token = crypto.randomBytes(32).toString('hex')
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_MINUTES * 60 * 1000)
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { resetTokenHash: sha256(token), resetTokenExpiresAt: expiresAt },
+  })
+
+  const link = `${config.appUrl}/reset-password?token=${token}`
+  await sendEmail({
+    to: user.email,
+    subject: 'Atur ulang password Gopa Gym',
+    html: `<p>Kami menerima permintaan untuk mengatur ulang password akun Gopa Gym Anda.</p>
+<p><a href="${link}">Atur ulang password</a></p>
+<p>Link ini berlaku ${RESET_TOKEN_MINUTES} menit. Abaikan email ini jika Anda tidak memintanya.</p>`,
+  })
+
+  res.json({ status: 'success', message })
 })
 
 module.exports = router

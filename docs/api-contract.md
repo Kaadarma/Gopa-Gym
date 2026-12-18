@@ -14,7 +14,7 @@ Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Sta
 | Money | Integer rupiah, for example `100000`. |
 | Enums | Lowercase English values. The frontend maps them to labels: `activation` → Aktivasi, `renewal` → Perpanjangan, `cash` → Tunai. |
 | Field names | camelCase, exactly as listed below. |
-| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, the package list, a member's photo and the chatbot. Only `admin` accounts can use them, except [`GET /me` and `PUT /me/password`](#members-own-data-built), which are only for `member` accounts. |
+| Auth | `Authorization: Bearer <token>` from [Login](#login-built) on every endpoint except health, login, forgot password, the package list, a member's photo and the chatbot. Only `admin` accounts can use them, except [`GET /me` and `PUT /me/password`](#members-own-data-built), which are only for `member` accounts. |
 
 ### Response shapes
 
@@ -55,11 +55,23 @@ Response `data`:
 
 - `200`, message `Login berhasil`. The token lasts one day. Send it as `Authorization: Bearer <token>`.
 - The server takes the recorder from the token, so no body has a `staffId`.
-- On every endpoint except health, login, the package list, a member's photo and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
+- On every endpoint except health, login, forgot password, the package list, a member's photo and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
 - A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
 - `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built), or added later to an existing member with `PUT /members/:id`.
 - Letter case and spaces around `email` are ignored.
 - `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account or member. All three get the same message, so it does not show which emails exist. `400` for an empty field.
+
+### Forgot password: `POST /auth/forgot-password`
+
+No token needed.
+
+```json
+{ "email": "member@example.com" }
+```
+
+- `200`, message `Jika email terdaftar, link untuk mengatur ulang password sudah dikirim`, for every valid email, so it does not show which emails exist.
+- An active account gets an email from `noreply@gopagym.my.id` with the link `<APP_URL>/reset-password?token=<token>`. The link lasts 30 minutes, and asking again makes the older link stop working.
+- `400` for an empty or invalid email.
 - The seeded admin is `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD` in the backend `.env`.
 
 ## Packages (built)
