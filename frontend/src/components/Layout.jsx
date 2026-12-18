@@ -343,7 +343,7 @@ export function MemberLayout() {
               Dashboard
             </NavLink>
             <NavLink to="/member/barcode" className={navCls}>
-              Barcode
+              QR Code
             </NavLink>
           </nav>
 
