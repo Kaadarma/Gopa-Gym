@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 load_dotenv()
@@ -86,7 +86,7 @@ def parse_knowledge_base(path: Path) -> dict[str, str]:
         return {}
 
     text = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"^# Intent:\s*(.+?)\s*$", re.MULTILINE)
+    pattern = re.compile(r"^\s*#?\s*Intent:\s*(.+?)\s*$", re.MULTILINE)
     matches = list(pattern.finditer(text))
     knowledge: dict[str, str] = {}
 
@@ -179,28 +179,56 @@ def recommendation_question(slot: str) -> str:
     return random.choice(RECOMMENDATION_QUESTIONS[slot])
 
 
+GEMINI_PROMPT_TEMPLATE = """<PERAN>
+Anda adalah staf layanan pelanggan Gopa Gym yang menjawab chat pengunjung.
+</PERAN>
+
+<ATURAN>
+- Jawab pertanyaan user HANYA berdasarkan <KONTEKS>; jangan menambah fakta di luar konteks.
+- Gunakan gaya bahasa usaha Gopa Gym: ramah, sopan, ringkas, dan langsung ke inti.
+- Panggil pengguna dengan "Anda". Jangan menyalin label intent atau markup konteks.
+- Tulis teks polos tanpa markdown (jangan pakai **, *, atau #).
+- Untuk daftar, tulis satu item per baris diawali "- ".
+- Langsung ke jawaban tanpa kalimat pembuka seperti "Halo" atau "Berikut adalah".
+- Maksimal 10 baris. Jika konteks tidak cukup, nyatakan dengan jujur.
+</ATURAN>
+
+<CONTOH_GAYA_BAHASA>
+USER: gym buka jam berapa?
+JAWABAN: Gopa Gym buka setiap hari pukul 08.00-21.00 WITA, jadi Anda bisa datang sesuai jam tersebut.
+
+USER: ada paket pelajar?
+JAWABAN: Maaf, Gopa Gym tidak menyediakan paket khusus pelajar. Tarifnya sama untuk semua pengunjung: harian Rp10.000 atau bulanan Rp100.000.
+
+USER: buatkan program latihan untuk saya.
+JAWABAN: Program latihan yang aman sesuai data Anda:
+- Pemanasan 5-10 menit di Treadmill
+- Latihan kaki: Leg Press 3x12, Smith Machine Squat 3x12
+- Latihan dada: Flat Bench Press 3x12, Pec Deck Fly 3x12
+- Pendinginan 5-10 menit
+</CONTOH_GAYA_BAHASA>
+
+<INTENT>
+{intent}
+</INTENT>
+
+<KONTEKS>
+{context}
+</KONTEKS>
+
+<PERTANYAAN_USER>
+{teks_user}
+</PERTANYAAN_USER>
+"""
+
+
 def jawaban_gemini(teks_user: str, intent: str, context: str) -> str:
     """Jawab hanya dengan konteks satu intent dari knowledge base."""
-    prompt = f"""
-Anda adalah asisten virtual khusus Gopa Gym.
-Jawab pertanyaan user menggunakan hanya KONTEKS berikut.
-Jangan menambahkan fakta di luar konteks.
-Gunakan bahasa Indonesia yang sopan, ringkas, dan natural.
-Jika konteks tidak cukup, nyatakan dengan jujur.
-Format jawaban: teks polos tanpa markdown (jangan pakai **, *, atau #).
-Untuk daftar, tulis satu item per baris diawali "- ".
-Langsung ke jawaban tanpa kalimat pembuka seperti "Halo" atau "Berikut adalah".
-Maksimal 10 baris.
-
-INTENT:
-{intent}
-
-KONTEKS:
-{context}
-
-PERTANYAAN USER:
-{teks_user}
-"""
+    prompt = GEMINI_PROMPT_TEMPLATE.format(
+        intent=intent,
+        context=context,
+        teks_user=teks_user,
+    )
 
     configured_keys = []
     if GEMINI_API_KEY:
@@ -396,7 +424,19 @@ def route_chat(teks_user: str, knowledge: dict[str, str], recommendation_state: 
 
 knowledge_base = parse_knowledge_base(KB_PATH)
 
-app = FastAPI(title="Gopa Gym Chatbot API", version="1.0.0")
+app = FastAPI(
+    title="Gopa Gym Chatbot API",
+    version="1.0.0",
+    summary="Chat asisten virtual Gopa Gym: klasifikasi intent + jawaban Gemini.",
+    description=(
+        "Service chatbot Gopa Gym. Alur: validasi input → guardrail medis → "
+        "klasifikasi intent (IndoBERT) → jawaban template, knowledge base via Gemini, "
+        "atau slot filling rekomendasi latihan.\n\n"
+        "Coba langsung lewat tombol **Try it out** di halaman ini; "
+        "spesifikasi mentah tersedia di [`/openapi.json`](/openapi.json), "
+        "dokumentasi alternatif di [`/redoc`](/redoc)."
+    ),
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -422,23 +462,62 @@ def _session_state(session_id: str) -> dict:
 
 
 class ChatRequest(BaseModel):
-    message: str
-    session_id: str | None = None
+    message: str = Field(
+        description="Pesan pengguna. Spasi awal/akhir dibuang; maksimum 500 karakter.",
+        examples=["Apa saja fasilitas di Gopa Gym?"],
+    )
+    session_id: str | None = Field(
+        default=None,
+        description=(
+            "ID sesi dari response sebelumnya. Kirim ulang agar slot filling "
+            "rekomendasi berlanjut; kosongkan untuk sesi baru."
+        ),
+        examples=["e3af20e07d0c4c6a9c8b7f5a2d1e4c30"],
+    )
 
 
 class ChatResponse(BaseModel):
-    session_id: str
-    intent: str
-    confidence: float
-    jawaban: str
+    session_id: str = Field(description="ID sesi; kirim balik pada pesan berikutnya.")
+    intent: str = Field(
+        description='Label intent hasil routing; `""` untuk input kosong/terlalu panjang.'
+    )
+    confidence: float = Field(description="Confidence classifier (0–1).")
+    jawaban: str = Field(description="Jawaban chatbot atau pesan validasi.")
 
 
-@app.get("/health")
+class HealthResponse(BaseModel):
+    status: str = Field(description='Selalu `"ok"` selama service hidup.')
+
+
+@app.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> dict:
+    """Cek apakah service aktif."""
     return {"status": "ok"}
 
 
-@app.post("/chat", response_model=ChatResponse)
+@app.post(
+    "/chat",
+    response_model=ChatResponse,
+    tags=["chat"],
+    summary="Kirim satu pesan ke chatbot",
+    description=(
+        "Input kosong atau >500 karakter tetap dijawab `200` dengan `intent: \"\"` dan "
+        "penjelasan di `jawaban`. Gemini yang gagal (key kosong, kuota habis, error) "
+        "dibalas `503` dengan `detail` yang aman ditampilkan ke pengguna."
+    ),
+    responses={
+        503: {
+            "description": "Gemini tidak tersedia atau belum dikonfigurasi.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Layanan jawaban AI sedang tidak tersedia. Silakan coba lagi nanti."
+                    }
+                }
+            },
+        }
+    },
+)
 def chat(req: ChatRequest) -> ChatResponse:
     session_id = req.session_id or uuid.uuid4().hex
     text = req.message.strip()

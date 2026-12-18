@@ -2,7 +2,7 @@
 
 ## Cara Cek Membership
 
-- Masuk ke profil  
+- login ke dashboard
 - cari bagian membership  
 - cek status membership anda
 
@@ -124,12 +124,13 @@ Cabang 2 :&nbsp;
 
 ### 1\. Suplemen & Tambahan Nutrisi
 
-- **Whey Protein (1 gelas):** **Rp10.000**  
-- **Whey Protein \+ Pisang:** **Rp15.000**  
-- **Pisang (satuan, bisa ditambahkan ke Whey atau dibeli terpisah):** **Rp5.000**  
+- **Susu Protein (Whey Protein, 1 gelas):** **Rp10.000**  
+- **Susu Protein \+ Pisang:** **Rp15.000**  
+- **Pisang (satuan, bisa ditambahkan ke Susu Protein atau dibeli terpisah):** **Rp5.000**  
 - **Creatine:** **Rp15.000**  
-- **BCAA:** **Rp15.000**  
-- **Flimty:** **Rp20.000**
+- **Amino:** **Rp6.000**  
+- **Oxy Burn:** **Rp8.000**  
+- **Flimty:** **Rp25.000**
 
 ### 2\. Air Mineral (Tersedia Dingin & Normal)
 
@@ -166,8 +167,7 @@ Cabang 2 :&nbsp;
 ## Alur Tindak Lanjut
 
 1. Sampaikan permohonan maaf atas ketidaknyamanan yang dialami member.  
-2. Catat/konfirmasi detail keluhan dan informasikan bahwa laporan akan diteruskan kepada **Staff jaga atau Owner Gopa Gym** agar segera ditangani.  
-3. Jika kendala bersifat mendesak (misal: akun tidak bisa login atau barcode gagal di-scan saat di lokasi), arahkan member untuk langsung melapor ke meja Staff jaga atau menghubungi WhatsApp Admin (`+62 878-5392-6316`).
+2. Arahkan member untuk langsung melapor ke meja Staff jaga atau menghubungi WhatsApp Admin (`+62 853-3764-1263`).
 
 ---
 
@@ -176,11 +176,11 @@ Cabang 2 :&nbsp;
 ## Peran & Alur
 
 - Intent ini dipicu ketika user meminta saran program latihan, urutan gerakan, pembagian jadwal latihan (*split*), atau rekomendasi alat yang sesuai dengan tujuan kebugaran maupun kondisi fisiknya.  
-- **Alur Wajib:** Sistem memunculkan **Inline Form** (TB, BB, Usia, Frekuensi Latihan, Tujuan, dan Riwayat Cedera/Kondisi Medis).  
-- Setelah form diisi:  
-  1. Kode Python menghitung BMI dan estimasi kebutuhan kalori harian.  
-  2. Guardrail kode menyaring gerakan berbahaya berdasarkan riwayat cedera.  
-  3. **Gemini API** merangkai penjelasan program latihan yang personal dengan hanya merekomendasikan alat yang tersedia di Gopa Gym.
+- **Alur Wajib:** Sistem mengumpulkan **6 slot secara bertahap lewat chat** (TB cm, BB kg, Usia, Frekuensi Latihan per minggu, Tujuan, dan Riwayat Cedera/Kondisi Medis; ketik `batal`/`cancel`/`keluar` untuk membatalkan).  
+- Setelah semua slot terisi:  
+  1. Kode Python menghitung BMI dan kategorinya.  
+  2. **Gemini API** merangkai penjelasan program latihan yang personal berdasarkan profil, BMI, dan riwayat cedera/kondisi, dengan hanya merekomendasikan alat yang tersedia di Gopa Gym.
+- Tidak ada Inline Form, estimasi kebutuhan kalori, model kedua, maupun guardrail kode penyaring gerakan; riwayat cedera hanya diteruskan sebagai konteks ke Gemini. Pesan awal yang menyebut kondisi medis berat (jantung, pasca-operasi, diabetes, nyeri akut) dijawab guardrail medis dengan template konsultasi dokter.
 
 ## Daftar Alat Tersedia di Gopa Gym (Grounding untuk LLM)
 
@@ -213,7 +213,7 @@ Saat menyusun rekomendasi gerakan, Gemini **hanya boleh** merekomendasikan alat 
 
 - Jelaskan dengan ramah bahwa pembayaran dan perpanjangan belum diproses otomatis di dalam website.  
 - Arahkan user: *"Silakan lakukan pembayaran lalu kirimkan bukti pembayaran ke WhatsApp Admin/Staff Gopa Gym agar masa aktif membership Anda segera diperpanjang di sistem."*  
-- Cantumkan nomor WhatsApp Admin/Owner: `+62 878-5392-6316`.
+- Cantumkan nomor WhatsApp Admin/Owner: `+62 853-3764-1263`.
 
 ---
 
@@ -240,7 +240,7 @@ Saat menyusun rekomendasi gerakan, Gemini **hanya boleh** merekomendasikan alat 
 
 ## Produk Nutrisi Pendukung di Gopa Gym
 
-- Tersedia **Whey Protein** (Rp10.000/gelas), **Whey Protein \+ Pisang** (Rp15.000), **Pisang satuan** (Rp5.000), **Creatine** (Rp15.000), **BCAA** (Rp15.000), **Flimty** (Rp20.000), serta **Air Mineral** ukuran 600 ml (Rp5.000) dan 1.500 ml (Rp8.000).
+- Tersedia **Susu Protein** (Rp10.000/gelas), **Susu Protein \+ Pisang** (Rp15.000), **Pisang satuan** (Rp5.000), **Creatine** (Rp15.000), **Amino** (Rp6.000), **Oxy Burn** (Rp8.000), **Flimty** (Rp25.000), serta **Air Mineral** ukuran 600 ml (Rp5.000) dan 1.500 ml (Rp8.000).
 
 ## Guardrail Wajib (Keselamatan & Medis)
 
