@@ -57,7 +57,7 @@ Response `data`:
 - The server takes the recorder from the token, so no body has a `staffId`.
 - On every endpoint except health, login, the package list, a member's photo and the chatbot, no token gets `401` `Silakan login terlebih dahulu`, and an invalid or expired token gets `401` `Sesi login tidak valid, silakan login ulang`. Log in again to get a new token.
 - A `member` account gets `403` `Akses hanya untuk admin` on those endpoints, and reads its own data from [`GET /me`](#members-own-data-built).
-- `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built).
+- `memberId` is set for a `member` account and `null` for an admin. Member accounts are made with [`POST /members`](#members-built), or added later to an existing member with `PUT /members/:id`.
 - Letter case and spaces around `email` are ignored.
 - `401` `Email atau password salah` for an unknown email, a wrong password or a deactivated account or member. All three get the same message, so it does not show which emails exist. `400` for an empty field.
 - The seeded admin is `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD` in the backend `.env`.
@@ -108,6 +108,7 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
   "photoUrl": null,
   "joinedAt": "2026-11-28",
   "isActive": true,
+  "hasAccount": false,
   "membershipStatus": "active",
   "membershipEndDate": "2026-12-27",
   "createdAt": "timestamp"
@@ -119,7 +120,7 @@ Rules: `name` up to 100 characters, `durationDays` 1 to 3650, `price` at least 1
 | GET | `/members` | | `200` `data.members[]`. `?search=` matches name, code or phone. `?active=true` hides deactivated members |
 | GET | `/members/:id` | | `200` `data.member` |
 | POST | `/members` | `fullName`, `phone`, `address`, `gender?`, `birthDate?`, `joinedAt?`, `email?`, `password?` | `201` `data.member` |
-| PUT | `/members/:id` | same as POST without `email` and `password`, plus `isActive?` | `200` `data.member` |
+| PUT | `/members/:id` | same as POST, plus `isActive?` | `200` `data.member` |
 | DELETE | `/members/:id` | | `200`, deactivates the member |
 
 Rules:
@@ -130,7 +131,8 @@ Rules:
 - `photoUrl` is set by the server when a photo is uploaded, see [Member Photo](#member-photo-built). POST and PUT ignore it.
 - `membershipStatus` is `active`, `expired` or `none`, taken from the member's latest period that is not voided.
 - DELETE never removes the row, because payments and check-ins still point to it. `PUT` with `isActive: true` brings the member back.
-- `email` and `password` on POST make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account. PUT cannot change them yet.
+- `email` and `password` make the member's login account, with the role `member`. Both are optional, but must be sent together (`400` `Email dan password harus diisi bersamaan`). `email` must be a valid email that no other account uses (`400` `Email sudah digunakan akun lain`), and `password` needs at least 8 characters. Leave both out for a member without an account.
+- On PUT, `email` and `password` give an account to a member who has none yet, for example one registered before member accounts existed. A member who already has an account gets `400` `Member sudah memiliki akun login`, because PUT never changes an existing account. `hasAccount` shows which members have one.
 
 ## Member Photo (built)
 
