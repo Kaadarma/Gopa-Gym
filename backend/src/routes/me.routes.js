@@ -1,6 +1,6 @@
 const express = require('express')
 const prisma = require('../db')
-const { NotFoundError } = require('../errors')
+const { ClientError, NotFoundError } = require('../errors')
 const { toDateOnly } = require('../utils/date')
 const { withLatestMembership, formatMember } = require('../services/member')
 const { withDetails, formatMembership } = require('../services/membership')
@@ -15,6 +15,10 @@ router.get('/', async (req, res) => {
   })
   if (!member) {
     throw new NotFoundError('Member tidak ditemukan')
+  }
+  // Token lama masih berlaku sampai sehari, jadi member yang dinonaktifin langsung disuruh login ulang
+  if (member.deletedAt) {
+    throw new ClientError('Sesi login tidak valid, silakan login ulang', 401)
   }
 
   // Periode yang dibatalkan udah gak berlaku, jadi gak usah ditampilin ke member
