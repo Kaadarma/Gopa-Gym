@@ -125,12 +125,12 @@ export default function MemberHome() {
               ) : (
                 <>
                   <p className="mt-3 font-display text-2xl uppercase text-muted">Belum ada</p>
-                  <p className="mt-1 text-sm text-muted">Tunjukkan barcode saat datang ke gym.</p>
+                  <p className="mt-1 text-sm text-muted">Tunjukkan QR code saat datang ke gym.</p>
                 </>
               )}
             </div>
             <Link to="/member/barcode" className="mt-6">
-              <Button className="w-full">Tampilkan barcode</Button>
+              <Button className="w-full">Tampilkan QR code</Button>
             </Link>
           </Card>
 
