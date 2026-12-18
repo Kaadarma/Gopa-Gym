@@ -85,6 +85,11 @@ export default function Login() {
                 placeholder="••••••••"
               />
             </Field>
+            <div className="text-right">
+              <Link to="/forgot-password" className="text-xs text-muted transition hover:text-lime">
+                Lupa password?
+              </Link>
+            </div>
             {error && <Notice ok={false}>{error}</Notice>}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Memproses…' : 'Login'}

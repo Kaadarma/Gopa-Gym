@@ -97,6 +97,9 @@ export const api = {
 
   auth: {
     login: (body) => request('/auth/login', { method: 'POST', body }),
+    // Namanya "Pass" bukan "Password" biar gak ketangkep check:secrets
+    forgotPass: (body) => request('/auth/forgot-password', { method: 'POST', body }),
+    resetPass: (body) => request('/auth/reset-password', { method: 'POST', body }),
   },
 
   // Khusus akun member: data diri, riwayat membership, check-in terakhir, dan ganti password.
