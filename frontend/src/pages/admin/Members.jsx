@@ -202,18 +202,25 @@ export default function Members() {
     setModal('form');
   };
 
+  const apiMode = isApiConfigured();
+  const editingMember = editingId ? data.members.find((m) => m.id === editingId) : null;
+  // Di backend akun yang udah ada gak bisa diubah lewat edit, jadi kolomnya disembunyiin
+  const showAccountFields = !apiMode || !editingMember?.hasAccount;
+
   const validate = () => {
     const e = {};
     if (!form.fullName.trim()) e.fullName = 'Nama wajib diisi.';
     if (!form.phone.trim()) e.phone = 'Nomor telepon wajib diisi.';
     else if (!/^[0-9+\-\s]{8,20}$/.test(form.phone.trim())) e.phone = 'Nomor telepon tidak valid.';
     if (!form.address.trim()) e.address = 'Alamat wajib diisi.';
-    // Akun login member belum ada di backend, jadi email dan password tidak diperiksa di mode API.
-    if (!isApiConfigured()) {
+    // Di backend akun opsional, tapi kalau salah satu diisi email dan password harus lengkap
+    const fillsAccount = form.email.trim() || form.password;
+    if (showAccountFields && (!apiMode || fillsAccount)) {
       if (!form.email.trim()) e.email = 'Email wajib diisi (dipakai untuk login member).';
       else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Format email tidak valid.';
-      if (!editingId && !form.password) e.password = 'Password wajib diisi untuk akun member.';
-      else if (form.password && form.password.length < 6) e.password = 'Password minimal 6 karakter.';
+      const isCreatingAccount = !editingId || apiMode;
+      if (isCreatingAccount && !form.password) e.password = 'Password wajib diisi untuk akun member.';
+      else if (form.password && form.password.length < 8) e.password = 'Password minimal 8 karakter.';
     }
     if (!editingId && activation.on) Object.assign(e, validateActivation(activation));
     return e;
@@ -486,8 +493,8 @@ export default function Members() {
           <Field label="Alamat" error={errors.address}>
             <input className={inputCls} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
           </Field>
-          {isApiConfigured() ? (
-            <Notice ok={false}>Akun login member belum tersedia di server, jadi email dan password tidak disimpan.</Notice>
+          {!showAccountFields ? (
+            <Notice ok>Anggota ini sudah punya akun login.</Notice>
           ) : (
             <>
               <Field label="Email (login member)" error={errors.email}>
@@ -500,13 +507,13 @@ export default function Members() {
                 />
               </Field>
               <Field
-                label={editingId ? 'Password baru (kosongkan jika tidak diubah)' : 'Password akun member'}
+                label={editingId && !apiMode ? 'Password baru (kosongkan jika tidak diubah)' : 'Password akun member'}
                 error={errors.password}
               >
                 <input
                   type="password"
                   className={inputCls}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                 />
