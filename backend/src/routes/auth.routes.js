@@ -22,6 +22,11 @@ const forgotPasswordSchema = Joi.object({
   email: Joi.string().trim().lowercase().email().required().label('Email'),
 })
 
+const resetPasswordSchema = Joi.object({
+  token: Joi.string().required().label('Token'),
+  newPassword: Joi.string().min(8).required().label('Password baru'),
+})
+
 // Yang disimpan di database cuma hash-nya, biar token di link gak bisa diambil dari database
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex')
 
@@ -95,6 +100,25 @@ router.post('/forgot-password', validateBody(forgotPasswordSchema), async (req, 
   })
 
   res.json({ status: 'success', message })
+})
+
+router.post('/reset-password', validateBody(resetPasswordSchema), async (req, res) => {
+  const { token, newPassword } = req.body
+
+  const user = await prisma.user.findFirst({
+    where: { resetTokenHash: sha256(token), resetTokenExpiresAt: { gt: new Date() } },
+  })
+  if (!user) {
+    throw new ClientError('Link reset password tidak valid atau sudah kedaluwarsa')
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10)
+  // Token dikosongin lagi biar link-nya cuma bisa dipakai sekali
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
+  })
+  res.json({ status: 'success', message: 'Password berhasil diatur ulang, silakan login' })
 })
 
 module.exports = router
