@@ -156,5 +156,6 @@ export const api = {
   analytics: {
     // Payload dari tim DS, { payload, updatedAt }
     dashboard: ({ signal } = {}) => request('/analytics/dashboard', { signal }),
+    bi: () => request('/analytics/bi'),
   },
 };
