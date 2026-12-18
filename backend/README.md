@@ -155,6 +155,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/health` | Check that the server is running |
 | POST | `/api/v1/auth/login` | Log in with `email` and `password`. Returns an access token valid for one day and the user |
 | GET | `/api/v1/me` | The logged-in member's own profile, membership history and last check-in. Member accounts only |
+| PUT | `/api/v1/me/password` | Change the logged-in member's password. Send `currentPassword` and `newPassword` (at least 8 characters). Member accounts only |
 | GET | `/api/v1/packages` | List all packages. Add `?active=true` to list only packages on sale |
 | GET | `/api/v1/packages/:id` | Get one package |
 | POST | `/api/v1/packages` | Create a package: `name`, `durationDays`, `price`, optional `description` |
@@ -190,7 +191,7 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
 | POST | `/api/v1/chat` | Ask the chatbot: `message`, optional `session_id`. The question and the answer are saved in `chat_logs` |
 
-Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page), a member's photo (`GET /members/:id/photo`, since an `<img>` tag cannot send a token) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me`, which is only for member accounts.
+Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page), a member's photo (`GET /members/:id/photo`, since an `<img>` tag cannot send a token) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me` and `PUT /me/password`, which are only for member accounts.
 
 ## Testing with Postman
 
@@ -198,7 +199,7 @@ Import `postman/gopa-gym.postman_collection.json` into Postman. The collection h
 
 Before logging in, fill in the `adminPassword` variable with the admin password, and replace `admin@example.com` in the body of "Login admin (berhasil)" with the admin's email. Both are shared privately, so never commit the collection with either of them in it.
 
-Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them. The test member also gets a login account with a new email and password on every run, and "Login member (berhasil)" saves `memberToken` for the requests that read the member's own data.
+Run the folders in order, or run the whole collection with the Collection Runner. Login saves `accessToken`, which the collection sends with every request, so log in first. The create requests save the IDs they get back (`packageId`, `memberId`, `membershipId`, `checkinId`, `productId`, `saleId`) for the requests after them. The test member also gets a login account with a new email and password on every run, and "Login member (berhasil)" saves `memberToken` for the member's own requests. "Ganti password member (berhasil)" then gives the member a new password, which the later logins use.
 
 The collection writes to the shared database. It adds a package `Tes Paket`, a member `Tes Member` with a photo, a membership and a check-in, a product `Tes Produk` with one sale, and one chatbot question in `chat_logs`. The chatbot request needs the chatbot API running at `CHATBOT_URL`. The requests delete the photo and the check-in, cancel the membership and the sale, and deactivate the member, the package and the product, but these rows still stay in the database, and the test member takes up a member code. Delete them with `npx prisma studio` after testing, in this order: the payment and the sale items, then the membership and the sale, then the member, the package and the product.
 
