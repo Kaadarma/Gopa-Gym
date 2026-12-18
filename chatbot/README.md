@@ -270,11 +270,12 @@ Semua artefak ada di `models/` (**±5,7 GB, di-gitignore**):
 
 > [!IMPORTANT]
 > **Model final = baseline** (`models/baseline/Transformers/indobert_intent/`, 0.9872).
-> Namun CLI saat ini membaca `models/Transformers/indobert_intent/` (0.9861), dan API
-> mengunduh `kabomba/gopa-gym-indobert-intent` dari Hugging Face saat startup — isi repo HF
-> belum diverifikasi apakah baseline atau tuned. Untuk konsistensi: pasang baseline pada
-> path yang dibaca CLI, atau unggah baseline ke repo HF lalu tetapkan
-> `CHATBOT_MODEL_NAME`. Artefak notebook tidak otomatis mengganti model service.
+> Repo HF `kabomba/gopa-gym-indobert-intent` sudah berisi artefak baseline (commit
+> `053cec4`, `model.safetensors` LFS sha256 `4388f5c8…` identik dengan lokal) — diverifikasi
+> 2026-12-18. API mengunduh repo ini saat startup via `CHATBOT_MODEL_NAME` default; CLI
+> membaca `models/Transformers/indobert_intent/` (0,9861). Kalau mau CLI juga pakai
+> baseline, salin artefak baseline ke path tersebut atau arahkan ulang `MODEL_DIR` di
+> `chatbot.py:27`.
 
 ## Knowledge base
 
