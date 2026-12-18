@@ -9,6 +9,11 @@ const formatRupiah = (val) =>
     maximumFractionDigits: 0,
   }).format(Number(val) || 0)
 
+const formatPrediksiRupiah = (val, step = 1000) => {
+  const rounded = Math.round((Number(val) || 0) / step) * step
+  return formatRupiah(rounded)
+}
+
 export default function BusinessIntelligence() {
   const [data, setData] = useState(null)
   const [updatedAt, setUpdatedAt] = useState(null)
@@ -62,6 +67,16 @@ export default function BusinessIntelligence() {
     (sum, item) => sum + (Number(item?.predicted_revenue) || 0),
     0
   )
+  const kpiSummary = data?.business_intelligence?.kpi_summary ?? {}
+  const realtimeRevenue = Number(kpiSummary?.total_revenue_all_time ?? 0)
+
+  const topProducts = Array.isArray(data?.business_intelligence?.top_products_restock)
+    ? data.business_intelligence.top_products_restock
+    : []
+  const bestSeller = topProducts.find((p) => Number(p?.total_qty) > 0) ?? topProducts[0]
+  const bestSellerLabel = bestSeller
+    ? `${bestSeller.name} (${bestSeller.total_qty ?? 0} ${bestSeller.unit || 'pcs'})`
+    : 'Belum ada penjualan'
 
   const goldenHour = data?.business_intelligence?.golden_hour ?? {}
   const rawPeakHours = goldenHour?.by_hour ?? []
@@ -103,10 +118,24 @@ export default function BusinessIntelligence() {
       </div>
 
       {/* Menggunakan komponen Stat bawaan agar 100% seragam dengan kartu di Analytics.jsx */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label="Model ML Terbaik" value={forecast?.best_model || '-'} />
-        <Stat label="Target Bulan Prediksi" value={forecast?.target_month || '-'} />
-        <Stat label="Total Proyeksi Revenue" value={formatRupiah(totalPredicted)} />
+      {/* Grid 2x2: Analisis Revenue, Produk Terlaris, Target Bulan, & Total Proyeksi */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Stat
+          label="Analisis Revenue (Real Time)"
+          value={formatRupiah(realtimeRevenue)}
+        />
+        <Stat
+          label="Produk Terlaris"
+          value={bestSellerLabel}
+        />
+        <Stat
+          label="Target Bulan Prediksi"
+          value={forecast?.target_month || '-'}
+        />
+        <Stat
+            label="Total Proyeksi Revenue"
+            value={formatPrediksiRupiah(totalPredicted)}
+        />
       </div>
 
       {/* Grafik Batang Jam Sibuk (Per Jam & Per Hari) */}
@@ -207,7 +236,7 @@ export default function BusinessIntelligence() {
                   <tr key={row.date}>
                     <td className="px-4 py-2.5">{row.date}</td>
                     <td className="px-4 py-2.5 font-medium text-lime-400">
-                      {formatRupiah(row.predicted_revenue)}
+                        {formatPrediksiRupiah(row.predicted_revenue)}
                     </td>
                   </tr>
                 ))}
