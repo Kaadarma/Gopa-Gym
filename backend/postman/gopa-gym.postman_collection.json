@@ -197,6 +197,43 @@
             "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Tes Member\",\n  \"phone\": \"081299999999\",\n  \"address\": \"Alamat Tes Baru\"\n}", "options": { "raw": { "language": "json" } } },
             "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}"] }
           }
+        },
+        {
+          "name": "Upload foto member (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"photo\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
+        },
+        {
+          "name": "Upload foto format GIF (ditolak)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400))", "pm.test('Pesan validasi', () => pm.expect(pm.response.json().message).to.eql('Foto harus berupa gambar JPG, PNG, atau WEBP'))"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"photo\": \"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
+        },
+        {
+          "name": "Lihat foto tanpa login (berhasil)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))", "pm.test('Isinya gambar PNG', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('image/png'))"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
+        },
+        {
+          "name": "Hapus foto member",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200))"] } }],
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{apiHost}}/api/v1/members/{{memberId}}/photo", "host": ["{{apiHost}}"], "path": ["api", "v1", "members", "{{memberId}}", "photo"] }
+          }
         }
       ]
     },

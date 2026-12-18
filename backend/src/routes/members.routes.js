@@ -20,7 +20,6 @@ const memberSchema = Joi.object({
   gender: Joi.string().valid('male', 'female').allow(null).label('Jenis kelamin'),
   birthDate: Joi.string().pattern(datePattern).allow(null).label('Tanggal lahir'),
   joinedAt: Joi.string().pattern(datePattern).label('Tanggal bergabung'),
-  photoUrl: Joi.string().trim().max(500).allow('', null).label('Foto'),
   isActive: Joi.boolean().label('Status aktif'),
 })
 
@@ -55,7 +54,6 @@ const nextMemberCode = async () => {
 // isActive dari form disimpan sebagai deletedAt
 const toData = (body) => {
   const { isActive, ...data } = body
-  data.photoUrl = data.photoUrl || null
   if (data.birthDate) data.birthDate = new Date(data.birthDate)
   if (data.joinedAt) data.joinedAt = new Date(data.joinedAt)
   if (isActive !== undefined) data.deletedAt = isActive ? null : new Date()
