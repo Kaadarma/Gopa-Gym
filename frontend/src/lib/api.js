@@ -99,6 +99,12 @@ export const api = {
     login: (body) => request('/auth/login', { method: 'POST', body }),
   },
 
+  // Khusus akun member: data diri, riwayat membership, check-in terakhir, dan ganti password.
+  me: {
+    get: () => request('/me'),
+    changePass: (body) => request('/me/password', { method: 'PUT', body }),
+  },
+
   packages: {
     // activeOnly=true untuk dropdown pilih paket
     list: async ({ activeOnly = false, signal } = {}) =>
