@@ -31,6 +31,9 @@ Part of the Asah 2026 Capstone Project (led by Dicoding, supported by GoTo), tea
    | `SEED_ADMIN_PASSWORD` | Password for the dummy admin account (`admin@example.com`) created by the seed | required for seeding |
    | `JWT_SECRET` | Secret key that signs login tokens. Use a long random text | required |
    | `CHATBOT_URL` | Address of the chatbot API in `../chatbot`, which `POST /chat` passes messages on to | required for the chatbot |
+   | `RESEND_API_KEY` | Resend API key with sending access, used to send password reset emails | required for password reset |
+   | `MAIL_FROM` | Sender of those emails, on the domain verified in Resend | required for password reset |
+   | `APP_URL` | Frontend address used in the password reset link, `https://gopagym.my.id` on the VPS | required for password reset |
 
    Both database URLs are in the Supabase dashboard under **Connect → ORMs → Prisma**. To make a `JWT_SECRET`, run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 

@@ -3,6 +3,7 @@ import { homeFor, useStore } from './lib/store';
 import { AdminLayout, MemberLayout } from './components/Layout';
 import { Card } from './components/ui';
 import Login from './pages/Login';
+import { ForgotPassword, ResetPassword } from './pages/PasswordReset';
 import Landing from './pages/Landing';
 import AdminDashboard from './pages/admin/Dashboard';
 import Members from './pages/admin/Members';
@@ -40,6 +41,9 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      {/* Alamat ini dipakai di link email dari backend, jangan diganti */}
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       <Route
         path="/admin"
