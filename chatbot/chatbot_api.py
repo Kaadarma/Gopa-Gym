@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 load_dotenv()
@@ -424,7 +424,19 @@ def route_chat(teks_user: str, knowledge: dict[str, str], recommendation_state: 
 
 knowledge_base = parse_knowledge_base(KB_PATH)
 
-app = FastAPI(title="Gopa Gym Chatbot API", version="1.0.0")
+app = FastAPI(
+    title="Gopa Gym Chatbot API",
+    version="1.0.0",
+    summary="Chat asisten virtual Gopa Gym: klasifikasi intent + jawaban Gemini.",
+    description=(
+        "Service chatbot Gopa Gym. Alur: validasi input → guardrail medis → "
+        "klasifikasi intent (IndoBERT) → jawaban template, knowledge base via Gemini, "
+        "atau slot filling rekomendasi latihan.\n\n"
+        "Coba langsung lewat tombol **Try it out** di halaman ini; "
+        "spesifikasi mentah tersedia di [`/openapi.json`](/openapi.json), "
+        "dokumentasi alternatif di [`/redoc`](/redoc)."
+    ),
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -450,23 +462,62 @@ def _session_state(session_id: str) -> dict:
 
 
 class ChatRequest(BaseModel):
-    message: str
-    session_id: str | None = None
+    message: str = Field(
+        description="Pesan pengguna. Spasi awal/akhir dibuang; maksimum 500 karakter.",
+        examples=["Apa saja fasilitas di Gopa Gym?"],
+    )
+    session_id: str | None = Field(
+        default=None,
+        description=(
+            "ID sesi dari response sebelumnya. Kirim ulang agar slot filling "
+            "rekomendasi berlanjut; kosongkan untuk sesi baru."
+        ),
+        examples=["e3af20e07d0c4c6a9c8b7f5a2d1e4c30"],
+    )
 
 
 class ChatResponse(BaseModel):
-    session_id: str
-    intent: str
-    confidence: float
-    jawaban: str
+    session_id: str = Field(description="ID sesi; kirim balik pada pesan berikutnya.")
+    intent: str = Field(
+        description='Label intent hasil routing; `""` untuk input kosong/terlalu panjang.'
+    )
+    confidence: float = Field(description="Confidence classifier (0–1).")
+    jawaban: str = Field(description="Jawaban chatbot atau pesan validasi.")
 
 
-@app.get("/health")
+class HealthResponse(BaseModel):
+    status: str = Field(description='Selalu `"ok"` selama service hidup.')
+
+
+@app.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> dict:
+    """Cek apakah service aktif."""
     return {"status": "ok"}
 
 
-@app.post("/chat", response_model=ChatResponse)
+@app.post(
+    "/chat",
+    response_model=ChatResponse,
+    tags=["chat"],
+    summary="Kirim satu pesan ke chatbot",
+    description=(
+        "Input kosong atau >500 karakter tetap dijawab `200` dengan `intent: \"\"` dan "
+        "penjelasan di `jawaban`. Gemini yang gagal (key kosong, kuota habis, error) "
+        "dibalas `503` dengan `detail` yang aman ditampilkan ke pengguna."
+    ),
+    responses={
+        503: {
+            "description": "Gemini tidak tersedia atau belum dikonfigurasi.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Layanan jawaban AI sedang tidak tersedia. Silakan coba lagi nanti."
+                    }
+                }
+            },
+        }
+    },
+)
 def chat(req: ChatRequest) -> ChatResponse:
     session_id = req.session_id or uuid.uuid4().hex
     text = req.message.strip()

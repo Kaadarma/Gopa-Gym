@@ -372,7 +372,9 @@ non-`200`.
 - CORS memakai `CHATBOT_CORS_ORIGINS` (default `*`), mengizinkan method `GET` dan `POST`,
   serta header `Content-Type`. CORS berlaku untuk browser, bukan curl/Postman.
 - Model intent dimuat sekali saat modul API diimpor/startup, bukan pada setiap request.
-- Dokumentasi interaktif tersedia di `http://localhost:8000/docs`.
+- Dokumentasi OpenAPI siap coba: Swagger UI di `/docs` (tombol **Try it out**), ReDoc di
+  `/redoc`, spesifikasi mentah di `/openapi.json`. Field request/response punya deskripsi
+  dan contoh, endpoint diberi tag `health`/`chat`, dan contoh error `503` ikut terdokumentasi.
 
 ## Integrasi frontend
 
@@ -509,7 +511,10 @@ tambahan. Daftar mentah di [`checklist-AI.txt`](./checklist-AI.txt).
   memberi HTTP 503 agar FE dapat menampilkan pesan dan opsi coba lagi; tidak ada timeout
   khusus atau bukti pengujian skenario kuota/kegagalan live.
 - [ ] Mengintegrasikan chatbot ke Telegram atau WhatsApp.
-- [x] Menyediakan dokumentasi OpenAPI/Swagger FastAPI di `/docs`.
+- [x] Menyediakan dokumentasi OpenAPI/Swagger FastAPI yang bisa dicoba langsung:
+  Swagger UI `/docs` (Try it out), ReDoc `/redoc`, dan spesifikasi `/openapi.json`;
+  field request/response berdeskripsi + contoh, endpoint bertag, contoh `503`
+  terdokumentasi. Diverifikasi lokal: ketiganya merespons `200`.
 
 ## Struktur folder
 
