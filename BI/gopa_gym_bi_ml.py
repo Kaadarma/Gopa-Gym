@@ -461,7 +461,6 @@ class GopaGymAnalyticsEngine:
         X_test, y_test = test_df[feature_cols], test_df["total_revenue"]
 
         candidates = {
-            "Ridge Regression": Ridge(alpha=10.0),
             "Random Forest": RandomForestRegressor(n_estimators=150, max_depth=8, random_state=42, n_jobs=-1),
             "Gradient Boosting": GradientBoostingRegressor(n_estimators=120, max_depth=3, learning_rate=0.06, random_state=42),
         }
@@ -507,6 +506,8 @@ class GopaGymAnalyticsEngine:
         history = daily[["date_dt", "total_revenue"]].copy().sort_values("date_dt").reset_index(drop=True)
         forecast_rows = []
         cur_dt = last_dt + pd.Timedelta(days=1)
+        max_hist_rev = float(daily["total_revenue"].max())
+        upper_cap = max(max_hist_rev * 2.0, float(daily["total_revenue"].mean()) * 5.0)
 
         while cur_dt <= next_month_end:
             idx_t = len(history)
@@ -535,7 +536,8 @@ class GopaGymAnalyticsEngine:
                 "rolling_mean_30": float(np.mean(rev_vals[-30:])),
             }])
 
-            pred_val = max(0.0, float(best_model_cls.predict(row_feat[feature_cols])[0]))
+            raw_pred = float(best_model_cls.predict(row_feat[feature_cols])[0])
+            pred_val = min(upper_cap, max(0.0, raw_pred))
             history = pd.concat([history, pd.DataFrame([{"date_dt": cur_dt, "total_revenue": pred_val}])], ignore_index=True)
 
             if cur_dt >= next_month_start:
@@ -671,6 +673,34 @@ class GopaGymAnalyticsEngine:
             if os.path.exists(sim_out):
                 os.remove(sim_out)
 
+def run_bi_pipeline(db_url: str | None = None) -> dict:
+    """Menarik 9 tabel dari Supabase PostgreSQL lalu menjalankan pipeline BI & ML."""
+    import re
+    from sqlalchemy import create_engine
+
+    url = db_url or os.getenv("DATABASE_URL")
+    if not url:
+        raise RuntimeError("DATABASE_URL belum diatur.")
+
+    clean_url = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
+    db_engine = create_engine(clean_url, pool_pre_ping=True)
+
+    tables = {}
+    with db_engine.connect() as conn:
+        for tbl in REQUIRED_TABLES:
+            tables[tbl] = pd.read_sql(f'SELECT * FROM public."{tbl}"', conn)
+
+    analytics = GopaGymAnalyticsEngine()
+    daily = analytics.build_daily_revenue_series(tables)
+    bi_payload = analytics.compute_business_intelligence(tables, daily)
+    ml_payload = analytics.train_and_forecast_next_month(daily)
+
+    return {
+        "schema_version": "gopa-gym-bi-ml-v1.3-supabase",
+        "updated_at": datetime.now(WITA_OFFSET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "business_intelligence": bi_payload,
+        "ml_forecast": ml_payload,
+    }
 
 def main():
     parser = argparse.ArgumentParser(description="Gopa Gym BI & ML Dynamic Auto-Update Pipeline")
