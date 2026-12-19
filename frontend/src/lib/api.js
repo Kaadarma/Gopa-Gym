@@ -125,6 +125,7 @@ export const api = {
     get: async (id) => (await request(`/members/${id}`)).member,
     create: async (body) => (await request('/members', { method: 'POST', body })).member,
     update: async (id, body) => (await request(`/members/${id}`, { method: 'PUT', body })).member,
+    uploadPhoto: (id, photo) => request(`/members/${id}/photo`, { method: 'PUT', body: { photo } }),
     // Backend menonaktifkan member (tidak menghapus). Untuk mengaktifkan lagi pakai update({ ..., isActive: true }).
     deactivate: (id) => request(`/members/${id}`, { method: 'DELETE' }),
     memberships: async (id) => (await request(`/members/${id}/memberships`)).memberships,

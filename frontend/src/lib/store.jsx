@@ -14,6 +14,7 @@ import {
 } from './utils';
 import { PAGE_KEYS, loadData, loadSession, newQrToken, saveData, saveSession } from './localData';
 import { api as backend, isApiConfigured, tokenStore } from './api';
+import { config } from './config';
 
 export { PAGE_KEYS, newQrToken };
 
@@ -27,6 +28,9 @@ const timeOf = (iso) =>
   new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: WITA });
 const dateOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: WITA });
 
+// photoUrl dari backend cuma path, alamat backend ditaruh di depan biar fotonya tetap kebuka pas dev beda port
+const photoOf = (url) => (url ? `${config.apiUrl}${url}` : null);
+
 const fromApiMember = (m) => ({
   id: m.id,
   memberCode: m.memberCode,
@@ -34,7 +38,7 @@ const fromApiMember = (m) => ({
   fullName: m.fullName,
   phone: m.phone,
   address: m.address || '',
-  photoUrl: m.photoUrl,
+  photoUrl: photoOf(m.photoUrl),
   joinedAt: m.joinedAt,
   hasAccount: m.hasAccount,
   deletedAt: m.isActive ? null : today(),
@@ -212,9 +216,6 @@ export function StoreProvider({ children }) {
 
       saveMember(form) {
         if (isApiConfigured()) {
-          if (form.photoUrl) {
-            return Promise.resolve({ ok: false, msg: 'Foto belum bisa disimpan ke server. Kosongkan foto dulu.' });
-          }
           const body = { fullName: form.fullName, phone: form.phone, address: form.address };
           // Akun login opsional di backend, jadi cuma dikirim kalau diisi
           if (form.email && form.password) {
@@ -223,7 +224,20 @@ export function StoreProvider({ children }) {
           }
           const req = form.id ? backend.members.update(form.id, body) : backend.members.create(body);
           return req.then(
-            (m) => refreshAll().then(() => ({ ok: true, id: m?.id ?? form.id })),
+            async (m) => {
+              const id = m?.id ?? form.id;
+              let photoError = null;
+              // Foto baru dari input masih data URL, foto lama udah berupa link jadi gak diupload ulang
+              if (form.photoUrl && form.photoUrl.startsWith('data:')) {
+                try {
+                  await backend.members.uploadPhoto(id, form.photoUrl);
+                } catch (err) {
+                  photoError = err.message;
+                }
+              }
+              await refreshAll();
+              return { ok: true, id, photoError };
+            },
             (err) => ({ ok: false, msg: err.message }),
           );
         }
@@ -428,7 +442,7 @@ export function StoreProvider({ children }) {
                 ok: true,
                 raw: text,
                 memberId,
-                member: { ...res.member, phone: local?.phone ?? '' },
+                member: { ...res.member, photoUrl: photoOf(res.member.photoUrl), phone: local?.phone ?? '' },
                 status: res.status,
                 membership: res.membership,
                 pkg: res.membership ? { name: res.membership.package.name } : null,
