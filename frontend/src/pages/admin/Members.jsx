@@ -283,6 +283,14 @@ export default function Members() {
         return;
       }
     }
+    // Anggotanya udah kesimpan, jadi simpan ulang cukup upload fotonya tanpa bikin akun lagi
+    if (res.photoError) {
+      saveForm.abort();
+      setEditingId(res.id);
+      setForm((f) => ({ ...f, password: '' }));
+      setErrors({ form: `Anggota sudah disimpan, tetapi foto belum tersimpan: ${res.photoError}` });
+      return;
+    }
     saveForm.succeed(() => setModal(null));
   };
 
