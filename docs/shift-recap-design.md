@@ -1,6 +1,6 @@
 # Kasir dan Rekap Otomatis (desain v0.5)
 
-Status: **acuan sementara**, revisi dari rapat tim 8 Desember 2026. Tabelnya sudah ada di database, endpoint-nya belum.
+Status: **acuan sementara**, revisi dari rapat tim 8 Desember 2026. Tabel dan endpoint-nya sudah dibuat, kecuali stok di tahap 2.
 
 ## Yang Berubah dari v0.4
 
@@ -269,7 +269,7 @@ Tidak ada data asli yang hilang, karena tabel rekap masih kosong. `api-contract.
 ## Tahapan
 
 - Tahap 1: pencatat dari login, kasir, pembatalan, riwayat transaksi, rekap harian, bulanan, dan tahunan beserta unduhan CSV, produk dan harga, data lama dari buku, serta penghapusan role owner.
-- Tahap 2, kalau tahap 1 sudah jalan dan waktunya masih cukup sebelum 20 Desember: stok datang, hitungan stok, dan laporan stok.
+- Tahap 2: stok datang, hitungan stok, dan laporan stok. Tahap ini tidak sempat dibuat sebelum 20 Desember.
 
 ## Untuk Data Science
 

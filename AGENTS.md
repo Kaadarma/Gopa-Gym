@@ -23,7 +23,7 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 
 ## Frontend
 
-- Data defaultnya dari **localStorage** (`src/lib/localData.js`). Kalau `VITE_API_URL` kosong, frontend berjalan tanpa backend. Saat ini hanya endpoint `/packages` yang benar-benar manggil backend — anggota, membership, transaksi, check-in masih lokal.
+- Data defaultnya dari **localStorage** (`src/lib/localData.js`). Kalau `VITE_API_URL` kosong, frontend berjalan tanpa backend. Kalau `VITE_API_URL` diisi, login, paket, anggota, membership, check-in, produk, transaksi, dan analitik diambil dari backend.
 - `src/lib/api.js` sengaja tetap ada walau tak terpakai tanpa `VITE_API_URL` — jangan dihapus, itu bagian dari rancangan fallback.
 - Chatbot di `src/lib/chatbot.js` adalah **keyword matcher statis**, dan tetap jadi fallback. Panggilan ke `chatbot/` (service Python) ada di `src/lib/chatbotApi.js`, lewat `VITE_CHATBOT_URL`. Jangan campur keduanya dalam satu file.
 - Khusus frontend, isi `.env` dengan variabel awalan `VITE_` saja (`VITE_API_URL`, `VITE_DEMO_MEMBER_EMAIL`, dst). Pakai `.env.local` supaya tidak ter-commit.
@@ -34,7 +34,7 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 - Env diload manual: `--env-file-if-exists=.env` di `dev`/`start`, dan `prisma.config.js` pakai `process.loadEnvFile('.env')` karena Prisma CLI tidak baca `.env` sendiri.
 - Dua connection string Supabase **tidak boleh ditukar**: `DATABASE_URL` (port 6543, pooler, dipakai app lewat `@prisma/adapter-pg`) dan `DIRECT_URL` (port 5432, dipakai migrasi). Ambil dari Supabase: **Connect → ORM → Prisma**.
 - `src/db.js` mengekspor **satu instance `PrismaClient`**. Jangan bikin instance baru — komentar di file itu sendiri bilang koneksinya bisa habis.
-- Hapus paket = soft delete (`isActive: false`), karena data dipakai riwayat membership.
+- Paket cuma bisa dihapus permanen kalau belum dipakai membership. Paket yang sudah dipakai cukup dinonaktifkan (`isActive: false`), karena datanya dipakai riwayat membership.
 - Response envelope `{ status, message?, data? }`, `message` dalam Bahasa Indonesia dan aman ditampilkan ke staff. ID selalu UUID, uang integer rupiah, tanggal WITA (`src/utils/date.js`), timestamp UTC. Kontrak lengkap di `docs/api-contract.md`.
 - Validasi body lewat Joi + `validateBody` (lihat `packages.routes.js` untuk pola).
 - Schema: **jangan pakai `npx prisma migrate dev`**. Database Supabase dipakai bareng, dan perintah itu bisa minta reset yang menghapus semua data. Ikuti langkah di `backend/README.md` bagian *Changing the schema*. `npm install` otomatis `prisma generate` (postinstall, enggak butuh DB). Seed butuh `SEED_ADMIN_PASSWORD` dan jalankan via `npx prisma db seed` (config seed ada di `prisma.config.js`).
@@ -58,4 +58,4 @@ Tidak ada script `test` di `frontend/package.json` maupun `backend/package.json`
 ## Jangan diintervensi
 
 - `.harness/` adalah konfigurasi OpenCode harness (pipeline build), bukan konfigurasi aplikasi.
-- `docs/erd.dbml` + `docs/shift-recap-design.md` adalah dokumen spesifikasi yang melandasi API dan schema. `docs/api-contract.md` statusnya draft v0.3, masih "waiting for review by the frontend".
+- `docs/erd.dbml` + `docs/shift-recap-design.md` adalah dokumen spesifikasi yang melandasi API dan schema. `docs/api-contract.md` sudah dipakai frontend, dan yang ditandai *planned* belum dibuat.
