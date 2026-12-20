@@ -167,9 +167,7 @@ Detail teknis (routing, 14 intent, slot filling, konfigurasi env, troubleshootin
 
 Layanan *backend* berbasis **FastAPI** dan **Python** yang berfungsi mengolah data transaksi keanggotaan (*membership*) Gopa Gym dari **Supabase PostgreSQL**, menjalankan model *Machine Learning* (*Linear Regression* & *Logistic Regression*), serta menyimpan hasil analitik dan prediksi ke dalam tabel `public.dashboard_analytics` (`id = 1`) untuk dikonsumsi oleh Dashboard Admin.
 
----
-
-## Arsitektur & Alur Kerja
+### Arsitektur & Alur Kerja
 
 1. **Trigger Otomatis:** Setiap kali terjadi penambahan/perubahan data pembayaran atau keanggotaan di Supabase, **Supabase Database Webhook** mengirim request `POST` ke endpoint `/webhook/recalculate` dengan header `x-webhook-secret`.
 2. **Background Worker:** FastAPI menerima request, memvalidasi *secret*, lalu menjalankan `pipeline.py` di latar belakang (*BackgroundTasks*).
@@ -180,14 +178,12 @@ Layanan *backend* berbasis **FastAPI** dan **Python** yang berfungsi mengolah da
    - Melatih **Linear Regression** untuk *forecasting* jumlah transaksi bulan berikutnya.
    - Melatih **Logistic Regression** (berbasis fitur RFM) untuk menghitung probabilitas perpanjangan (*renewal*) setiap member serta mengelompokkannya ke segmen: `Loyalist (Peluang Tinggi)`, `Potensial (Perlu Pengingat)`, atau `Berisiko Churn (Butuh Promo)`.
 4. **Penyimpanan Snapshot:** Hasil akhir di-`UPSERT` dalam format `JSONB` ke tabel `public.dashboard_analytics` (`id = 1`).
-5. **Konsumsi Website (Frontend):** Dashboard Admin cukup membaca satu baris data (`id = 1`) dari Supabase tanpa perlu memanggil server ML ini secara langsung.
+5. **Konsumsi Website (Frontend):** Backend membaca baris `id = 1` lewat `GET /api/v1/analytics/dashboard`, lalu Dashboard Admin menampilkannya. Frontend tidak memanggil server ML ini secara langsung.
 
----
-
-## Struktur Folder
+### Struktur folder `members-analytics/`
 
 ```text
-gopagym-ml-analytics/
+members-analytics/
 ├── app.py                 # Entrypoint FastAPI (health check & webhook endpoint)
 ├── pipeline.py            # Logika data cleaning, agregasi KPI, dan model ML
 ├── evaluate_models.py     # Skrip evaluasi performa model
@@ -195,11 +191,13 @@ gopagym-ml-analytics/
 ├── requirements.txt       # Daftar dependensi Python
 ├── Dockerfile             # Konfigurasi container untuk deployment di Render
 └── README.md              # Dokumentasi ini
+```
 
-- `members-analytics/`: layanan FastAPI yang menghitung analitik anggota dengan Linear Regression dan Logistic Regression. Setiap ada pembayaran baru, Supabase Database Webhook memicu layanan ini, lalu hasilnya disimpan ke tabel `dashboard_analytics` baris `id = 1`.
-- `BI/`: pipeline Business Intelligence dan prediksi pendapatan yang mengisi baris `id = 2` di tabel yang sama.
+### BI
 
-Backend membaca kedua baris itu lewat `GET /api/v1/analytics/dashboard` dan `GET /api/v1/analytics/bi`, lalu frontend menampilkannya di halaman Analytics.
+`BI/` berisi pipeline Business Intelligence dan prediksi pendapatan yang mengisi baris `id = 2` di tabel yang sama. Backend membacanya lewat `GET /api/v1/analytics/bi`, lalu frontend menampilkannya di tab Business Intelligence halaman Analytics.
+
+### Menjalankan di lokal
 
 ```bash
 cd members-analytics
