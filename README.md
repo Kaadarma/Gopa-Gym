@@ -195,7 +195,37 @@ members-analytics/
 
 ### BI
 
-`BI/` berisi pipeline Business Intelligence dan prediksi pendapatan yang mengisi baris `id = 2` di tabel yang sama. Backend membacanya lewat `GET /api/v1/analytics/bi`, lalu frontend menampilkannya di tab Business Intelligence halaman Analytics.
+`BI/` berisi layanan Business Intelligence dan prediksi pendapatan yang menulis ke baris `id = 2` pada tabel `dashboard_analytics`. Baris `id = 1` tetap milik Member Analytics.
+
+Alurnya:
+
+1. **Data:** `run_bi_pipeline()` di `BI/gopa_gym_bi_ml.py` menarik 9 tabel Supabase: `users`, `packages`, `products`, `members`, `memberships`, `payments`, `checkins`, `sales`, dan `sale_items`.
+2. **Aturan hitung:** baris dengan `voided_at` terisi diabaikan; data `is_backfill = true` ikut dihitung untuk member baru, perpanjangan, member aktif, dan retensi, tetapi tidak masuk omzet kasir maupun training ML. Tanggal memakai WITA. Produk dibagi dari `products.kind` (`visit` untuk tamu harian, `goods` untuk produk) tanpa daftar produk yang di-hardcode.
+3. **BI:** `business_intelligence` berisi `kpi_summary`, `monthly_trend`, `top_products_restock`, `golden_hour`, dan `demographics`.
+4. **ML:** **Random Forest** dan **Gradient Boosting** dibandingkan berdasarkan MAE. Model terbaik memprediksi omzet harian sampai akhir bulan berikutnya (`ml_forecast.daily_forecast`) beserta `confidence_interval`. Nilai prediksi dibatasi `upper_cap` agar tidak melonjak.
+5. **Simpan:** `BI/app.py` (FastAPI) menjalankan pipeline lalu melakukan UPSERT payload JSONB ke `dashboard_analytics` (`id = 2`):
+   - `GET /` — health check dan status konfigurasi database.
+   - `POST /webhook/recalculate-bi` — menjadwalkan hitung ulang di background.
+   - `POST /recalculate-bi/sync` — hitung ulang langsung secara sinkron.
+   - Jika env `WEBHOOK_SECRET` diisi, kedua endpoint POST mewajibkan header `x-webhook-secret`.
+6. **Tampil:** backend membaca baris `id = 2` lewat `GET /api/v1/analytics/bi`, frontend memanggilnya lewat `api.analytics.bi()`, lalu `BusinessIntelligence.jsx` menampilkannya di tab Business Intelligence halaman Analytics.
+
+Menjalankan BI:
+
+```bash
+cd BI
+pip install -r requirements.txt
+
+# Layanan FastAPI, butuh DATABASE_URL; WEBHOOK_SECRET opsional
+uvicorn app:app --port 7861   # contoh port lokal, sesuaikan bila terpakai
+
+# Atau pipeline CSV manual tanpa webhook
+py gopa_gym_bi_ml.py --data-dir ./data --output ./bi_dashboard_output.json
+py gopa_gym_bi_ml.py --data-dir ./data --output ./bi_dashboard_output.json --watch --interval 5
+py gopa_gym_bi_ml.py --data-dir ./data --demo-update
+```
+
+Output pipeline CSV memakai schema `gopa-gym-bi-ml-v1.2-backfill-aware` dengan `data_fingerprint_sha256`, sedangkan payload dari layanan Supabase memakai `gopa-gym-bi-ml-v1.3-supabase`. Detail lengkap ada di [BI/readme_integrasi_bi_gopa_gym.md](BI/readme_integrasi_bi_gopa_gym.md).
 
 ### Menjalankan di lokal
 
