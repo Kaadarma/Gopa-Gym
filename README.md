@@ -17,11 +17,15 @@ Aplikasi: https://gopagym.my.id
 - Kasir untuk penjualan produk dan pemasukan lain, termasuk pembatalan transaksi.
 - Rekap pemasukan harian, bulanan, dan tahunan.
 - Analitik anggota dan Business Intelligence (prediksi pendapatan dan jam sibuk).
+- admin@gopagym.my.id (akun Admin testing)
+  AdminGopa2026* (password)
 
 **Member**
 
 - Kartu anggota dengan kode QR dan status membership.
 - Ganti password.
+- tes.member@gopagym.my.id (akun member testing)
+  akuntest12345
 
 **Umum**
 
