@@ -166,11 +166,11 @@ curl http://localhost:7861/
 
 # Hitung ulang dan simpan langsung
 curl -X POST http://localhost:7861/recalculate-bi/sync \
-  -H "x-webhook-secret: $WEBHOOK_SECRET"
+  -H "x-webhook-secret: ${WEBHOOK_SECRET}"
 
 # Hitung ulang di background
 curl -X POST http://localhost:7861/webhook/recalculate-bi \
-  -H "x-webhook-secret: $WEBHOOK_SECRET"
+  -H "x-webhook-secret: ${WEBHOOK_SECRET}"
 ```
 
 ### Pipeline CSV (tanpa database)
