@@ -213,7 +213,7 @@ Layanan ini menulis ke database yang ditunjuk `DATABASE_URL`, jadi pakai databas
 |---|---|
 | Frontend, backend, chatbot | VPS SumoPod di https://gopagym.my.id. Nginx menyajikan frontend, PM2 menjalankan backend dan chatbot. |
 | Database | Supabase |
-| Layanan analitik anggota | Render (https://gopagym-ml-analytics.onrender.com) |
+| Layanan analitik member | Render (https://gopagym-ml-analytics.onrender.com) |
 
 Deploy ke VPS masih manual: setelah merge ke `main`, tarik perubahan di server lalu jalankan langkah di [docs/deployment.md](docs/deployment.md#updating). Layanan di Render versi gratis tidur saat lama tidak dipakai, jadi permintaan pertamanya bisa butuh lebih dari 20 detik.
 
