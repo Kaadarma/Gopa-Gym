@@ -199,17 +199,28 @@ members-analytics/
 
 ### BI
 
-`BI/` berisi pipeline Business Intelligence dan prediksi pendapatan yang mengisi baris `id = 2` di tabel yang sama. Backend membacanya lewat `GET /api/v1/analytics/bi`, lalu frontend menampilkannya di tab Business Intelligence halaman Analytics.
+Pipeline berbasis **Python** (dan worker **FastAPI** opsional) yang mengolah data transaksi keanggotaan, kasir, serta kehadiran dari **Supabase PostgreSQL** untuk menghasilkan analitik bisnis operasional dan proyeksi pendapatan bulan berikutnya, lalu menyimpannya ke tabel `public.dashboard_analytics` baris **`id = 2`** (terpisah dari `id = 1` milik *Member Analytics*).
 
-### Menjalankan di lokal
+#### Arsitektur & Alur Kerja
 
-```bash
-cd members-analytics
-pip install -r requirements.txt   # Python 3.11
-uvicorn app:app --port 7860       # butuh DATABASE_URL
-```
+1. **Trigger Otomatis (GitHub Actions):** Workflow `.github/workflows/bi-update.yaml` berjalan otomatis setiap hari pukul **02:00 WITA** (`18:00 UTC`), dan dapat dipicu manual kapan saja melalui tab **Actions** (*workflow dispatch*). Pipeline juga dapat dijalankan secara *on-demand* lewat worker FastAPI (`BI/app.py`) melalui `POST /webhook/recalculate-bi` atau `POST /recalculate-bi/sync`.
+2. **Ekstraksi & Pembersihan Data:** Fungsi `run_bi_pipeline()` menarik 9 tabel utama dari Supabase (`users`, `packages`, `products`, `members`, `memberships`, `payments`, `checkins`, `sales`, `sale_items`), menyaring transaksi valid (`voided_at IS NULL`), serta memisahkan data migrasi buku (`is_backfill = True`) agar tidak terhitung ganda pada omzet kasir.
+3. **Komputasi BI & ML Forecasting:**
+   - Menghitung KPI pendapatan *real-time*, produk terlaris beserta prioritas *restock* secara dinamis, dan pola jam sibuk operasional (*golden hour*) berdasarkan jam serta hari (WITA) yang menggabungkan data *check-in* member dan kunjungan tamu harian (`kind = 'visit'`).
+   - Membandingkan model berbasis pohon (**Random Forest** dan **Gradient Boosting**) berdasarkan *MAE* terendah serta menerapkan batas atas (*upper cap*) untuk memproyeksikan pendapatan harian dan total bulan berikutnya.
+4. **Penyimpanan Snapshot:** Hasil akhir di-`UPSERT` dalam format `JSONB` ke tabel `public.dashboard_analytics` (`id = 2`).
+5. **Konsumsi Website (Frontend):** Backend (`backend/src/routes/analytics.routes.js`) membaca baris `id = 2` lewat `GET /api/v1/analytics/bi`, lalu `frontend/src/components/BusinessIntelligence.jsx` menampilkannya di tab **Business Intelligence** pada halaman `/admin/analytics`.
 
-Layanan ini menulis ke database yang ditunjuk `DATABASE_URL`, jadi pakai database milik sendiri saat mencoba di lokal. Detailnya ada di [members-analytics/README.md](members-analytics/README.md) dan [BI/readme_integrasi_bi_gopa_gym.md](BI/readme_integrasi_bi_gopa_gym.md).
+#### Struktur folder `BI/`
+
+```text
+BI/
+├── gopa_gym_bi_ml.py              # Pipeline utama BI, agregasi KPI, model ML, & fungsi run_bi_pipeline()
+├── app.py                         # Entrypoint FastAPI opsional (health check & webhook recalculate)
+├── requirements.txt               # Daftar dependensi Python
+├── bi_dashboard_output.json       # Contoh output JSON hasil pipeline lokal
+├── gopa_gym_data/                 # 9 file CSV dummy untuk pengujian lokal tanpa database
+└── readme_integrasi_bi_gopa_gym.md # Panduan lengkap integrasi, lokal, dan deploy BI
 
 ## Deploy
 
