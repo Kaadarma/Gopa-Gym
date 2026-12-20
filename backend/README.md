@@ -157,6 +157,8 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 |---|---|---|
 | GET | `/api/v1/health` | Check that the server is running |
 | POST | `/api/v1/auth/login` | Log in with `email` and `password`. Returns an access token valid for one day and the user |
+| POST | `/api/v1/auth/forgot-password` | Email a password reset link to `email`, valid for 30 minutes. Every valid email gets the same `200`, so it does not show which emails exist |
+| POST | `/api/v1/auth/reset-password` | Set a new password with `token` from the emailed link and `newPassword` (at least 8 characters) |
 | GET | `/api/v1/me` | The logged-in member's own profile, membership history and last check-in. Member accounts only |
 | PUT | `/api/v1/me/password` | Change the logged-in member's password. Send `currentPassword` and `newPassword` (at least 8 characters). Member accounts only |
 | GET | `/api/v1/packages` | List all packages. Add `?active=true` to list only packages on sale |
@@ -192,9 +194,11 @@ The full contract with the frontend, including planned endpoints, is in [docs/ap
 | GET | `/api/v1/reports/daily` | Recap of one day: daily visitors, new members and renewals, goods sold, and money per payment method and per admin. Voided rows and old data from the paper log are not counted. `?date=YYYY-MM-DD`, default today |
 | GET | `/api/v1/reports/monthly` | Recap of one month in the same shape as the daily recap, plus one row per day up to today. `?month=YYYY-MM`, default this month |
 | GET | `/api/v1/reports/yearly` | Recap of one year in the same shape as the daily recap, plus one row per month up to this month. `?year=YYYY`, default this year |
+| GET | `/api/v1/analytics/dashboard` | Member analytics that `members-analytics/` writes to row `id = 1` of `dashboard_analytics` |
+| GET | `/api/v1/analytics/bi` | Business Intelligence and the revenue forecast that `BI/` writes to row `id = 2` of `dashboard_analytics` |
 | POST | `/api/v1/chat` | Ask the chatbot: `message`, optional `session_id`. The question and the answer are saved in `chat_logs` |
 
-Every endpoint except health, login, the package list (`GET /packages`, shown on the landing page), a member's photo (`GET /members/:id/photo`, since an `<img>` tag cannot send a token) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me` and `PUT /me/password`, which are only for member accounts.
+Every endpoint except health, login, forgot and reset password, the package list (`GET /packages`, shown on the landing page), a member's photo (`GET /members/:id/photo`, since an `<img>` tag cannot send a token) and the chatbot (`POST /chat`) needs the token from login as `Authorization: Bearer <accessToken>`. Only admin accounts can use them, except `GET /me` and `PUT /me/password`, which are only for member accounts.
 
 ## Testing with Postman
 
