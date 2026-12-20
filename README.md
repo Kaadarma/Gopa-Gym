@@ -1,23 +1,86 @@
 # Gopa Gym
 
-Aplikasi membership Gopa Gym: frontend (React 18 + Vite 5 + Tailwind CSS 3), backend (Express 5 + Prisma + PostgreSQL di Supabase), dan chatbot (Python + IndoBERT + Gemini) sebagai layanan terpisah.
+Aplikasi manajemen membership untuk Gopa Gym di Manggis, Karangasem, Bali. Admin gym bisa mencatat anggota dan paket, mengaktifkan membership, mencatat check-in lewat kode QR, mencatat transaksi kasir, dan melihat rekap serta analitik pemasukan. Anggota punya kartu QR sendiri, dan pengunjung bisa bertanya lewat chatbot.
+
+Dibuat oleh tim A26-CS154 (Muscle Memory) untuk Capstone Project Asah 2026.
+
+Aplikasi: https://gopagym.my.id
+
+## Fitur
+
+**Admin**
+
+- Kelola data anggota: kode anggota otomatis (`GPA-xxxx`), pencarian, foto profil, dan akun login member.
+- Kelola paket membership.
+- Aktivasi dan perpanjangan membership beserta pembayarannya.
+- Check-in dengan memindai kode QR anggota. Membership yang sudah habis dan check-in ganda di hari yang sama ditolak.
+- Kasir untuk penjualan produk dan pemasukan lain, termasuk pembatalan transaksi.
+- Rekap pemasukan harian, bulanan, dan tahunan.
+- Analitik anggota dan Business Intelligence (prediksi pendapatan dan jam sibuk).
+
+**Member**
+
+- Kartu anggota dengan kode QR dan status membership.
+- Ganti password.
+
+**Umum**
+
+- Halaman publik berisi informasi paket dan fasilitas gym.
+- Chatbot untuk tanya jawab seputar gym dan rekomendasi program latihan.
+- Lupa password lewat tautan yang dikirim ke email.
+
+## Tim
+
+| Nama | Learning path |
+|---|---|
+| I Made Dwira Dwijanata | Data Science |
+| Jason Adriel Gerard Abidano | Data Science |
+| I Wayan Juana Satya Adinata | Gen AI |
+| Putu Eka Darma Putra | Full Stack |
+| Anak Agung Ngurah Bramanda Maha Saputra | Full Stack |
+| Bintang Ilham Pratama | Full Stack |
+
+## Tech stack
+
+| Bagian | Teknologi |
+|---|---|
+| Frontend | React 18, Vite 5, Tailwind CSS 3 |
+| Backend | Node.js 22, Express 5, Prisma 7, PostgreSQL di Supabase |
+| Chatbot | Python 3.11, FastAPI, IndoBERT, Gemini |
+| Analitik dan BI | Python 3.11, FastAPI, pandas, scikit-learn |
+| Deploy | VPS SumoPod (Nginx dan PM2), Render |
 
 ## Struktur folder
 
 ```
-frontend/   aplikasi web (React + Vite)
-backend/    REST API (Express + Prisma)
-chatbot/    layanan chat asisten virtual (Python, IndoBERT + Gemini)
-.github/    pipeline CI
+frontend/           aplikasi web (React + Vite)
+backend/            REST API (Express + Prisma)
+chatbot/            layanan chatbot asisten virtual (Python, IndoBERT + Gemini)
+members-analytics/  layanan analitik anggota (Python, FastAPI)
+BI/                 pipeline Business Intelligence dan prediksi pendapatan
+docs/               kontrak API, ERD, dan panduan deploy
+.github/            pipeline CI
+.githooks/          hook pre-commit untuk cek kredensial
 ```
 
-Kontrak API antara frontend dan backend ada di [docs/api-contract.md](docs/api-contract.md). Panduan lengkap backend ada di [backend/README.md](backend/README.md), sedangkan detail chatbot ada di [chatbot/README.md](chatbot/README.md).
+## Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| [docs/api-contract.md](docs/api-contract.md) | Kontrak API antara frontend dan backend |
+| [docs/erd.md](docs/erd.md) | Skema database (ERD) |
+| [docs/deployment.md](docs/deployment.md) | Cara deploy ke VPS |
+| [backend/README.md](backend/README.md) | Setup backend, database, dan pengujian dengan Postman |
+| [backend/postman/gopa-gym.postman_collection.json](backend/postman/gopa-gym.postman_collection.json) | Koleksi Postman untuk menguji API |
+| [chatbot/README.md](chatbot/README.md) | Alur chatbot, model intent, dan hasil evaluasinya |
+| [members-analytics/README.md](members-analytics/README.md) | Analitik anggota dan format datanya |
+| [BI/readme_integrasi_bi_gopa_gym.md](BI/readme_integrasi_bi_gopa_gym.md) | Business Intelligence dan prediksi pendapatan |
 
 ## Prasyarat
 
 - Node.js 22 untuk backend, Node.js 20 untuk frontend (sesuai CI)
 - npm
-- Python 3.11 untuk chatbot (conda env `ml-dl`), hanya jika mengerjakan bagian chatbot
+- Python 3.11 untuk chatbot, analitik, dan BI, hanya jika mengerjakan bagian itu. Untuk chatbot, pakai conda env `ml-dl`.
 - Akun Supabase, hanya jika ingin menjalankan backend dengan database
 - API key Google AI Studio (`GEMINI_API_KEY`) dan token Hugging Face, hanya untuk chatbot
 
@@ -34,16 +97,21 @@ npm run preview        # preview hasil build
 npm run check:secrets  # cek kredensial yang ter-commit
 ```
 
-Variabel environment opsional (dibaca di `frontend/src/lib/config.js`), misalnya `VITE_DEMO_MEMBER_EMAIL` dan `VITE_DEMO_MEMBER_PASSWORD`. Jika tidak diisi, nilai default demo dipakai. Jangan commit file `.env` berisi nilai asli.
+Variabel environment dibaca di `frontend/src/lib/config.js`, dan contohnya ada di `frontend/.env.example`. Salin ke `frontend/.env.local` lalu sesuaikan. Jangan commit file `.env` berisi nilai asli.
 
 ### Mode data
 
-- **Tanpa backend** (default): `VITE_API_URL` kosong. Semua data disimpan di browser (localStorage).
-- **Dengan backend**: isi `VITE_API_URL` di `frontend/.env.local`, contoh `VITE_API_URL=http://localhost:3000`. Saat ini hanya **paket** yang diambil dari backend. Anggota, membership, transaksi, dan check-in masih lokal.
+- **Tanpa backend** (default): `VITE_API_URL` kosong. Data disimpan di browser (localStorage), cocok untuk mencoba tampilan. Produk, pemasukan lain, dan analitik tidak tersedia di mode ini.
+- **Dengan backend**: isi `VITE_API_URL` di `frontend/.env.local`, contoh `VITE_API_URL=http://localhost:3000`. Login, paket, anggota, membership, check-in, produk, transaksi, dan analitik diambil dari backend.
+
+Isi `VITE_CHATBOT_URL` jika ingin chatbot memakai layanan chatbot. Jika kosong, chatbot memakai pencocokan kata kunci lokal.
 
 ## Backend
 
 Semua perintah dijalankan di folder `backend/`.
+
+> [!WARNING]
+> Pakai database Supabase milik sendiri untuk development. Database bersama tim berisi data anggota asli: jangan jalankan seed ke database itu. Migrasi untuk database itu mengikuti [Changing the schema](backend/README.md#changing-the-schema).
 
 1. Install dependensi:
 
@@ -51,7 +119,7 @@ Semua perintah dijalankan di folder `backend/`.
    npm install
    ```
 
-2. Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL` dan `DIRECT_URL` dari Supabase (menu **Connect → ORMs → Prisma**). Isi `SEED_ADMIN_PASSWORD` jika ingin menjalankan seed.
+2. Salin `.env.example` menjadi `.env`, lalu isi `DATABASE_URL` dan `DIRECT_URL` dari Supabase (menu **Connect → ORMs → Prisma**) dan `JWT_SECRET`. Isi `SEED_ADMIN_PASSWORD` jika ingin menjalankan seed. Penjelasan variabel lainnya ada di [backend/README.md](backend/README.md#environment-setup).
 
 3. Terapkan migrasi dan isi data contoh:
 
@@ -68,11 +136,13 @@ Semua perintah dijalankan di folder `backend/`.
 
 5. Cek server: buka `http://localhost:3000/api/v1/health`. Responsnya harus `status: success`.
 
+6. Uji API dengan koleksi Postman di `backend/postman/`. Caranya ada di [Testing with Postman](backend/README.md#testing-with-postman).
+
 Jika `/api/v1/packages` mengembalikan error 500 dengan pesan `client password must be a string`, berarti `.env` belum diisi atau `DATABASE_URL` kosong.
 
 ## Chatbot
 
-Layanan chat asisten virtual yang berdiri sendiri (bukan bagian dari backend Express), dipakai frontend lewat HTTP. Alurnya: teks user → klasifikasi intent dengan IndoBERT → guardrail medis → jawaban dari template statis, knowledge base (lewat Gemini), atau slot filling rekomendasi program latihan.
+Layanan chat asisten virtual yang berdiri sendiri (bukan bagian dari backend Express). Frontend memanggilnya lewat backend (`POST /api/v1/chat`), dan backend menyimpan tiap pertanyaan ke tabel `chat_logs`. Alurnya: teks user → klasifikasi intent dengan IndoBERT → guardrail medis → jawaban dari template statis, knowledge base (lewat Gemini), atau slot filling rekomendasi program latihan.
 
 ```bash
 cd chatbot
@@ -89,9 +159,34 @@ POST /chat     -> {"session_id", "intent", "confidence", "jawaban"}
 # payload: {"message": "harga paket?", "session_id": "opsional"}
 ```
 
-Model IndoBERT tidak ikut repo (`.gitignore`): di lokal diambil dari `models/Transformers/indobert_intent/`, di deploy dari Hugging Face (`CHATBOT_MODEL_NAME`, repo private perlu `HF_TOKEN`). Deploy produksi memakai VPS dengan start command `chatbot/Procfile` (uvicorn), bukan Docker.
+Model IndoBERT tidak ikut repo (`.gitignore`): di lokal diambil dari `models/Transformers/indobert_intent/`, di deploy dari Hugging Face (`CHATBOT_MODEL_NAME`, repo private perlu `HF_TOKEN`).
 
-Detail teknis (routing, 14 intent, slot filling, konfigurasi env, deploy, troubleshooting) ada di [chatbot/README.md](chatbot/README.md).
+Detail teknis (routing, 14 intent, slot filling, konfigurasi env, troubleshooting) ada di [chatbot/README.md](chatbot/README.md).
+
+## Analitik dan BI
+
+- `members-analytics/`: layanan FastAPI yang menghitung analitik anggota dengan Linear Regression dan Logistic Regression. Setiap ada pembayaran baru, Supabase Database Webhook memicu layanan ini, lalu hasilnya disimpan ke tabel `dashboard_analytics` baris `id = 1`.
+- `BI/`: pipeline Business Intelligence dan prediksi pendapatan yang mengisi baris `id = 2` di tabel yang sama.
+
+Backend membaca kedua baris itu lewat `GET /api/v1/analytics/dashboard` dan `GET /api/v1/analytics/bi`, lalu frontend menampilkannya di halaman Analytics.
+
+```bash
+cd members-analytics
+pip install -r requirements.txt   # Python 3.11
+uvicorn app:app --port 7860       # butuh DATABASE_URL
+```
+
+Layanan ini menulis ke database yang ditunjuk `DATABASE_URL`, jadi pakai database milik sendiri saat mencoba di lokal. Detailnya ada di [members-analytics/README.md](members-analytics/README.md) dan [BI/readme_integrasi_bi_gopa_gym.md](BI/readme_integrasi_bi_gopa_gym.md).
+
+## Deploy
+
+| Bagian | Tempat |
+|---|---|
+| Frontend, backend, chatbot | VPS SumoPod di https://gopagym.my.id. Nginx menyajikan frontend, PM2 menjalankan backend dan chatbot. |
+| Database | Supabase |
+| Layanan analitik anggota | Render (https://gopagym-ml-analytics.onrender.com) |
+
+Deploy ke VPS masih manual: setelah merge ke `main`, tarik perubahan di server lalu jalankan langkah di [docs/deployment.md](docs/deployment.md#updating). Layanan di Render versi gratis tidur saat lama tidak dipakai, jadi permintaan pertamanya bisa butuh lebih dari 20 detik.
 
 ## CI/CD
 
@@ -105,7 +200,7 @@ Pipeline ada di `.github/workflows/ci.yml` dan berjalan di GitHub Actions. Ada d
 
 Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurrency`).
 
-### Tahapan job `verify` (ubuntu-latest, timeout 15 menit)
+### Job `verify` (ubuntu-latest, timeout 15 menit)
 
 1. **Checkout** repo.
 2. **Setup Node 20** dengan cache npm berdasarkan `frontend/package-lock.json`.
@@ -119,19 +214,19 @@ Jika ada run baru untuk branch yang sama, run lama otomatis dibatalkan (`concurr
 5. **`npm run build`** di `frontend/`.
 6. **Upload artifact `dist`** (disimpan 7 hari).
 
-### Yang belum ada
-
-- Tidak ada tahap deploy. Hasil build hanya tersedia sebagai artifact di GitHub Actions.
-- Tidak ada test otomatis. Belum ada script `test` di `frontend/package.json` maupun `backend/package.json`.
-- Migrasi dan seed database tidak dijalankan di CI, karena butuh database Supabase.
-- Chatbot tidak punya job CI (tidak ada lint/test Python); verifikasi masih manual dengan menjalankan `/health` dan `/chat`.
-
 ### Job `verify-backend` (ubuntu-latest, timeout 10 menit)
 
 1. **Checkout** repo.
 2. **Setup Node 22** dengan cache npm berdasarkan `backend/package-lock.json`.
 3. **`npm ci`** di `backend/`. Ini juga menjalankan `prisma generate`, yang tidak butuh koneksi database.
 4. **`npm run lint`** di `backend/`.
+
+### Yang belum ada
+
+- Deploy belum otomatis. Hasil build hanya disimpan sebagai artifact di GitHub Actions, dan server di-update manual (lihat [Deploy](#deploy)).
+- Belum ada test otomatis. API diuji dengan koleksi Postman di `backend/postman/`.
+- Migrasi dan seed database tidak dijalankan di CI, karena butuh database Supabase.
+- Chatbot, `members-analytics/`, dan `BI/` belum punya job CI. Chatbot masih dicek manual lewat `/health` dan `/chat`.
 
 ## Panduan git
 
@@ -162,7 +257,7 @@ Contoh dari riwayat repo:
 - `docs(backend): perbarui kontrak API sesuai harga asli dan data member`
 - `refactor: hapus peran owner dan halaman settings`
 
-Area yang umum: `frontend`, `backend`, `docs`. Jika perubahan butuh penjelasan, tambahkan baris kosong lalu isi detailnya.
+Area yang umum: `frontend`, `backend`, `chatbot`, `docs`. Jika perubahan butuh penjelasan, tambahkan baris kosong lalu isi detailnya.
 
 ### Langkah membuat pull request
 
@@ -189,7 +284,7 @@ Area yang umum: `frontend`, `backend`, `docs`. Jika perubahan butuh penjelasan, 
 
 4. Buka pull request ke `main` lewat GitHub. Tautan muncul di output `git push`, atau buka tab **Pull requests** lalu klik **New pull request**.
 
-5. Tunggu job `verify` hijau sebelum merge.
+5. Tunggu job `verify` dan `verify-backend` hijau sebelum merge.
 
 6. Setelah merge, `main` diperbarui. Hapus branch lama jika sudah tidak dipakai.
 
@@ -197,4 +292,5 @@ Area yang umum: `frontend`, `backend`, `docs`. Jika perubahan butuh penjelasan, 
 
 - Jika halaman compare bilang "There isn't anything to compare", berarti branch tidak punya perubahan dibanding `main`. Commit dulu perubahan barunya.
 - Jangan commit file `.env`, `dist/`, atau `node_modules/`.
-- Sebelum commit, jalankan `npm run build` dan `npm run check:secrets` di `frontend/`, supaya tidak menunggu CI.
+- Sebelum commit, jalankan `npm run build` dan `npm run check:secrets` di `frontend/`, serta `npm run lint` di `backend/`, supaya tidak menunggu CI.
+- Aktifkan hook pre-commit sekali per clone dengan `git config core.hooksPath .githooks`. Hook ini menjalankan `check:secrets` sebelum tiap commit.
