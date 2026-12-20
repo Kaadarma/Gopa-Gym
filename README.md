@@ -221,6 +221,7 @@ BI/
 ├── bi_dashboard_output.json       # Contoh output JSON hasil pipeline lokal
 ├── gopa_gym_data/                 # 9 file CSV dummy untuk pengujian lokal tanpa database
 └── readme_integrasi_bi_gopa_gym.md # Panduan lengkap integrasi, lokal, dan deploy BI
+```
 
 ## Deploy
 
