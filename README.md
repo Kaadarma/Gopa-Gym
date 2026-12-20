@@ -230,6 +230,7 @@ BI/
 | Frontend, backend, chatbot | VPS SumoPod di https://gopagym.my.id. Nginx menyajikan frontend, PM2 menjalankan backend dan chatbot. |
 | Database | Supabase |
 | Layanan analitik member | Render (https://gopagym-ml-analytics.onrender.com) |
+| Pipeline Business Intelligence (BI) | GitHub Actions (`.github/workflows/bi-update.yaml`) |
 
 Deploy ke VPS masih manual: setelah merge ke `main`, tarik perubahan di server lalu jalankan langkah di [docs/deployment.md](docs/deployment.md#updating). Layanan di Render versi gratis tidur saat lama tidak dipakai, jadi permintaan pertamanya bisa butuh lebih dari 20 detik.
 
