@@ -1,12 +1,12 @@
 # API Contract (draft v0.5)
 
-Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **waiting for review by the frontend**. Nothing marked *planned* is built yet, so it can still change.
+Shared contract between `backend/` and `frontend/` in the Gopa-Gym monorepo. Status: **used by the frontend**. Nothing marked *planned* is built yet, so it can still change.
 
 ## General Rules
 
 | Topic | Rule |
 |---|---|
-| Base URL | `http://localhost:3000/api/v1` locally. Production URL follows after deployment. |
+| Base URL | `http://localhost:3000/api/v1` locally, `https://gopagym.my.id/api/v1` in production. |
 | Format | JSON in and out. Send `Content-Type: application/json`. |
 | IDs | UUID strings, for example `"8f3c1d2e-..."`. Never numbers. |
 | Dates | `YYYY-MM-DD` in WITA (Asia/Makassar), for example `"2026-12-19"`. |
@@ -579,13 +579,31 @@ Response, exactly as the chatbot API sends it, without `status` and `data`, so t
 - `503` `Chatbot sedang tidak dapat dihubungi` when the chatbot API is down or answers with an error, for example when Gemini is unavailable. Nothing is saved, and the frontend answers from its own keyword list.
 - Direct service endpoints (documented in [`chatbot/README.md`](../chatbot/README.md)): `GET /chatbot/health` → `{"status":"ok"}` and `POST /chatbot/chat` (Swagger UI at `/docs` locally).
 
+## Analytics (built)
+
+`GET /analytics/dashboard` and `GET /analytics/bi`, admin only. The backend only reads what the Data Science services write to the `dashboard_analytics` table, and calculates nothing itself.
+
+| Path | Row | Written by |
+|---|---|---|
+| `/analytics/dashboard` | `id = 1` | `members-analytics/`, after every new payment through a Supabase Database Webhook |
+| `/analytics/bi` | `id = 2` | `BI/` |
+
+Response `data`:
+
+```json
+{ "payload": {}, "updatedAt": "2026-12-19T13:05:00.000Z" }
+```
+
+- `200` every time. Before the row exists, `payload` is `{}` and `updatedAt` is `null`.
+- The Data Science side sets the shape of `payload`: see [`members-analytics/json_contract.json`](../members-analytics/json_contract.json) and [`BI/readme_integrasi_bi_gopa_gym.md`](../BI/readme_integrasi_bi_gopa_gym.md).
+
 ## Cashier and Recap (planned)
 
 Replaces the manual end-of-shift form. Every payment is saved when it happens, together with the user who recorded it, and the recaps per day, month and year are calculated from those rows. There is no grouping by shift. Rules and reasons: [shift-recap-design.md](shift-recap-design.md) (design v0.5).
 
 - Every endpoint here is for the `admin` role. There is no owner role (team meeting, 8 Dec).
 - The recorder comes from the login token.
-- Dates are in WITA. Phase 2 (stock) is built if there is time before the final deadline on 20 Dec.
+- Dates are in WITA. Phase 2 (stock) was not built before the final deadline on 20 Dec.
 
 | Phase | Method | Path | Use |
 |---|---|---|---|
@@ -598,9 +616,9 @@ Already built: [Products](#products-built), [Sales](#sales-built), [Transactions
 
 | Area | Owner | Proposal |
 |---|---|---|
-| Payments | Putu Eka | The transaction list is `GET /transactions` (see Cashier and Shift Recap). Payments are created through `POST /memberships` |
+| Payments | Putu Eka | The transaction list is `GET /transactions` (see [Transactions](#transactions-built)). Payments are created through `POST /memberships` |
 | Chatbot | Juana | **Built** as [`POST /chat`](#chatbot-built), which passes messages on to the chatbot API |
-| Analytics | Dwira, Jason | Contract follows from the Data Science API |
+| Analytics | Dwira, Jason | **Built** as [Analytics](#analytics-built), which reads what the Data Science services write to `dashboard_analytics` |
 
 ## Decisions Needed
 

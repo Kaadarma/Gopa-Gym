@@ -29,5 +29,4 @@ The recaps per day, month and year have no table of their own. They are calculat
 
 ## Not Built Yet
 
-- The rest of the cashier endpoints: the recaps. Sales can be recorded and voided, memberships can be voided, and `GET /transactions` lists one day.
 - `stock_movements`, in phase 2.
